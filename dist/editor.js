@@ -49450,6 +49450,18 @@ function editDrawing(host, initial, options = {}) {
       stage.scrollLeft += (beforeX - grown.originX) * zoom;
       stage.scrollTop += (beforeY - grown.originY) * zoom;
     };
+    const panBy = (dx, dy) => {
+      if (options.expandable) {
+        const x = d.originX ?? 0, y = d.originY ?? 0;
+        const nearLeft = dx > 0 && stage.scrollLeft <= 1;
+        const nearRight = dx < 0 && stage.scrollLeft + stage.clientWidth >= stage.scrollWidth - 1;
+        const nearTop = dy > 0 && stage.scrollTop <= 1;
+        const nearBottom = dy < 0 && stage.scrollTop + stage.clientHeight >= stage.scrollHeight - 1;
+        if (nearLeft || nearRight || nearTop || nearBottom) expandAt([nearLeft ? x : nearRight ? x + d.width : x + d.width / 2, nearTop ? y : nearBottom ? y + d.height : y + d.height / 2]);
+      }
+      stage.scrollLeft -= dx;
+      stage.scrollTop -= dy;
+    };
     let penSeen = false;
     const capture = (e) => {
       try {
@@ -49628,16 +49640,7 @@ function editDrawing(host, initial, options = {}) {
       if (otherPointer(e)) return;
       if (drag.kind === "pan") {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (options.expandable) {
-          const x = d.originX ?? 0, y = d.originY ?? 0;
-          const nearLeft = dx > 0 && stage.scrollLeft <= 1;
-          const nearRight = dx < 0 && stage.scrollLeft + stage.clientWidth >= stage.scrollWidth - 1;
-          const nearTop = dy > 0 && stage.scrollTop <= 1;
-          const nearBottom = dy < 0 && stage.scrollTop + stage.clientHeight >= stage.scrollHeight - 1;
-          if (nearLeft || nearRight || nearTop || nearBottom) expandAt([nearLeft ? x : nearRight ? x + d.width : x + d.width / 2, nearTop ? y : nearBottom ? y + d.height : y + d.height / 2]);
-        }
-        stage.scrollLeft -= dx;
-        stage.scrollTop -= dy;
+        panBy(dx, dy);
         drag.x = e.clientX;
         drag.y = e.clientY;
         return;
@@ -50009,7 +50012,7 @@ function editDrawing(host, initial, options = {}) {
       const size = fitSize(sig.width, sig.height, d.width * 0.4, d.height * 0.3);
       snapshot();
       const id = newId(d);
-      d.shapes.push({ id, kind: "image", x: Math.round((d.width - size.w) / 2), y: Math.round((d.height - size.h) / 2), w: size.w, h: size.h, href: pngDataUrl(sig.png), alt: t("pdf.signature") });
+      d.shapes.push({ id, kind: "image", x: Math.round((d.originX ?? 0) + (d.width - size.w) / 2), y: Math.round((d.originY ?? 0) + (d.height - size.h) / 2), w: size.w, h: size.h, href: pngDataUrl(sig.png), alt: t("pdf.signature") });
       setTool("select");
       select([id]);
     };
@@ -50103,8 +50106,7 @@ function editDrawing(host, initial, options = {}) {
       (e) => {
         if (e.pointerType === "pen") penSeen = true;
         if (e.pointerId !== fingerPan?.id || penBusy()) return;
-        stage.scrollLeft -= e.clientX - fingerPan.x;
-        stage.scrollTop -= e.clientY - fingerPan.y;
+        panBy(e.clientX - fingerPan.x, e.clientY - fingerPan.y);
         fingerPan = { ...fingerPan, x: e.clientX, y: e.clientY };
       },
       true
@@ -50120,9 +50122,10 @@ function editDrawing(host, initial, options = {}) {
       snapshot();
       const r = stage.getBoundingClientRect();
       const s = svg2.getBoundingClientRect();
-      const cx2 = r.width && s.width ? (r.left + r.width / 2 - s.left) / s.width * d.width : d.width / 2;
-      const cy2 = r.height && s.height ? (r.top + r.height / 2 - s.top) / s.height * d.height : d.height / 2;
-      let [x, y] = [Math.min(d.width - 40, Math.max(40, cx2)), Math.min(d.height - 40, Math.max(40, cy2))];
+      const ox = d.originX ?? 0, oy = d.originY ?? 0;
+      const cx2 = ox + (r.width && s.width ? (r.left + r.width / 2 - s.left) / s.width * d.width : d.width / 2);
+      const cy2 = oy + (r.height && s.height ? (r.top + r.height / 2 - s.top) / s.height * d.height : d.height / 2);
+      let [x, y] = [Math.min(ox + d.width - 40, Math.max(ox + 40, cx2)), Math.min(oy + d.height - 40, Math.max(oy + 40, cy2))];
       while (d.shapes.some((o) => o.kind === "symbol" && Math.abs(o.x - snap(x, d.grid)) < 20 && Math.abs(o.y - snap(y, d.grid)) < 20)) [x, y] = [x + 20, y + 20];
       const placed = placeSymbol(d, def.id, x, y);
       if (style.stroke !== "#000000") placed.stroke = style.stroke;
@@ -50314,6 +50317,8 @@ function editDrawing(host, initial, options = {}) {
       moveShapes(d, d.shapes.map((s) => s.id), snap(m - x0, d.grid), snap(m - y0, d.grid));
       d.width = Math.max(50, Math.ceil((x1 - x0 + 2 * m) / 10) * 10);
       d.height = Math.max(50, Math.ceil((y1 - y0 + 2 * m) / 10) * 10);
+      delete d.originX;
+      delete d.originY;
       widthSize.value = String(d.width);
       heightSize.value = String(d.height);
       render();
