@@ -49643,7 +49643,7 @@ function editDrawing(host, initial, options = {}) {
         return;
       }
       const p = point(e);
-      if (drag.kind === "create") expandAt(p);
+      if (["create", "move", "resize", "bend", "end"].includes(drag.kind)) expandAt(p);
       if (drag.kind === "lasso") {
         const box = svg2.getBoundingClientRect();
         for (const ev of movesOf(e)) drag.points.push(point(ev, box));

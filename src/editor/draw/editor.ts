@@ -647,7 +647,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         return;
       }
       const p = point(e);
-      if (drag.kind === 'create') expandAt(p);
+      if (['create', 'move', 'resize', 'bend', 'end'].includes(drag.kind)) expandAt(p);
       if (drag.kind === 'lasso') {
         const box = svg.getBoundingClientRect();
         for (const ev of movesOf(e)) drag.points.push(point(ev, box));
