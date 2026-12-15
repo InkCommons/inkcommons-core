@@ -1,1 +1,16 @@
-{"name":"@inkcommons/core","version":"0.1.0","type":"module","license":"MIT","exports":"./src/index.ts"}
+{
+  "name": "@inkcommons/core",
+  "version": "0.2.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./editor": "./src/editor/index.ts",
+    "./editor/styles.css": "./src/editor/app/styles.css",
+    "./editor/timeline.css": "./src/editor/draw/ink-timeline.css"
+  },
+  "dependencies": {
+    "@pdfme/pdf-lib": "6.2.2",
+    "fflate": "0.8.2"
+  }
+}

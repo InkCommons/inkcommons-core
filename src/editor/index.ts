@@ -1,0 +1,7 @@
+/// <reference path="./types.d.ts" />
+export { editDrawing, editDrawingResult, drawingContent, drawingFormat, drawingSvg, drawingStatus } from './draw/embed-api';
+export { flattenInkTiming } from './draw/flatten-ink';
+export { fromSvg, toSvg, pictureSvg } from './draw/svg';
+export { fromInkml, toInkml } from './draw/inkml';
+export { emptyDrawing } from './draw/model';
+export type { Drawing, FreeShape, Shape } from './draw/model';
