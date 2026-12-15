@@ -1,5 +1,5 @@
 # InkCommons Core
 
-Shared foundations for digital handwriting in InkCommons, intended for use by Ardoisix and the [Obsidian plugin](https://github.com/InkCommons/inkcommons-obsidian).
+An experimental, browser-oriented InkML codec for freehand strokes, licensed under MIT.
 
-This repository is an initial placeholder. Its architecture, interfaces, file formats and license remain to be decided after reviewing Ardoisix's existing handwriting support. No implementation is available yet.
+The full serializer supports coordinates, optional pressure, stroke-local timing, tilt and session offsets. Compact serialization drops timing and tilt. The parser normalizes some device coordinates and pressure and does not preserve all InkML constructs; do not treat it as a lossless editor for arbitrary InkML. The model and API are experimental.
