@@ -26,6 +26,8 @@ export type Tool = 'select' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'free' | '
 
 /** PDF-021: how the editor opens — over a picture of a PDF page, for example. */
 export interface DrawOptions {
+  /** Cancel an open editor when the host is unloaded or revoked. */
+  signal?: AbortSignal;
   /** A picture under the drawing, the size of the drawing, not part of it. */
   background?: string;
   /** The title of the dialog. */
@@ -940,11 +942,11 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       }
       render();
     });
-    document.addEventListener('selectionchange', () => {
+    const selectionChanged = (): void => {
       if (!editing) return;
       const selection = window.getSelection();
       if (selection?.rangeCount && textEditor.contains(selection.anchorNode)) editRange = selection.getRangeAt(0).cloneRange();
-    });
+    };
     // The properties of the text may take the focus for a while (its size, its colour).
     const inProps = (el: EventTarget | null): boolean => el instanceof Element && !!el.closest('.draw-props');
     textEditor.addEventListener('blur', (e) => {
@@ -1383,12 +1385,18 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     };
     const panelButtons = [libraryToggle, panelToggle(side, t('draw.objects'), '☰'), button(t('draw.searchSymbolsCmd'), searchSymbolsNow, { text: '🔍', title: withKey(t('draw.searchSymbolsCmd'), 'symbols') })];
     const actions = h('div', { class: 'dialog-actions' }, button(t('common.cancel'), () => finish(null)), button(t('draw.done'), () => finish(d), { className: 'primary' }));
+    let finished = false;
     const finish = (value: Drawing | null): void => {
+      if (finished) return;
+      finished = true;
+      document.removeEventListener('selectionchange', selectionChanged);
+      options.signal?.removeEventListener('abort', abort);
       if (editing) closeText();
       dialog.close();
       dialog.remove();
       resolve(value);
     };
+    const abort = (): void => finish(null);
     const toolbarEl = h(
       'div',
       { class: 'draw-toolbar', role: 'toolbar', 'aria-label': t('draw.tools') },
@@ -1626,8 +1634,18 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       if (!undo.length || (await askConfirm(t('draw.discard')))) finish(null);
     });
     host.append(dialog);
-    if (typeof dialog.showModal === 'function') dialog.showModal();
-    else dialog.setAttribute('open', '');
+    document.addEventListener('selectionchange', selectionChanged);
+    try {
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    } catch (error) {
+      document.removeEventListener('selectionchange', selectionChanged);
+      dialog.dispatchEvent(new Event('close'));
+      dialog.remove();
+      throw error;
+    }
+    if (options.signal?.aborted) { abort(); return; }
+    options.signal?.addEventListener('abort', abort, { once: true });
     syncTools();
     render();
     if (options.full) {

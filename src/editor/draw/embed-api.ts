@@ -15,6 +15,8 @@ export { drawingStatus, isDrawing };
 
 /** How the editor opens for the host. */
 export interface HostDrawOptions {
+  /** Cancel an open editor when the host is unloaded or revoked. */
+  signal?: AbortSignal;
   /** Open the source-preserving ordinal timeline for a flat, untimed XY InkML file. */
   timeline?: boolean;
   /** The tool chosen when the editor opens ('free' to draw at once). */
@@ -74,7 +76,7 @@ export async function editDrawing(host: HTMLElement, text: string | null, option
       [...xml.getElementsByTagNameNS(INKML_NS, 'trace')].some(trace => trace.hasAttributeNS(ns, 'id'));
     if (protectedInk || options.timeline) {
       const { editInkTimeline } = await import('./ink-timeline-editor');
-      return editInkTimeline(host, text!, options.title);
+      return editInkTimeline(host, text!, options.title, false, options.signal);
     }
   } else if (options.timeline) {
     throw new Error(t('ink.unsupported'));
@@ -96,7 +98,7 @@ async function editModel(host: HTMLElement, initial: Drawing | undefined, ink: b
   // EMBED-026: ink opens with the sketch bar, as it opens with the freehand tool, unless told otherwise.
   const sketch = options.sketch ?? ink;
   const { editDrawing: openEditor } = await import('./editor');
-  return openEditor(host, initial, { ...(tool ? { tool } : {}), ...(full !== undefined ? { full } : {}), ...(title !== undefined ? { title } : {}), ...(sketch ? { sketch } : {}) });
+  return openEditor(host, initial, { ...(tool ? { tool } : {}), ...(full !== undefined ? { full } : {}), ...(title !== undefined ? { title } : {}), ...(sketch ? { sketch } : {}), ...(options.signal ? { signal: options.signal } : {}) });
 }
 
 /**
@@ -163,7 +165,7 @@ export async function editDrawingResult(host: HTMLElement, source: string | null
     } else if (format === 'inkml') {
       if (canEditInkTimeline(source)) {
         const { editInkTimeline } = await import('./ink-timeline-editor');
-        const result = await editInkTimeline(host, source, options.title, true);
+        const result = await editInkTimeline(host, source, options.title, true, options.signal);
         if (result === null) return { status: 'cancelled' };
         if (result === source) return { status: 'unchanged' };
         const before = new InkTimeline(source).traces.length;

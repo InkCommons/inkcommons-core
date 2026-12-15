@@ -23,7 +23,7 @@ function frame(lines: Pt[][]): [number, number, number, number] {
 }
 
 /** DRAW-033: positions in this timeline are trace ordinals, never elapsed seconds. */
-export async function editInkTimeline(host: HTMLElement, text: string, title?: string, allowRemove = false): Promise<string | null> {
+export async function editInkTimeline(host: HTMLElement, text: string, title?: string, allowRemove = false, signal?: AbortSignal): Promise<string | null> {
   let ink: InkTimeline;
   try {
     ink = new InkTimeline(text);
@@ -266,9 +266,11 @@ export async function editInkTimeline(host: HTMLElement, text: string, title?: s
   };
   return new Promise((resolve) => {
     let output: string | null = null;
+    const abort = (): void => { output = null; dialog.close(); };
     dialog.addEventListener(
       'close',
       () => {
+        signal?.removeEventListener('abort', abort);
         pause();
         dialog.remove();
         resolve(output);
@@ -304,6 +306,8 @@ export async function editInkTimeline(host: HTMLElement, text: string, title?: s
     );
     host.append(dialog);
     dialog.showModal();
+    if (signal?.aborted) { abort(); return; }
+    signal?.addEventListener('abort', abort, { once: true });
     render();
   });
 }

@@ -1,16 +1,29 @@
 {
   "name": "@inkcommons/core",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts",
-    "./editor": "./src/editor/index.ts",
-    "./editor/styles.css": "./src/editor/app/styles.css",
-    "./editor/timeline.css": "./src/editor/draw/ink-timeline.css"
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./editor": {
+      "types": "./dist/types/editor/index.d.ts",
+      "import": "./dist/editor.js"
+    },
+    "./editor/styles.css": "./dist/styles.css",
+    "./editor/timeline.css": "./dist/timeline.css"
   },
   "dependencies": {
     "@pdfme/pdf-lib": "6.2.2",
     "fflate": "0.8.2"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
   }
 }
