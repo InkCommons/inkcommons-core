@@ -3320,6 +3320,7 @@ export declare const en: {
     readonly 'draw.sketch.anyColourTitle': "Any colour, from the system picker";
     readonly 'draw.sketch.pickColour': "Pick any colour";
     readonly 'draw.sketch.width': "Thickness {n}";
+    readonly 'draw.sketch.opacity': "Opacity";
     readonly 'draw.sketch.pressure': "Pressure";
     readonly 'draw.sketch.pressureTitle': "The width follows the pen's pressure";
     readonly 'draw.sketch.history': "History";

@@ -151,7 +151,7 @@ function readTrace(text, count) {
   return out;
 }
 var round = (v, k) => Math.round(v * k) / k;
-function fromInkml(text) {
+function fromInkml(text, options = {}) {
   const doc = new DOMParser().parseFromString(text, "application/xml");
   const root = doc.documentElement;
   if (root.localName !== "ink" || doc.querySelector("parsererror")) throw new Error("Not an InkML file");
@@ -247,6 +247,19 @@ function fromInkml(text) {
     y0 = Math.min(y0, y);
     y1 = Math.max(y1, y);
   }
+  if (options.preserveCoordinates) {
+    if (strokes.length && [x0, y0, x1, y1].some((v) => !Number.isFinite(v) || Math.abs(v) > 1e5)) throw new Error("Ink coordinates exceed the supported canvas bounds");
+    const originX = strokes.length ? Math.min(0, Math.floor(x0 - 20)) : 0;
+    const originY = strokes.length ? Math.min(0, Math.floor(y0 - 20)) : 0;
+    const right = Math.max(options.minWidth ?? 640, strokes.length ? Math.ceil(x1 + 20) : 0);
+    const bottom = Math.max(options.minHeight ?? 400, strokes.length ? Math.ceil(y1 + 20) : 0);
+    const d2 = emptyDrawing(right - originX, bottom - originY);
+    if (originX) d2.originX = originX;
+    if (originY) d2.originY = originY;
+    d2.showGrid = false;
+    for (const s of strokes) d2.shapes.push({ id: newId(d2), ...s });
+    return d2;
+  }
   const extent = Math.max(x1 - x0, y1 - y0);
   const scale = extent > 4e3 ? 2e3 / extent : 1;
   const [dx, dy] = [x0 < 0 || scale !== 1 ? 20 - x0 * scale : 0, y0 < 0 || scale !== 1 ? 20 - y0 * scale : 0];
@@ -256,13 +269,40 @@ function fromInkml(text) {
   for (const s of strokes) d.shapes.push({ id: newId(d), ...s });
   return d;
 }
+
+// src/canvas.ts
+var LIMIT = 1e5;
+var CHUNK = 600;
+var MARGIN = 80;
+function growCanvas(bounds, point) {
+  let { originX: x, originY: y, width, height } = bounds;
+  if (!Number.isFinite(point[0]) || !Number.isFinite(point[1])) return { originX: x, originY: y, width, height };
+  if (point[0] < x + MARGIN) {
+    const extra = Math.min(x + LIMIT, Math.ceil((x + MARGIN - point[0]) / CHUNK) * CHUNK);
+    x -= Math.max(0, extra);
+    width += Math.max(0, extra);
+  }
+  if (point[1] < y + MARGIN) {
+    const extra = Math.min(y + LIMIT, Math.ceil((y + MARGIN - point[1]) / CHUNK) * CHUNK);
+    y -= Math.max(0, extra);
+    height += Math.max(0, extra);
+  }
+  if (point[0] > x + width - MARGIN) width += Math.max(0, Math.min(LIMIT - x - width, Math.ceil((point[0] - x - width + MARGIN) / CHUNK) * CHUNK));
+  if (point[1] > y + height - MARGIN) height += Math.max(0, Math.min(LIMIT - y - height, Math.ceil((point[1] - y - height + MARGIN) / CHUNK) * CHUNK));
+  return { originX: x, originY: y, width, height };
+}
+function mmToDrawingUnits(mm) {
+  return mm * 96 / 25.4;
+}
 export {
   INKML_NS,
   INKML_TYPE,
   emptyDrawing,
   fromInkml,
+  growCanvas,
   inkElement,
   isInkml,
+  mmToDrawingUnits,
   newId,
   toInkml
 };

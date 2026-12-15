@@ -20,12 +20,16 @@ import { searchSymbols, symbolDef, type SymbolCategory, type SymbolDef } from '.
 import { askConfirm } from '../app/dialogs';
 import { fitZoom, lassoPick, preferPressure, pressurePreferred, SKETCH_COLOURS, SKETCH_WIDTHS } from './sketch';
 import { keyCommand, withKey, type KeyCommand } from './keys';
+import { growCanvas } from '../../canvas';
 
 /** DRAW-028: the lasso; DRAW-029: the hand, both of the sketch bar. */
 export type Tool = 'select' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'free' | 'highlight' | 'text' | 'wire' | 'eraser' | 'lasso' | 'hand';
 
 /** PDF-021: how the editor opens — over a picture of a PDF page, for example. */
 export interface DrawOptions {
+  expandable?: boolean;
+  gridSpacing?: number;
+  gridVisible?: boolean;
   /** Cancel an open editor when the host is unloaded or revoked. */
   signal?: AbortSignal;
   /** A picture under the drawing, the size of the drawing, not part of it. */
@@ -116,6 +120,9 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     let tool: Tool = options.tool ?? 'select';
     let selected: string[] = [];
     let zoom = 1;
+    let gridVisible = options.gridVisible;
+    const gridSpacing = Number.isFinite(options.gridSpacing) && options.gridSpacing! > 0 ? options.gridSpacing! : 10;
+    let highlighterOpacity = 0.4;
     /** The text typed in place (PDF-021). */
     let editing: { id: string; created: boolean; before: string } | undefined;
     const undo: string[] = [];
@@ -135,7 +142,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     // --- stage ---------------------------------------------------------------
     const svg = svgEl('svg', { class: 'draw-stage', tabindex: 0, role: 'application', 'aria-roledescription': t('draw.canvas'), 'aria-label': t('draw.canvas') });
     const defs = svgEl('defs');
-    defs.innerHTML = `<pattern id="draw-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#c8d0da" stroke-width="0.5"/></pattern>`;
+    defs.innerHTML = `<pattern id="draw-grid" width="${gridSpacing}" height="${gridSpacing}" patternUnits="userSpaceOnUse"><path d="M${gridSpacing} 0H0V${gridSpacing}" fill="none" stroke="#c8d0da" stroke-width="0.5"/></pattern>`;
     const paper = svgEl('rect', { x: 0, y: 0, fill: '#ffffff' });
     const grid = svgEl('rect', { x: 0, y: 0, fill: 'url(#draw-grid)', 'pointer-events': 'none' });
     const content = svgEl('g', { class: 'draw-content' });
@@ -287,15 +294,18 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     // --- rendering -------------------------------------------------------------
     const render = (): void => {
       reconnect(d);
-      svg.setAttribute('viewBox', `0 0 ${d.width} ${d.height}`);
+      svg.setAttribute('viewBox', `${d.originX ?? 0} ${d.originY ?? 0} ${d.width} ${d.height}`);
       svg.setAttribute('width', String(d.width * zoom));
       svg.setAttribute('height', String(d.height * zoom));
       for (const r of [paper, grid, ...(background ? [background] : [])]) {
+        r.setAttribute('x', String(d.originX ?? 0));
+        r.setAttribute('y', String(d.originY ?? 0));
         r.setAttribute('width', String(d.width));
         r.setAttribute('height', String(d.height));
       }
-      grid.toggleAttribute('hidden', !d.showGrid);
-      grid.style.display = d.showGrid ? '' : 'none';
+      const showGrid = gridVisible ?? !!d.showGrid;
+      grid.toggleAttribute('hidden', !showGrid);
+      grid.style.display = showGrid ? '' : 'none';
       content.innerHTML = drawingBody(d);
       // The text being typed is shown by its editor alone.
       if (editing) content.querySelector<SVGElement>(`[data-id="${CSS.escape(editing.id)}"]`)?.setAttribute('visibility', 'hidden');
@@ -357,7 +367,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       undoBtn.disabled = !undo.length;
       redoBtn.disabled = !redo.length;
       // DRAW-031: the grid and the snap as the drawing has them (undo brings them back too).
-      gridBtn.setAttribute('aria-pressed', String(!!d.showGrid));
+      gridBtn.setAttribute('aria-pressed', String(gridVisible ?? !!d.showGrid));
       snapBtn.setAttribute('aria-pressed', String(d.grid > 0));
       syncSketch();
       netlistBtn.hidden = bomBtn.hidden = !electrical();
@@ -392,7 +402,21 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     const toggle = (id: string): string[] => (selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
 
     // --- pointer -----------------------------------------------------------------
-    const point = (e: PointerEvent | MouseEvent, r: DOMRect = svg.getBoundingClientRect()): Pt => [((e.clientX - r.left) / r.width) * d.width, ((e.clientY - r.top) / r.height) * d.height];
+    const point = (e: PointerEvent | MouseEvent, r: DOMRect = svg.getBoundingClientRect()): Pt => {
+      const x = (d.originX ?? 0) + ((e.clientX - r.left) / r.width) * d.width;
+      const y = (d.originY ?? 0) + ((e.clientY - r.top) / r.height) * d.height;
+      return options.expandable ? [Math.max(-100_000, Math.min(100_000, x)), Math.max(-100_000, Math.min(100_000, y))] : [x, y];
+    };
+    const expandAt = (p: Pt): void => {
+      if (!options.expandable) return;
+      const beforeX = d.originX ?? 0, beforeY = d.originY ?? 0;
+      const grown = growCanvas({ originX: beforeX, originY: beforeY, width: d.width, height: d.height }, p);
+      if (grown.originX === beforeX && grown.originY === beforeY && grown.width === d.width && grown.height === d.height) return;
+      d.originX = grown.originX; d.originY = grown.originY; d.width = grown.width; d.height = grown.height;
+      render();
+      stage.scrollLeft += (beforeX - grown.originX) * zoom;
+      stage.scrollTop += (beforeY - grown.originY) * zoom;
+    };
     /** DRAW-023: once a pen has been seen, a finger (or the palm under the pen) moves the view instead of drawing. */
     let penSeen = false;
     const capture = (e: PointerEvent): void => {
@@ -402,7 +426,10 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         // A pointer the browser no longer follows.
       }
     };
-    const snapPt = (p: Pt, fine = false): Pt => (fine ? [Math.round(p[0]), Math.round(p[1])] : [snap(p[0], d.grid), snap(p[1], d.grid)]);
+    const snapPt = (p: Pt, fine = false): Pt => {
+      const step = d.grid > 0 ? (options.gridSpacing ?? d.grid) : 0;
+      return fine ? [Math.round(p[0]), Math.round(p[1])] : [snap(p[0], step), snap(p[1], step)];
+    };
     /** The nearest connection point, to attach a connector end to. */
     const attachAt = (p: Pt, except?: string): { end: End; at: Pt } | undefined => {
       let best: { end: End; at: Pt; dist: number } | undefined;
@@ -555,7 +582,10 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         };
       }
       // MARK-002: the highlighter.
-      else if (tool === 'highlight') shape = highlightShape(id, [p]);
+      else if (tool === 'highlight') {
+        firstPress ??= e.timeStamp;
+        shape = { ...highlightShape(id, [p], style.stroke, style.width), opacity: highlighterOpacity, timeSession, timeOffset: Math.round(e.timeStamp - firstPress), time: [0], ...(e.pointerType === 'pen' ? { tilt: [tiltOf(e)] } : {}) };
+      }
       else if (tool === 'text') {
         // PDF-021: a text typed where it goes, on several lines; a press on a text edits it.
         const hit = target.closest('[data-id]')?.getAttribute('data-id') ?? shapeAt(p);
@@ -601,13 +631,23 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       }
       if (otherPointer(e)) return;
       if (drag.kind === 'pan') {
-        stage.scrollLeft -= e.clientX - drag.x;
-        stage.scrollTop -= e.clientY - drag.y;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (options.expandable) {
+          const x = d.originX ?? 0, y = d.originY ?? 0;
+          const nearLeft = dx > 0 && stage.scrollLeft <= 1;
+          const nearRight = dx < 0 && stage.scrollLeft + stage.clientWidth >= stage.scrollWidth - 1;
+          const nearTop = dy > 0 && stage.scrollTop <= 1;
+          const nearBottom = dy < 0 && stage.scrollTop + stage.clientHeight >= stage.scrollHeight - 1;
+          if (nearLeft || nearRight || nearTop || nearBottom) expandAt([nearLeft ? x : nearRight ? x + d.width : x + d.width / 2, nearTop ? y : nearBottom ? y + d.height : y + d.height / 2]);
+        }
+        stage.scrollLeft -= dx;
+        stage.scrollTop -= dy;
         drag.x = e.clientX;
         drag.y = e.clientY;
         return;
       }
       const p = point(e);
+      if (drag.kind === 'create') expandAt(p);
       if (drag.kind === 'lasso') {
         const box = svg.getBoundingClientRect();
         for (const ev of movesOf(e)) drag.points.push(point(ev, box));
@@ -647,7 +687,11 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
           let [w, hh] = [q[0] - drag.from[0], q[1] - drag.from[1]];
           if (e.shiftKey) w = hh = Math.max(Math.abs(w), Math.abs(hh)) * Math.sign(w || 1);
           Object.assign(s, { x: Math.min(drag.from[0], drag.from[0] + w), y: Math.min(drag.from[1], drag.from[1] + hh), w: Math.abs(w), h: Math.abs(hh) });
-        } else if (s.kind === 'free' && s.highlight && e.shiftKey) s.points = [s.points[0]!, p];
+        } else if (s.kind === 'free' && s.highlight && e.shiftKey) {
+          s.points = [s.points[0]!, p];
+          if (s.time) s.time = [0, Math.max(0, Math.round(e.timeStamp - drag.t0))];
+          if (s.tilt) s.tilt = [s.tilt[0]!, tiltOf(e)];
+        }
         else if (s.kind === 'free') {
           appendSamples(s, e, drag.t0);
           return drawStroke(s);
@@ -1212,6 +1256,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     const icon = (paths: string): string => `<svg xmlns="${SVG_NS}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
     const ICONS = {
       pen: icon('<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>'),
+      highlight: icon('<path d="M4 20h8"/><path d="M7 16l8-10 4 3-8 10H7z"/><path d="M13 8l4 3"/>'),
       eraser: icon('<path d="M4 15l9-9 7 7-7 7H9z"/><path d="M9 10l7 7"/><path d="M13 20h8"/>'),
       lasso: icon('<ellipse cx="12" cy="9" rx="8" ry="5" stroke-dasharray="3 2.5"/><path d="M7 13c-1.5 2.5-.5 6 3 7"/>'),
       hand: icon('<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5"/><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 11V6a1.5 1.5 0 0 1 3 0v6"/><path d="M17 10a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.5-4.5a1.5 1.5 0 0 1 2.6-1.5L8 13"/>'),
@@ -1240,6 +1285,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     });
     const syncTools = (): void => {
       for (const b of [...toolButtons, ...sketchTools]) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
+      alphaControl.hidden = tool !== 'highlight';
       svg.dataset.tool = tool;
     };
     /** A tool chosen; DRAW-030: `keep`, the selection kept, for the hand while Space is held. */
@@ -1253,14 +1299,15 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     const redoBtn = button(t('common.redo'), doRedo, { text: '↷', title: t('common.redo') });
     const zoomLabel = h('span', { class: 'draw-zoom' }, '100 %');
     // DRAW-031: the grid and the snap, buttons pressed or not, so that they are commands of the palette too.
-    const gridBtn = button(t('draw.gridShow'), () => toggleGrid(), { text: t('draw.grid'), title: withKey(t('draw.gridShow'), 'grid'), pressed: !!d.showGrid });
+    const gridBtn = button(t('draw.gridShow'), () => toggleGrid(), { text: t('draw.grid'), title: withKey(t('draw.gridShow'), 'grid'), pressed: gridVisible ?? !!d.showGrid });
     const snapBtn = button(t('draw.snapToGrid'), () => toggleSnap(), { text: t('draw.snap'), title: withKey(t('draw.snapToGrid'), 'snap'), pressed: d.grid > 0 });
     function toggleGrid(): void {
-      d.showGrid = !d.showGrid;
+      if (gridVisible === undefined) d.showGrid = !d.showGrid;
+      else gridVisible = !gridVisible;
       render();
     }
     function toggleSnap(): void {
-      d.grid = d.grid > 0 ? 0 : 10;
+      d.grid = d.grid > 0 ? 0 : gridSpacing;
       render();
     }
     const alignSelect = h('select', { 'aria-label': t('draw.align') }, h('option', { value: '' }, t('draw.align')), ...(['left', 'center', 'right', 'top', 'middle', 'bottom'] as const).map((a) => h('option', { value: a }, t(`draw.align.${a}`))));
@@ -1451,6 +1498,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     const sketchTools = sketch
       ? ([
           ['free', t('draw.sketch.pen'), ICONS.pen, t('draw.sketch.penTitle')],
+          ['highlight', t('pdf.highlight'), ICONS.highlight, t('draw.highlightTitle')],
           ['eraser', t('draw.eraser'), ICONS.eraser, t('draw.eraserTitle')],
           ['lasso', t('draw.sketch.lasso'), ICONS.lasso, t('draw.sketch.lassoTitle')],
           ['hand', t('draw.sketch.hand'), ICONS.hand, t('draw.sketch.handTitle')],
@@ -1507,6 +1555,9 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       b.dataset.width = String(w);
       return b;
     });
+    const alphaInput = h('input', { type: 'range', min: '5', max: '95', step: '5', value: '40', 'aria-label': t('draw.sketch.opacity') });
+    alphaInput.addEventListener('input', () => { highlighterOpacity = Number(alphaInput.value) / 100; });
+    const alphaControl = h('label', { class: 'draw-alpha', hidden: true }, t('draw.sketch.opacity'), alphaInput);
     const pressureBtn = sketchButton(
       t('draw.sketch.pressure'),
       () => {
@@ -1558,6 +1609,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       group(t('draw.tools'), ...sketchTools),
       group(t('draw.stroke'), ...swatches, h('span', { class: 'draw-any-wrap' }, anyBtn, anyInput)),
       group(t('draw.width'), ...widthDots, pressureBtn),
+      alphaControl,
       group(t('draw.sketch.history'), sketchUndo, sketchRedo),
       group(
         t('draw.sketch.view'),

@@ -3589,6 +3589,7 @@ var init_en = __esm({
       "draw.sketch.anyColourTitle": "Any colour, from the system picker",
       "draw.sketch.pickColour": "Pick any colour",
       "draw.sketch.width": "Thickness {n}",
+      "draw.sketch.opacity": "Opacity",
       "draw.sketch.pressure": "Pressure",
       "draw.sketch.pressureTitle": "The width follows the pen's pressure",
       "draw.sketch.history": "History",
@@ -7649,6 +7650,7 @@ var init_fr = __esm({
       "draw.sketch.anyColourTitle": "N\u2019importe quelle couleur, avec le s\xE9lecteur du syst\xE8me",
       "draw.sketch.pickColour": "Choisir une couleur",
       "draw.sketch.width": "\xC9paisseur {n}",
+      "draw.sketch.opacity": "Opacit\xE9",
       "draw.sketch.pressure": "Pression",
       "draw.sketch.pressureTitle": "L\u2019\xE9paisseur suit la pression du stylet",
       "draw.sketch.history": "Historique",
@@ -11709,6 +11711,7 @@ var init_zh = __esm({
       "draw.sketch.anyColourTitle": "\u4EFB\u610F\u989C\u8272\uFF0C\u4F7F\u7528\u7CFB\u7EDF\u53D6\u8272\u5668",
       "draw.sketch.pickColour": "\u9009\u62E9\u989C\u8272",
       "draw.sketch.width": "\u7C97\u7EC6 {n}",
+      "draw.sketch.opacity": "\u4E0D\u900F\u660E\u5EA6",
       "draw.sketch.pressure": "\u538B\u611F",
       "draw.sketch.pressureTitle": "\u7EBF\u6761\u7C97\u7EC6\u968F\u7B14\u7684\u538B\u529B\u53D8\u5316",
       "draw.sketch.history": "\u5386\u53F2",
@@ -13810,7 +13813,7 @@ function readTrace(text, count2) {
   }
   return out2;
 }
-function fromInkml(text) {
+function fromInkml(text, options = {}) {
   const doc = new DOMParser().parseFromString(text, "application/xml");
   const root = doc.documentElement;
   if (root.localName !== "ink" || doc.querySelector("parsererror")) throw new Error("Not an InkML file");
@@ -13905,6 +13908,19 @@ function fromInkml(text) {
     x1 = Math.max(x1, x);
     y0 = Math.min(y0, y);
     y1 = Math.max(y1, y);
+  }
+  if (options.preserveCoordinates) {
+    if (strokes.length && [x0, y0, x1, y1].some((v) => !Number.isFinite(v) || Math.abs(v) > 1e5)) throw new Error("Ink coordinates exceed the supported canvas bounds");
+    const originX = strokes.length ? Math.min(0, Math.floor(x0 - 20)) : 0;
+    const originY = strokes.length ? Math.min(0, Math.floor(y0 - 20)) : 0;
+    const right = Math.max(options.minWidth ?? 640, strokes.length ? Math.ceil(x1 + 20) : 0);
+    const bottom = Math.max(options.minHeight ?? 400, strokes.length ? Math.ceil(y1 + 20) : 0);
+    const d2 = emptyDrawing(right - originX, bottom - originY);
+    if (originX) d2.originX = originX;
+    if (originY) d2.originY = originY;
+    d2.showGrid = false;
+    for (const s of strokes) d2.shapes.push({ id: newId(d2), ...s });
+    return d2;
   }
   const extent = Math.max(x1 - x0, y1 - y0);
   const scale2 = extent > 4e3 ? 2e3 / extent : 1;
@@ -14381,7 +14397,7 @@ var init_svg = __esm({
     esc4 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     n2 = (v) => String(Math.round(v * 100) / 100);
     pointsAttr = (pts) => pts.map(([x, y]) => `${n2(x)},${n2(y)}`).join(" ");
-    svgOpen = (d) => `<svg xmlns="${NS}" width="${n2(d.width)}" height="${n2(d.height)}" viewBox="0 0 ${n2(d.width)} ${n2(d.height)}" font-family="sans-serif">`;
+    svgOpen = (d) => `<svg xmlns="${NS}" width="${n2(d.width)}" height="${n2(d.height)}" viewBox="${n2(d.originX ?? 0)} ${n2(d.originY ?? 0)} ${n2(d.width)} ${n2(d.height)}" font-family="sans-serif">`;
     num = (el2, name, fallback = 0) => {
       const v = parseFloat(el2.getAttribute(name) ?? "");
       return Number.isFinite(v) ? v : fallback;
@@ -15054,6 +15070,34 @@ var init_keys = __esm({
       symbols: "/"
     };
     ALSO = { "+": ["="], "\u2212": ["-"] };
+  }
+});
+
+// src/canvas.ts
+function growCanvas(bounds2, point) {
+  let { originX: x, originY: y, width, height } = bounds2;
+  if (!Number.isFinite(point[0]) || !Number.isFinite(point[1])) return { originX: x, originY: y, width, height };
+  if (point[0] < x + MARGIN) {
+    const extra = Math.min(x + LIMIT, Math.ceil((x + MARGIN - point[0]) / CHUNK) * CHUNK);
+    x -= Math.max(0, extra);
+    width += Math.max(0, extra);
+  }
+  if (point[1] < y + MARGIN) {
+    const extra = Math.min(y + LIMIT, Math.ceil((y + MARGIN - point[1]) / CHUNK) * CHUNK);
+    y -= Math.max(0, extra);
+    height += Math.max(0, extra);
+  }
+  if (point[0] > x + width - MARGIN) width += Math.max(0, Math.min(LIMIT - x - width, Math.ceil((point[0] - x - width + MARGIN) / CHUNK) * CHUNK));
+  if (point[1] > y + height - MARGIN) height += Math.max(0, Math.min(LIMIT - y - height, Math.ceil((point[1] - y - height + MARGIN) / CHUNK) * CHUNK));
+  return { originX: x, originY: y, width, height };
+}
+var LIMIT, CHUNK, MARGIN;
+var init_canvas = __esm({
+  "src/canvas.ts"() {
+    "use strict";
+    LIMIT = 1e5;
+    CHUNK = 600;
+    MARGIN = 80;
   }
 });
 
@@ -49136,6 +49180,9 @@ function editDrawing(host, initial, options = {}) {
     let tool = options.tool ?? "select";
     let selected = [];
     let zoom = 1;
+    let gridVisible = options.gridVisible;
+    const gridSpacing = Number.isFinite(options.gridSpacing) && options.gridSpacing > 0 ? options.gridSpacing : 10;
+    let highlighterOpacity = 0.4;
     let editing;
     const undo = [];
     const redo = [];
@@ -49150,7 +49197,7 @@ function editDrawing(host, initial, options = {}) {
     if (sketch) style.width = 2;
     const svg2 = svgEl("svg", { class: "draw-stage", tabindex: 0, role: "application", "aria-roledescription": t("draw.canvas"), "aria-label": t("draw.canvas") });
     const defs = svgEl("defs");
-    defs.innerHTML = `<pattern id="draw-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#c8d0da" stroke-width="0.5"/></pattern>`;
+    defs.innerHTML = `<pattern id="draw-grid" width="${gridSpacing}" height="${gridSpacing}" patternUnits="userSpaceOnUse"><path d="M${gridSpacing} 0H0V${gridSpacing}" fill="none" stroke="#c8d0da" stroke-width="0.5"/></pattern>`;
     const paper = svgEl("rect", { x: 0, y: 0, fill: "#ffffff" });
     const grid = svgEl("rect", { x: 0, y: 0, fill: "url(#draw-grid)", "pointer-events": "none" });
     const content = svgEl("g", { class: "draw-content" });
@@ -49286,15 +49333,18 @@ function editDrawing(host, initial, options = {}) {
     };
     const render = () => {
       reconnect(d);
-      svg2.setAttribute("viewBox", `0 0 ${d.width} ${d.height}`);
+      svg2.setAttribute("viewBox", `${d.originX ?? 0} ${d.originY ?? 0} ${d.width} ${d.height}`);
       svg2.setAttribute("width", String(d.width * zoom));
       svg2.setAttribute("height", String(d.height * zoom));
       for (const r of [paper, grid, ...background ? [background] : []]) {
+        r.setAttribute("x", String(d.originX ?? 0));
+        r.setAttribute("y", String(d.originY ?? 0));
         r.setAttribute("width", String(d.width));
         r.setAttribute("height", String(d.height));
       }
-      grid.toggleAttribute("hidden", !d.showGrid);
-      grid.style.display = d.showGrid ? "" : "none";
+      const showGrid = gridVisible ?? !!d.showGrid;
+      grid.toggleAttribute("hidden", !showGrid);
+      grid.style.display = showGrid ? "" : "none";
       content.innerHTML = drawingBody(d);
       if (editing) content.querySelector(`[data-id="${CSS.escape(editing.id)}"]`)?.setAttribute("visibility", "hidden");
       overlay.replaceChildren();
@@ -49351,7 +49401,7 @@ function editDrawing(host, initial, options = {}) {
       if (focused) objects.querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus();
       undoBtn.disabled = !undo.length;
       redoBtn.disabled = !redo.length;
-      gridBtn.setAttribute("aria-pressed", String(!!d.showGrid));
+      gridBtn.setAttribute("aria-pressed", String(gridVisible ?? !!d.showGrid));
       snapBtn.setAttribute("aria-pressed", String(d.grid > 0));
       syncSketch();
       netlistBtn.hidden = bomBtn.hidden = !electrical();
@@ -49382,7 +49432,24 @@ function editDrawing(host, initial, options = {}) {
       return [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];
     };
     const toggle = (id) => selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];
-    const point = (e, r = svg2.getBoundingClientRect()) => [(e.clientX - r.left) / r.width * d.width, (e.clientY - r.top) / r.height * d.height];
+    const point = (e, r = svg2.getBoundingClientRect()) => {
+      const x = (d.originX ?? 0) + (e.clientX - r.left) / r.width * d.width;
+      const y = (d.originY ?? 0) + (e.clientY - r.top) / r.height * d.height;
+      return options.expandable ? [Math.max(-1e5, Math.min(1e5, x)), Math.max(-1e5, Math.min(1e5, y))] : [x, y];
+    };
+    const expandAt = (p) => {
+      if (!options.expandable) return;
+      const beforeX = d.originX ?? 0, beforeY = d.originY ?? 0;
+      const grown = growCanvas({ originX: beforeX, originY: beforeY, width: d.width, height: d.height }, p);
+      if (grown.originX === beforeX && grown.originY === beforeY && grown.width === d.width && grown.height === d.height) return;
+      d.originX = grown.originX;
+      d.originY = grown.originY;
+      d.width = grown.width;
+      d.height = grown.height;
+      render();
+      stage.scrollLeft += (beforeX - grown.originX) * zoom;
+      stage.scrollTop += (beforeY - grown.originY) * zoom;
+    };
     let penSeen = false;
     const capture = (e) => {
       try {
@@ -49390,7 +49457,10 @@ function editDrawing(host, initial, options = {}) {
       } catch {
       }
     };
-    const snapPt = (p, fine = false) => fine ? [Math.round(p[0]), Math.round(p[1])] : [snap(p[0], d.grid), snap(p[1], d.grid)];
+    const snapPt = (p, fine = false) => {
+      const step = d.grid > 0 ? options.gridSpacing ?? d.grid : 0;
+      return fine ? [Math.round(p[0]), Math.round(p[1])] : [snap(p[0], step), snap(p[1], step)];
+    };
     const attachAt = (p, except) => {
       let best;
       for (const s of d.shapes) {
@@ -49515,8 +49585,10 @@ function editDrawing(host, initial, options = {}) {
           ...e.pointerType === "pen" ? { tilt: [tiltOf(e)] } : {},
           ...e.pointerType === "pen" && pressure ? { pressure: [pressureOf(e)] } : {}
         };
-      } else if (tool === "highlight") shape = highlightShape(id, [p]);
-      else if (tool === "text") {
+      } else if (tool === "highlight") {
+        firstPress ??= e.timeStamp;
+        shape = { ...highlightShape(id, [p], style.stroke, style.width), opacity: highlighterOpacity, timeSession, timeOffset: Math.round(e.timeStamp - firstPress), time: [0], ...e.pointerType === "pen" ? { tilt: [tiltOf(e)] } : {} };
+      } else if (tool === "text") {
         const hit = target.closest("[data-id]")?.getAttribute("data-id") ?? shapeAt(p);
         const old = hit ? shapeById(d, hit) : void 0;
         e.preventDefault();
@@ -49555,13 +49627,23 @@ function editDrawing(host, initial, options = {}) {
       }
       if (otherPointer(e)) return;
       if (drag.kind === "pan") {
-        stage.scrollLeft -= e.clientX - drag.x;
-        stage.scrollTop -= e.clientY - drag.y;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (options.expandable) {
+          const x = d.originX ?? 0, y = d.originY ?? 0;
+          const nearLeft = dx > 0 && stage.scrollLeft <= 1;
+          const nearRight = dx < 0 && stage.scrollLeft + stage.clientWidth >= stage.scrollWidth - 1;
+          const nearTop = dy > 0 && stage.scrollTop <= 1;
+          const nearBottom = dy < 0 && stage.scrollTop + stage.clientHeight >= stage.scrollHeight - 1;
+          if (nearLeft || nearRight || nearTop || nearBottom) expandAt([nearLeft ? x : nearRight ? x + d.width : x + d.width / 2, nearTop ? y : nearBottom ? y + d.height : y + d.height / 2]);
+        }
+        stage.scrollLeft -= dx;
+        stage.scrollTop -= dy;
         drag.x = e.clientX;
         drag.y = e.clientY;
         return;
       }
       const p = point(e);
+      if (drag.kind === "create") expandAt(p);
       if (drag.kind === "lasso") {
         const box = svg2.getBoundingClientRect();
         for (const ev of movesOf(e)) drag.points.push(point(ev, box));
@@ -49600,8 +49682,11 @@ function editDrawing(host, initial, options = {}) {
           let [w, hh] = [q[0] - drag.from[0], q[1] - drag.from[1]];
           if (e.shiftKey) w = hh = Math.max(Math.abs(w), Math.abs(hh)) * Math.sign(w || 1);
           Object.assign(s, { x: Math.min(drag.from[0], drag.from[0] + w), y: Math.min(drag.from[1], drag.from[1] + hh), w: Math.abs(w), h: Math.abs(hh) });
-        } else if (s.kind === "free" && s.highlight && e.shiftKey) s.points = [s.points[0], p];
-        else if (s.kind === "free") {
+        } else if (s.kind === "free" && s.highlight && e.shiftKey) {
+          s.points = [s.points[0], p];
+          if (s.time) s.time = [0, Math.max(0, Math.round(e.timeStamp - drag.t0))];
+          if (s.tilt) s.tilt = [s.tilt[0], tiltOf(e)];
+        } else if (s.kind === "free") {
           appendSamples(s, e, drag.t0);
           return drawStroke(s);
         } else if (s.kind === "line") {
@@ -50122,6 +50207,7 @@ function editDrawing(host, initial, options = {}) {
     const icon = (paths) => `<svg xmlns="${SVG_NS}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
     const ICONS = {
       pen: icon('<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>'),
+      highlight: icon('<path d="M4 20h8"/><path d="M7 16l8-10 4 3-8 10H7z"/><path d="M13 8l4 3"/>'),
       eraser: icon('<path d="M4 15l9-9 7 7-7 7H9z"/><path d="M9 10l7 7"/><path d="M13 20h8"/>'),
       lasso: icon('<ellipse cx="12" cy="9" rx="8" ry="5" stroke-dasharray="3 2.5"/><path d="M7 13c-1.5 2.5-.5 6 3 7"/>'),
       hand: icon('<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5"/><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 11V6a1.5 1.5 0 0 1 3 0v6"/><path d="M17 10a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.5-4.5a1.5 1.5 0 0 1 2.6-1.5L8 13"/>'),
@@ -50157,6 +50243,7 @@ function editDrawing(host, initial, options = {}) {
     });
     const syncTools = () => {
       for (const b of [...toolButtons, ...sketchTools]) b.setAttribute("aria-pressed", String(b.dataset.tool === tool));
+      alphaControl.hidden = tool !== "highlight";
       svg2.dataset.tool = tool;
     };
     const setTool = (value, keep = false) => {
@@ -50168,14 +50255,15 @@ function editDrawing(host, initial, options = {}) {
     const undoBtn = button(t("common.undo"), doUndo, { text: "\u21B6", title: t("common.undo") });
     const redoBtn = button(t("common.redo"), doRedo, { text: "\u21B7", title: t("common.redo") });
     const zoomLabel = h("span", { class: "draw-zoom" }, "100 %");
-    const gridBtn = button(t("draw.gridShow"), () => toggleGrid(), { text: t("draw.grid"), title: withKey(t("draw.gridShow"), "grid"), pressed: !!d.showGrid });
+    const gridBtn = button(t("draw.gridShow"), () => toggleGrid(), { text: t("draw.grid"), title: withKey(t("draw.gridShow"), "grid"), pressed: gridVisible ?? !!d.showGrid });
     const snapBtn = button(t("draw.snapToGrid"), () => toggleSnap(), { text: t("draw.snap"), title: withKey(t("draw.snapToGrid"), "snap"), pressed: d.grid > 0 });
     function toggleGrid() {
-      d.showGrid = !d.showGrid;
+      if (gridVisible === void 0) d.showGrid = !d.showGrid;
+      else gridVisible = !gridVisible;
       render();
     }
     function toggleSnap() {
-      d.grid = d.grid > 0 ? 0 : 10;
+      d.grid = d.grid > 0 ? 0 : gridSpacing;
       render();
     }
     const alignSelect = h("select", { "aria-label": t("draw.align") }, h("option", { value: "" }, t("draw.align")), ...["left", "center", "right", "top", "middle", "bottom"].map((a) => h("option", { value: a }, t(`draw.align.${a}`))));
@@ -50351,6 +50439,7 @@ function editDrawing(host, initial, options = {}) {
     };
     const sketchTools = sketch ? [
       ["free", t("draw.sketch.pen"), ICONS.pen, t("draw.sketch.penTitle")],
+      ["highlight", t("pdf.highlight"), ICONS.highlight, t("draw.highlightTitle")],
       ["eraser", t("draw.eraser"), ICONS.eraser, t("draw.eraserTitle")],
       ["lasso", t("draw.sketch.lasso"), ICONS.lasso, t("draw.sketch.lassoTitle")],
       ["hand", t("draw.sketch.hand"), ICONS.hand, t("draw.sketch.handTitle")]
@@ -50403,6 +50492,11 @@ function editDrawing(host, initial, options = {}) {
       b.dataset.width = String(w);
       return b;
     });
+    const alphaInput = h("input", { type: "range", min: "5", max: "95", step: "5", value: "40", "aria-label": t("draw.sketch.opacity") });
+    alphaInput.addEventListener("input", () => {
+      highlighterOpacity = Number(alphaInput.value) / 100;
+    });
+    const alphaControl = h("label", { class: "draw-alpha", hidden: true }, t("draw.sketch.opacity"), alphaInput);
     const pressureBtn = sketchButton(
       t("draw.sketch.pressure"),
       () => {
@@ -50450,6 +50544,7 @@ function editDrawing(host, initial, options = {}) {
       group(t("draw.tools"), ...sketchTools),
       group(t("draw.stroke"), ...swatches, h("span", { class: "draw-any-wrap" }, anyBtn, anyInput)),
       group(t("draw.width"), ...widthDots, pressureBtn),
+      alphaControl,
       group(t("draw.sketch.history"), sketchUndo, sketchRedo),
       group(
         t("draw.sketch.view"),
@@ -50576,6 +50671,7 @@ var init_editor = __esm({
     init_dialogs();
     init_sketch();
     init_keys();
+    init_canvas();
     TEXT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64];
     SVG_NS = "http://www.w3.org/2000/svg";
     svgEl = (tag, attrs = {}) => {
@@ -50639,7 +50735,7 @@ async function editDrawing2(host, text, options = {}) {
     throw new Error(t("ink.unsupported"));
   }
   let initial;
-  if (ink) initial = fromInkml(text);
+  if (ink) initial = fromInkml(text, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
   else initial = text?.trim() ? await drawingFromSvg(text) : void 0;
   if (initial === null) return null;
   const drawing = await editModel(host, initial, ink, options);
@@ -50651,7 +50747,7 @@ async function editModel(host, initial, ink, options) {
   const tool = options.tool ?? (ink ? "free" : void 0);
   const sketch = options.sketch ?? ink;
   const { editDrawing: openEditor } = await Promise.resolve().then(() => (init_editor(), editor_exports));
-  return openEditor(host, initial, { ...tool ? { tool } : {}, ...full !== void 0 ? { full } : {}, ...title !== void 0 ? { title } : {}, ...sketch ? { sketch } : {}, ...options.signal ? { signal: options.signal } : {} });
+  return openEditor(host, initial, { ...tool ? { tool } : {}, ...full !== void 0 ? { full } : {}, ...title !== void 0 ? { title } : {}, ...sketch ? { sketch } : {}, ...options.signal ? { signal: options.signal } : {}, ...options.expandable ? { expandable: true } : {}, ...options.gridSpacing !== void 0 ? { gridSpacing: options.gridSpacing } : {}, ...options.gridVisible !== void 0 ? { gridVisible: options.gridVisible } : {} });
 }
 function drawingContent(source) {
   if (!source.trim()) return "invalid";
@@ -50705,7 +50801,7 @@ async function editDrawingResult(host, source, options = {}) {
         return { status: "saved", text: result };
       }
       if (options.timeline) throw unsupported2();
-      initial = fromInkml(source);
+      initial = fromInkml(source, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
       compact = toInkml(initial, { compact: true }) === source;
       if (!compact && toInkml(initial) !== source) throw unsupported2();
     } else throw unsupported2();

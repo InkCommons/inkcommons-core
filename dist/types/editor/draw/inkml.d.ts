@@ -12,4 +12,9 @@ export declare function toInkml(d: Drawing, options?: InkOptions): string;
 /** Whether a text is InkML. */
 export declare function isInkml(text: string): boolean;
 /** A drawing of the strokes of an InkML file, with their pressure, time, tilt and brushes. */
-export declare function fromInkml(text: string): Drawing;
+export interface InkReadOptions {
+    preserveCoordinates?: boolean;
+    minWidth?: number;
+    minHeight?: number;
+}
+export declare function fromInkml(text: string, options?: InkReadOptions): Drawing;

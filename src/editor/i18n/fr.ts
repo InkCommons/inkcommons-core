@@ -3322,6 +3322,7 @@ export const fr: Record<MessageKey, string> = {
   'draw.sketch.anyColourTitle': 'N’importe quelle couleur, avec le sélecteur du système',
   'draw.sketch.pickColour': 'Choisir une couleur',
   'draw.sketch.width': 'Épaisseur {n}',
+  'draw.sketch.opacity': 'Opacité',
   'draw.sketch.pressure': 'Pression',
   'draw.sketch.pressureTitle': 'L’épaisseur suit la pression du stylet',
   'draw.sketch.history': 'Historique',

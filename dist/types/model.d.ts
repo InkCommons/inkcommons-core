@@ -15,6 +15,8 @@ export interface FreeShape {
 export interface Drawing {
     width: number;
     height: number;
+    originX?: number;
+    originY?: number;
     grid: number;
     showGrid?: boolean;
     shapes: FreeShape[];

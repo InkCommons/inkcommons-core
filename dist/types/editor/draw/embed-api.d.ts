@@ -4,6 +4,14 @@ import { isDrawing } from './svg';
 export { drawingStatus, isDrawing };
 /** How the editor opens for the host. */
 export interface HostDrawOptions {
+    /** Expand the canvas in every direction while preserving ink coordinates. */
+    expandable?: boolean;
+    /** Minimum canvas dimensions for coordinate-preserving ink. */
+    minWidth?: number;
+    minHeight?: number;
+    /** Editor grid in drawing units; visibility is an editor preference. */
+    gridSpacing?: number;
+    gridVisible?: boolean;
     /** Cancel an open editor when the host is unloaded or revoked. */
     signal?: AbortSignal;
     /** Open the source-preserving ordinal timeline for a flat, untimed XY InkML file. */

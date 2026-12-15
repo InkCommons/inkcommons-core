@@ -4,6 +4,9 @@ import { type SymbolDef } from './symbols';
 export type Tool = 'select' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'free' | 'highlight' | 'text' | 'wire' | 'eraser' | 'lasso' | 'hand';
 /** PDF-021: how the editor opens — over a picture of a PDF page, for example. */
 export interface DrawOptions {
+    expandable?: boolean;
+    gridSpacing?: number;
+    gridVisible?: boolean;
     /** Cancel an open editor when the host is unloaded or revoked. */
     signal?: AbortSignal;
     /** A picture under the drawing, the size of the drawing, not part of it. */

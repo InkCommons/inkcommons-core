@@ -73,6 +73,9 @@ export type Shape = RectShape | EllipseShape | LineShape | FreeShape | TextShape
 export interface Drawing {
   width: number;
   height: number;
+  /** Canvas origin in drawing units (defaults to zero). */
+  originX?: number;
+  originY?: number;
   /** Grid step; 0 for none. */
   grid: number;
   showGrid?: boolean;

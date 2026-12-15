@@ -167,7 +167,7 @@ export function drawingBody(d: Drawing): string {
 }
 
 const svgOpen = (d: Drawing): string =>
-  `<svg xmlns="${NS}" width="${n(d.width)}" height="${n(d.height)}" viewBox="0 0 ${n(d.width)} ${n(d.height)}" font-family="sans-serif">`;
+  `<svg xmlns="${NS}" width="${n(d.width)}" height="${n(d.height)}" viewBox="${n(d.originX ?? 0)} ${n(d.originY ?? 0)} ${n(d.width)} ${n(d.height)}" font-family="sans-serif">`;
 
 /** EMBED-024: what a drawing shows, its title and its shapes, without the editable drawing. */
 export function pictureSvg(d: Drawing): string {

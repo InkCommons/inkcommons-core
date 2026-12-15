@@ -190,7 +190,9 @@ function readTrace(text: string, count: number): (number | undefined)[][] {
 const round = (v: number, k: number): number => Math.round(v * k) / k;
 
 /** A drawing of the strokes of an InkML file, with their pressure, time, tilt and brushes. */
-export function fromInkml(text: string): Drawing {
+export interface InkReadOptions { preserveCoordinates?: boolean; minWidth?: number; minHeight?: number }
+
+export function fromInkml(text: string, options: InkReadOptions = {}): Drawing {
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   const root = doc.documentElement;
   if (root.localName !== 'ink' || doc.querySelector('parsererror')) throw new Error('Not an InkML file');
@@ -290,6 +292,19 @@ export function fromInkml(text: string): Drawing {
   for (const stroke of strokes) for (const [x, y] of stroke.points) {
     x0 = Math.min(x0, x); x1 = Math.max(x1, x);
     y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  if (options.preserveCoordinates) {
+    if (strokes.length && [x0, y0, x1, y1].some(v => !Number.isFinite(v) || Math.abs(v) > 100_000)) throw new Error('Ink coordinates exceed the supported canvas bounds');
+    const originX = strokes.length ? Math.min(0, Math.floor(x0 - 20)) : 0;
+    const originY = strokes.length ? Math.min(0, Math.floor(y0 - 20)) : 0;
+    const right = Math.max(options.minWidth ?? 640, strokes.length ? Math.ceil(x1 + 20) : 0);
+    const bottom = Math.max(options.minHeight ?? 400, strokes.length ? Math.ceil(y1 + 20) : 0);
+    const d = emptyDrawing(right - originX, bottom - originY);
+    if (originX) d.originX = originX;
+    if (originY) d.originY = originY;
+    d.showGrid = false;
+    for (const s of strokes) d.shapes.push({ id: newId(d), ...s } as FreeShape);
+    return d;
   }
   const extent = Math.max(x1 - x0, y1 - y0);
   const scale = extent > 4000 ? 2000 / extent : 1;

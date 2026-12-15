@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0] - 2026-12-15
+
+### Added
+
+- Coordinate-preserving ink import and an expandable editor canvas in all directions.
+- Configurable editor grid spacing and a color and opacity adjustable highlighter.
+
 ## [0.2.1] - 2026-12-15
 
 ### Changed

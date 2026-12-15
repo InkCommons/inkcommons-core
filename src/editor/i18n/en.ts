@@ -3320,6 +3320,7 @@ export const en = {
   'draw.sketch.anyColourTitle': 'Any colour, from the system picker',
   'draw.sketch.pickColour': 'Pick any colour',
   'draw.sketch.width': 'Thickness {n}',
+  'draw.sketch.opacity': 'Opacity',
   'draw.sketch.pressure': 'Pressure',
   'draw.sketch.pressureTitle': 'The width follows the pen\'s pressure',
   'draw.sketch.history': 'History',

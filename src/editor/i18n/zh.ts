@@ -3322,6 +3322,7 @@ export const zh: Record<MessageKey, string> = {
   'draw.sketch.anyColourTitle': '任意颜色，使用系统取色器',
   'draw.sketch.pickColour': '选择颜色',
   'draw.sketch.width': '粗细 {n}',
+  'draw.sketch.opacity': '不透明度',
   'draw.sketch.pressure': '压感',
   'draw.sketch.pressureTitle': '线条粗细随笔的压力变化',
   'draw.sketch.history': '历史',

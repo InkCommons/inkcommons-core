@@ -11,3 +11,5 @@ Third-party license terms are in `THIRD-PARTY-LICENSES`.
 ## Build
 
 Run `npm ci` and `npm run build`. The package exports bundled JavaScript and type declarations; import the editor only in a browser host. The exported styles must be installed by the host.
+
+The optional editor can grow its canvas in all directions and accepts a grid spacing in drawing units. Coordinate-preserving InkML import is opt-in; callers must still validate an input profile before rewriting it. For practical safety, expandable coordinates are limited to ±100,000 drawing units.

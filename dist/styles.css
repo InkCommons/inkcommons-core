@@ -2527,3 +2527,6 @@ button[data-icon]:not(.card):not(.template-card):not(.template-tab):not(.start-l
 .vault-fields label {display:grid;gap:.3rem;margin-block:.6rem}
 .vault-fields input {width:100%;min-width:0;box-sizing:border-box}
 .card .vault-count {display:block;font-size:.8em;font-weight:normal}
+.draw-alpha { display: inline-flex; align-items: center; gap: .35rem; font-size: .75rem; }
+.draw-alpha[hidden] { display: none; }
+.draw-alpha input { width: 5rem; }

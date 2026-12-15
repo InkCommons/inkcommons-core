@@ -15,6 +15,14 @@ export { drawingStatus, isDrawing };
 
 /** How the editor opens for the host. */
 export interface HostDrawOptions {
+  /** Expand the canvas in every direction while preserving ink coordinates. */
+  expandable?: boolean;
+  /** Minimum canvas dimensions for coordinate-preserving ink. */
+  minWidth?: number;
+  minHeight?: number;
+  /** Editor grid in drawing units; visibility is an editor preference. */
+  gridSpacing?: number;
+  gridVisible?: boolean;
   /** Cancel an open editor when the host is unloaded or revoked. */
   signal?: AbortSignal;
   /** Open the source-preserving ordinal timeline for a flat, untimed XY InkML file. */
@@ -82,7 +90,7 @@ export async function editDrawing(host: HTMLElement, text: string | null, option
     throw new Error(t('ink.unsupported'));
   }
   let initial: Drawing | null | undefined;
-  if (ink) initial = fromInkml(text!);
+  if (ink) initial = fromInkml(text!, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
   // DRAW-026: a drawing changed elsewhere asks which one to edit; cancelled, nothing is edited.
   else initial = text?.trim() ? await drawingFromSvg(text) : undefined;
   if (initial === null) return null;
@@ -98,7 +106,7 @@ async function editModel(host: HTMLElement, initial: Drawing | undefined, ink: b
   // EMBED-026: ink opens with the sketch bar, as it opens with the freehand tool, unless told otherwise.
   const sketch = options.sketch ?? ink;
   const { editDrawing: openEditor } = await import('./editor');
-  return openEditor(host, initial, { ...(tool ? { tool } : {}), ...(full !== undefined ? { full } : {}), ...(title !== undefined ? { title } : {}), ...(sketch ? { sketch } : {}), ...(options.signal ? { signal: options.signal } : {}) });
+  return openEditor(host, initial, { ...(tool ? { tool } : {}), ...(full !== undefined ? { full } : {}), ...(title !== undefined ? { title } : {}), ...(sketch ? { sketch } : {}), ...(options.signal ? { signal: options.signal } : {}), ...(options.expandable ? { expandable: true } : {}), ...(options.gridSpacing !== undefined ? { gridSpacing: options.gridSpacing } : {}), ...(options.gridVisible !== undefined ? { gridVisible: options.gridVisible } : {}) });
 }
 
 /**
@@ -174,7 +182,7 @@ export async function editDrawingResult(host: HTMLElement, source: string | null
         return { status: 'saved', text: result };
       }
       if (options.timeline) throw unsupported();
-      initial = fromInkml(source);
+      initial = fromInkml(source, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
       compact = toInkml(initial, { compact: true }) === source;
       if (!compact && toInkml(initial) !== source) throw unsupported();
       // Keep the existing capture format, including its time and pressure channels.
