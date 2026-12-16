@@ -13,6 +13,7 @@ import {
   type Drawing, type End, type FreeShape, type LineShape, type Pt, type Shape, type TextRun, type TextShape,
 } from './model';
 import { NOMINAL_PRESSURE } from './pressure';
+import { readBitmap } from './image-import';
 import { exportPng } from './raster';
 import { lineSizes, normalizeRuns, runsFromHtml, runsOf, runsToHtml, styleRuns } from './rich';
 import { drawingBody, shapeSvg, toSvg } from './svg';
@@ -1499,12 +1500,35 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       dialog.append(mermaidDialog); mermaidDialog.showModal(); input.focus();
     };
     const mermaidButton = options.renderMermaid ? button('Mermaid diagram', editMermaid, { text: 'Mermaid', title: 'Insert or edit a selected Mermaid diagram' }) : undefined;
-    const panelButtons = [libraryToggle, ...(mermaidButton ? [mermaidButton] : []), panelToggle(side, t('draw.objects'), '☰'), button(t('draw.searchSymbolsCmd'), searchSymbolsNow, { text: '🔍', title: withKey(t('draw.searchSymbolsCmd'), 'symbols') })];
+    let imageJob = 0;
+    const imageInput = h('input', { type: 'file', accept: 'image/png,image/jpeg', hidden: true, 'aria-label': t('draw.insertImage') });
+    imageInput.addEventListener('change', () => {
+      const file = imageInput.files?.[0];
+      imageInput.value = '';
+      if (!file) return;
+      const job = ++imageJob;
+      void (async () => {
+        try {
+          const image = await readBitmap(file);
+          if (finished || options.signal?.aborted || job !== imageJob) return;
+          if (toSvg(d).length + image.href.length * 2 + 2048 > 3_900_000) throw new Error('Drawing is too large');
+          const size = fitSize(image.width, image.height, d.width * 0.7, d.height * 0.7);
+          if (!size.w || !size.h) throw new Error('Image is too small');
+          snapshot();
+          const id = newId(d);
+          d.shapes.push({ id, kind: 'image', x: Math.round((d.originX ?? 0) + (d.width - size.w) / 2), y: Math.round((d.originY ?? 0) + (d.height - size.h) / 2), w: size.w, h: size.h, href: image.href, alt: t('draw.picture') });
+          setTool('select'); select([id]);
+        } catch { if (!finished && !options.signal?.aborted && job === imageJob) status.textContent = t('draw.insertImageError'); }
+      })();
+    });
+    const insertImage = button(t('draw.insertImage'), () => imageInput.click(), { text: t('draw.insertImage'), title: t('draw.insertImageTitle') });
+    const panelButtons = [libraryToggle, insertImage, ...(mermaidButton ? [mermaidButton] : []), panelToggle(side, t('draw.objects'), '☰'), button(t('draw.searchSymbolsCmd'), searchSymbolsNow, { text: '🔍', title: withKey(t('draw.searchSymbolsCmd'), 'symbols') })];
     const actions = h('div', { class: 'dialog-actions' }, button(t('common.cancel'), () => finish(null)), button(t('draw.done'), () => finish(d), { className: 'primary' }));
     let finished = false;
     const finish = (value: Drawing | null): void => {
       if (finished) return;
       finished = true;
+      imageJob++;
       mermaidAbort?.abort();
       mermaidDialog?.remove();
       document.removeEventListener('selectionchange', selectionChanged);
@@ -1756,6 +1780,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       e.preventDefault();
       if (!undo.length || (await askConfirm(t('draw.discard')))) finish(null);
     });
+    dialog.append(imageInput);
     host.append(dialog);
     document.addEventListener('selectionchange', selectionChanged);
     try {

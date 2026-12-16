@@ -3501,6 +3501,9 @@ var init_en = __esm({
       "draw.changedOpen": "Open",
       "draw.exportInk": "Download the ink (InkML)",
       "draw.exportInkTitle": "The freehand strokes, with the pressure, time and tilt of the pen, in the standard InkML format",
+      "draw.insertImage": "Insert image",
+      "draw.insertImageTitle": "Choose a local PNG or JPEG image (up to 1 MB)",
+      "draw.insertImageError": "Could not insert image. Choose a valid PNG or JPEG under 1 MB.",
       "draw.picture": "Picture",
       "draw.textPrompt": "Text:",
       "draw.delete": "Delete",
@@ -7562,6 +7565,9 @@ var init_fr = __esm({
       "draw.changedOpen": "Ouvrir",
       "draw.exportInk": "T\xE9l\xE9charger l\u2019encre (InkML)",
       "draw.exportInkTitle": "Les traits \xE0 main lev\xE9e, avec la pression, le temps et l\u2019inclinaison du stylet, au format standard InkML",
+      "draw.insertImage": "Ins\xE9rer une image",
+      "draw.insertImageTitle": "Choisir une image PNG ou JPEG locale (1 Mo maximum)",
+      "draw.insertImageError": "Impossible d\u2019ins\xE9rer l\u2019image. Choisissez un PNG ou JPEG valide de moins de 1 Mo.",
       "draw.picture": "Image",
       "draw.textPrompt": "Texte :",
       "draw.delete": "Supprimer",
@@ -11623,6 +11629,9 @@ var init_zh = __esm({
       "draw.changedOpen": "\u6253\u5F00",
       "draw.exportInk": "\u4E0B\u8F7D\u58A8\u8FF9\uFF08InkML\uFF09",
       "draw.exportInkTitle": "\u624B\u7ED8\u7B14\u753B\uFF0C\u5305\u62EC\u89E6\u63A7\u7B14\u7684\u538B\u529B\u3001\u65F6\u95F4\u548C\u503E\u659C\uFF0C\u91C7\u7528\u6807\u51C6 InkML \u683C\u5F0F",
+      "draw.insertImage": "\u63D2\u5165\u56FE\u7247",
+      "draw.insertImageTitle": "\u9009\u62E9\u672C\u5730 PNG \u6216 JPEG \u56FE\u7247\uFF08\u6700\u5927 1 MB\uFF09",
+      "draw.insertImageError": "\u65E0\u6CD5\u63D2\u5165\u56FE\u7247\u3002\u8BF7\u9009\u62E9\u5C0F\u4E8E 1 MB \u7684\u6709\u6548 PNG \u6216 JPEG\u3002",
       "draw.picture": "\u56FE\u7247",
       "draw.textPrompt": "\u6587\u672C\uFF1A",
       "draw.delete": "\u5220\u9664",
@@ -15004,6 +15013,62 @@ var init_distance = __esm({
       distance ??= loadDistance();
       return distance(px2, py2, x1, y1, x2, y2);
     };
+  }
+});
+
+// src/editor/draw/image-import.ts
+function dimensions(bytes, png) {
+  const u16 = (at2) => bytes[at2] << 8 | bytes[at2 + 1];
+  if (png) {
+    if (bytes.length < 24 || bytes[8] !== 0 || bytes[9] !== 0 || bytes[10] !== 0 || bytes[11] !== 13 || String.fromCharCode(...bytes.subarray(12, 16)) !== "IHDR") throw new Error("Invalid PNG");
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    return [view.getUint32(16), view.getUint32(20)];
+  }
+  let at = 2;
+  while (at + 3 < bytes.length) {
+    if (bytes[at++] !== 255) throw new Error("Invalid JPEG");
+    while (bytes[at] === 255) at++;
+    const marker = bytes[at++];
+    if (marker === void 0 || marker === 218 || marker === 217) break;
+    if (marker === 1 || marker >= 208 && marker <= 216) continue;
+    if (at + 2 > bytes.length) break;
+    const length = u16(at);
+    if (length < 2 || at + length > bytes.length) throw new Error("Invalid JPEG segment");
+    if ((marker >= 192 && marker <= 195 || marker >= 197 && marker <= 199 || marker >= 201 && marker <= 203 || marker >= 205 && marker <= 207) && length >= 8) return [u16(at + 5), u16(at + 3)];
+    at += length;
+  }
+  throw new Error("JPEG dimensions not found");
+}
+function validDimensions(width, height) {
+  return width > 0 && height > 0 && width <= 8192 && height <= 8192 && width * height <= 16e6;
+}
+async function readBitmap(file) {
+  if (file.size < 8 || file.size > 1e6) throw new Error("Unsupported image size");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.length !== file.size) throw new Error("Incomplete image");
+  const png = [137, 80, 78, 71, 13, 10, 26, 10].every((v, i2) => bytes[i2] === v);
+  const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+  if (!png && !jpeg) throw new Error("Unsupported image format");
+  const [encodedWidth, encodedHeight] = dimensions(bytes, png);
+  if (!validDimensions(encodedWidth, encodedHeight)) throw new Error("Unsupported image dimensions");
+  let encoded = "";
+  for (let i2 = 0; i2 < bytes.length; i2 += 32768) encoded += String.fromCharCode(...bytes.subarray(i2, i2 + 32768));
+  const href = `data:image/${png ? "png" : "jpeg"};base64,${btoa(encoded)}`;
+  const image = new Image();
+  await new Promise((resolve, reject) => {
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error("Invalid image"));
+    image.src = href;
+  });
+  const { naturalWidth: width, naturalHeight: height } = image;
+  image.onload = null;
+  image.onerror = null;
+  if (!validDimensions(width, height)) throw new Error("Unsupported image dimensions");
+  return { href, width, height };
+}
+var init_image_import = __esm({
+  "src/editor/draw/image-import.ts"() {
+    "use strict";
   }
 });
 
@@ -50556,12 +50621,38 @@ function editDrawing(host, initial, options = {}) {
       input.focus();
     };
     const mermaidButton = options.renderMermaid ? button("Mermaid diagram", editMermaid, { text: "Mermaid", title: "Insert or edit a selected Mermaid diagram" }) : void 0;
-    const panelButtons = [libraryToggle, ...mermaidButton ? [mermaidButton] : [], panelToggle(side2, t("draw.objects"), "\u2630"), button(t("draw.searchSymbolsCmd"), searchSymbolsNow, { text: "\u{1F50D}", title: withKey(t("draw.searchSymbolsCmd"), "symbols") })];
+    let imageJob = 0;
+    const imageInput = h("input", { type: "file", accept: "image/png,image/jpeg", hidden: true, "aria-label": t("draw.insertImage") });
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files?.[0];
+      imageInput.value = "";
+      if (!file) return;
+      const job = ++imageJob;
+      void (async () => {
+        try {
+          const image = await readBitmap(file);
+          if (finished || options.signal?.aborted || job !== imageJob) return;
+          if (toSvg(d).length + image.href.length * 2 + 2048 > 39e5) throw new Error("Drawing is too large");
+          const size = fitSize(image.width, image.height, d.width * 0.7, d.height * 0.7);
+          if (!size.w || !size.h) throw new Error("Image is too small");
+          snapshot();
+          const id = newId(d);
+          d.shapes.push({ id, kind: "image", x: Math.round((d.originX ?? 0) + (d.width - size.w) / 2), y: Math.round((d.originY ?? 0) + (d.height - size.h) / 2), w: size.w, h: size.h, href: image.href, alt: t("draw.picture") });
+          setTool("select");
+          select([id]);
+        } catch {
+          if (!finished && !options.signal?.aborted && job === imageJob) status.textContent = t("draw.insertImageError");
+        }
+      })();
+    });
+    const insertImage = button(t("draw.insertImage"), () => imageInput.click(), { text: t("draw.insertImage"), title: t("draw.insertImageTitle") });
+    const panelButtons = [libraryToggle, insertImage, ...mermaidButton ? [mermaidButton] : [], panelToggle(side2, t("draw.objects"), "\u2630"), button(t("draw.searchSymbolsCmd"), searchSymbolsNow, { text: "\u{1F50D}", title: withKey(t("draw.searchSymbolsCmd"), "symbols") })];
     const actions = h("div", { class: "dialog-actions" }, button(t("common.cancel"), () => finish(null)), button(t("draw.done"), () => finish(d), { className: "primary" }));
     let finished = false;
     const finish = (value) => {
       if (finished) return;
       finished = true;
+      imageJob++;
       mermaidAbort?.abort();
       mermaidDialog?.remove();
       document.removeEventListener("selectionchange", selectionChanged);
@@ -50797,6 +50888,7 @@ function editDrawing(host, initial, options = {}) {
       e.preventDefault();
       if (!undo.length || await askConfirm(t("draw.discard"))) finish(null);
     });
+    dialog.append(imageInput);
     host.append(dialog);
     document.addEventListener("selectionchange", selectionChanged);
     try {
@@ -50848,6 +50940,7 @@ var init_editor = __esm({
     init_distance();
     init_model();
     init_pressure();
+    init_image_import();
     init_raster();
     init_rich();
     init_svg();
