@@ -507,6 +507,10 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       });
     };
 
+    // SVG images have a native browser drag gesture that cancels pointer drawing.
+    // Internal movement uses pointer events; external drag/drop targets are unaffected.
+    svg.addEventListener('dragstart', (e) => e.preventDefault());
+
     svg.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'pen') penSeen = true;
       // DRAW-023: a finger moves the view (see the stage).

@@ -49659,6 +49659,7 @@ function editDrawing(host, initial, options = {}) {
         el2.replaceWith(...Array.from(g.childNodes));
       });
     };
+    svg2.addEventListener("dragstart", (e) => e.preventDefault());
     svg2.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "pen") penSeen = true;
       if (e.pointerType === "touch" && penSeen) return;
