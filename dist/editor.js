@@ -14195,6 +14195,7 @@ function passiveMermaidSvg(source) {
   const viewBox = (root.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
   if (viewBox.length !== 4 || !viewBox.every(Number.isFinite) || viewBox[2] <= 0 || viewBox[3] <= 0) throw new Error("Unsupported Mermaid SVG viewBox");
   const seen = /* @__PURE__ */ new Set();
+  const references = /* @__PURE__ */ new Set();
   for (const el2 of [root, ...root.querySelectorAll("*")]) {
     if (el2.namespaceURI !== SVG_NS || !tags.has(el2.localName.toLowerCase())) throw new Error("Unsupported Mermaid SVG element");
     for (const attr of Array.from(el2.attributes)) {
@@ -14212,10 +14213,15 @@ function passiveMermaidSvg(source) {
         seen.add(value);
       }
       if (name === "href" && !/^#[\w.-]+$/.test(value)) throw new Error("External Mermaid SVG reference");
-      const remaining = value.replace(/url\(\s*['"]?#[\w.-]+['"]?\s*\)/gi, "");
+      if (name === "href") references.add(value.slice(1));
+      const remaining = value.replace(/url\(\s*['"]?#([\w.-]+)['"]?\s*\)/gi, (_match, ref2) => {
+        references.add(ref2);
+        return "";
+      });
       if (/url\s*\(/i.test(remaining)) throw new Error("External Mermaid SVG reference");
     }
   }
+  if ([...references].some((ref2) => !seen.has(ref2))) throw new Error("Missing Mermaid SVG reference");
   return new XMLSerializer().serializeToString(root);
 }
 function scopedMermaidSvg(source, id, x, y, width, height) {

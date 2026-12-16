@@ -19,6 +19,8 @@ const checked = await page.evaluate(() => {
     '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
     '<svg xmlns="http://www.w3.org/2000/svg"><path style="fill:url(https://example.com)"/></svg>',
     '<svg xmlns="http://www.w3.org/2000/svg"><path fill="url(https://example.com)"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path filter="url(#shadow)"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path marker-end="url(#missing)"/></svg>',
     '<!DOCTYPE svg [<!ENTITY x SYSTEM "https://example.com">]><svg xmlns="http://www.w3.org/2000/svg"/>',
   ];
   const rejected = unsafe.every(s => { try { passiveMermaidSvg(s); return false; } catch { return true; } });
