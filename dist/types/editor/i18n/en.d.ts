@@ -3232,6 +3232,9 @@ export declare const en: {
     readonly 'draw.changedOpen': "Open";
     readonly 'draw.exportInk': "Download the ink (InkML)";
     readonly 'draw.exportInkTitle': "The freehand strokes, with the pressure, time and tilt of the pen, in the standard InkML format";
+    readonly 'draw.insertImage': "Insert image";
+    readonly 'draw.insertImageTitle': "Choose a local PNG or JPEG image (up to 1 MB)";
+    readonly 'draw.insertImageError': "Could not insert image. Choose a valid PNG or JPEG under 1 MB.";
     readonly 'draw.picture': "Picture";
     readonly 'draw.textPrompt': "Text:";
     readonly 'draw.delete': "Delete";

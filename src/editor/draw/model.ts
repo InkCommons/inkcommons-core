@@ -65,10 +65,12 @@ export interface SymbolShape extends Style { id: string; kind: 'symbol'; sym: st
 export interface PathShape extends Style { id: string; kind: 'path'; d: string; dx?: number; dy?: number }
 /** PDF-021: a picture (a signature…), a data URL, stretched over its box. */
 export interface ImageShape { id: string; kind: 'image'; x: number; y: number; w: number; h: number; href: string; alt?: string; opacity?: number }
+/** A Mermaid source and its last validated passive SVG preview. */
+export interface MermaidShape { id: string; kind: 'mermaid'; version: 1; x: number; y: number; w: number; h: number; source: string; preview: string; draft?: string }
 /** SVG markup kept as it was (groups, transforms, pictures…), moved as a whole. */
 export interface RawShape { id: string; kind: 'raw'; markup: string; dx?: number; dy?: number }
 
-export type Shape = RectShape | EllipseShape | LineShape | FreeShape | TextShape | SymbolShape | PathShape | RawShape | ImageShape;
+export type Shape = RectShape | EllipseShape | LineShape | FreeShape | TextShape | SymbolShape | PathShape | RawShape | ImageShape | MermaidShape;
 
 export interface Drawing {
   width: number;
@@ -131,6 +133,7 @@ export function bbox(s: Shape): [number, number, number, number] | undefined {
     case 'rect':
     case 'ellipse':
     case 'image':
+    case 'mermaid':
       return [s.x, s.y, s.x + s.w, s.y + s.h];
     case 'line':
     case 'free': {
