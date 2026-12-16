@@ -50474,13 +50474,20 @@ function editDrawing(host, initial, options = {}) {
       };
       const cancel = button("Cancel Mermaid", close, { text: "Cancel" });
       const keep = button("Keep Mermaid draft", () => {
-        if (!original) return;
+        if (input.value.length > 1e5) {
+          message.textContent = "Mermaid source is too large.";
+          return;
+        }
         snapshot();
-        original.draft = input.value;
+        if (original) original.draft = input.value;
+        else {
+          const created = { kind: "mermaid", version: 1, id: newId(d), x: (d.originX ?? 0) + 40, y: (d.originY ?? 0) + 40, w: 240, h: 60, source: "", draft: input.value, preview: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 60"><rect x="0" y="0" width="240" height="60" fill="white" stroke="black"/><text x="12" y="35" font-family="sans-serif" font-size="14">Mermaid draft \u2014 no preview</text></svg>' };
+          d.shapes.push(created);
+          selected = [created.id];
+        }
         close();
         render();
       }, { text: "Keep draft" });
-      keep.hidden = !original;
       let revision = 0;
       input.addEventListener("input", () => {
         revision++;

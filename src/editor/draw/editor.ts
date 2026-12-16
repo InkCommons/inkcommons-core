@@ -1452,10 +1452,15 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       const close = (): void => { mermaidAbort?.abort(); mermaidAbort = undefined; mermaidDialog?.close(); mermaidDialog?.remove(); mermaidDialog = undefined; };
       const cancel = button('Cancel Mermaid', close, { text: 'Cancel' });
       const keep = button('Keep Mermaid draft', () => {
-        if (!original) return;
-        snapshot(); original.draft = input.value; close(); render();
+        if (input.value.length > 100_000) { message.textContent = 'Mermaid source is too large.'; return; }
+        snapshot();
+        if (original) original.draft = input.value;
+        else {
+          const created = { kind: 'mermaid' as const, version: 1 as const, id: newId(d), x: (d.originX ?? 0) + 40, y: (d.originY ?? 0) + 40, w: 240, h: 60, source: '', draft: input.value, preview: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 60"><rect x="0" y="0" width="240" height="60" fill="white" stroke="black"/><text x="12" y="35" font-family="sans-serif" font-size="14">Mermaid draft — no preview</text></svg>' };
+          d.shapes.push(created); selected = [created.id];
+        }
+        close(); render();
       }, { text: 'Keep draft' });
-      keep.hidden = !original;
       let revision = 0;
       input.addEventListener('input', () => { revision++; mermaidAbort?.abort(); });
       const submit = button('Render Mermaid', () => { void (async () => {
