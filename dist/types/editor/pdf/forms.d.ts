@@ -106,7 +106,7 @@ export type Stamp = {
     size: number;
 };
 /** FORM-001: kinds of fields drawn on a PDF. */
-export declare const NEW_FIELD_KINDS: readonly ["text", "multiline", "checkbox", "dropdown", "radio"];
+export declare const NEW_FIELD_KINDS: readonly ['text', 'multiline', 'checkbox', 'dropdown', 'radio'];
 export type NewFieldKind = (typeof NEW_FIELD_KINDS)[number];
 /** FORM-001: a field drawn on a page, made a real AcroForm field on saving. */
 export interface NewField {

@@ -1,7 +1,7 @@
 import type { EditorStorage } from './storage';
 /** MARK-002: the highlighter — yellow, translucent, what is under it readable. */
 export declare const HIGHLIGHT: {
-    readonly color: "#ffeb3b";
+    readonly color: '#ffeb3b';
     readonly opacity: 0.4;
     readonly width: 16;
 };
