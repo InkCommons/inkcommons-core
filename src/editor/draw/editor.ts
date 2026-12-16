@@ -1462,7 +1462,14 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         close(); render();
       }, { text: 'Keep draft' });
       let revision = 0;
-      input.addEventListener('input', () => { revision++; mermaidAbort?.abort(); });
+      input.addEventListener('input', () => {
+        revision++;
+        if (mermaidAbort) {
+          mermaidAbort.abort(); mermaidAbort = undefined;
+          submit.disabled = false;
+          message.textContent = 'Source changed. Render again to update the preview.';
+        }
+      });
       const submit = button('Render Mermaid', () => { void (async () => {
         const source = input.value;
         if (source.length > 100_000) { message.textContent = 'Mermaid source is too large.'; return; }

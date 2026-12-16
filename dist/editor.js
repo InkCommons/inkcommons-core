@@ -50491,7 +50491,12 @@ function editDrawing(host, initial, options = {}) {
       let revision = 0;
       input.addEventListener("input", () => {
         revision++;
-        mermaidAbort?.abort();
+        if (mermaidAbort) {
+          mermaidAbort.abort();
+          mermaidAbort = void 0;
+          submit.disabled = false;
+          message.textContent = "Source changed. Render again to update the preview.";
+        }
       });
       const submit = button("Render Mermaid", () => {
         void (async () => {
