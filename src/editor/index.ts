@@ -7,3 +7,6 @@ export { emptyDrawing } from './draw/model';
 export type { Drawing, FreeShape, Shape } from './draw/model';
 
 export type { EditorStorage } from './app/storage';
+
+export { passiveMermaidSvg } from './draw/mermaid';
+export type { MermaidRenderer, MermaidRenderResult } from './draw/mermaid';

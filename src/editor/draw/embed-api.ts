@@ -4,6 +4,7 @@
  */
 import { t } from '../i18n';
 import type { EditorStorage } from '../app/storage';
+import type { MermaidRenderer } from './mermaid';
 import type { Tool } from './editor';
 import { drawingStatus } from './digest';
 import { fromInkml, INKML_NS, toInkml } from './inkml';
@@ -18,6 +19,8 @@ export { drawingStatus, isDrawing };
 export interface HostDrawOptions {
   /** Optional host-managed editor preferences and remembered signature storage. */
   storage?: EditorStorage;
+  /** Optional isolated local renderer supplied by the host. */
+  renderMermaid?: MermaidRenderer;
   /** Expand the canvas in every direction while preserving ink coordinates. */
   expandable?: boolean;
   /** Minimum canvas dimensions for coordinate-preserving ink. */
@@ -109,7 +112,7 @@ async function editModel(host: HTMLElement, initial: Drawing | undefined, ink: b
   // EMBED-026: ink opens with the sketch bar, as it opens with the freehand tool, unless told otherwise.
   const sketch = options.sketch ?? ink;
   const { editDrawing: openEditor } = await import('./editor');
-  return openEditor(host, initial, { ...(tool ? { tool } : {}), ...(full !== undefined ? { full } : {}), ...(title !== undefined ? { title } : {}), ...(sketch ? { sketch } : {}), ...(options.signal ? { signal: options.signal } : {}), ...(options.expandable ? { expandable: true } : {}), ...(options.gridSpacing !== undefined ? { gridSpacing: options.gridSpacing } : {}), ...(options.gridVisible !== undefined ? { gridVisible: options.gridVisible } : {}), ...(options.storage ? { storage: options.storage } : {}) });
+  return openEditor(host, initial, { ...(tool ? { tool } : {}), ...(full !== undefined ? { full } : {}), ...(title !== undefined ? { title } : {}), ...(sketch ? { sketch } : {}), ...(options.signal ? { signal: options.signal } : {}), ...(options.expandable ? { expandable: true } : {}), ...(options.gridSpacing !== undefined ? { gridSpacing: options.gridSpacing } : {}), ...(options.gridVisible !== undefined ? { gridVisible: options.gridVisible } : {}), ...(options.storage ? { storage: options.storage } : {}), ...(options.renderMermaid ? { renderMermaid: options.renderMermaid } : {}) });
 }
 
 /**
