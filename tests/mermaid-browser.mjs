@@ -24,10 +24,11 @@ const checked = await page.evaluate(() => {
   const rejected = unsafe.every(s => { try { passiveMermaidSvg(s); return false; } catch { return true; } });
   const obj = { kind:'mermaid',version:1,id:'m1',x:10,y:15,w:100,h:50,source:'flowchart LR\nA-->B',draft:'invalid [',preview:safe };
   const drawing = {width:600,height:400,grid:0,shapes:[{kind:'symbol',id:'r',sym:'resistor',x:40,y:40,rot:0},{kind:'line',id:'wire',points:[[70,40],[100,40]],from:{shape:'r',pin:1},wire:true},obj,{kind:'free',id:'ink',points:[[1,2],[4,5]],highlight:true,opacity:.4,pressure:[.2,.8],time:[0,80],timeSession:2,timeOffset:300,tilt:[[3,5],[6,9]]}]};
-  moveShapes(drawing, ['r'], 20, 10); const svg = toSvg(drawing); const reopened = fromSvg(svg); let unsupportedVersionRejected = false; try { const unknown = structuredClone(drawing); unknown.shapes[2].version = 2; toSvg(unknown); } catch { unsupportedVersionRejected = true; } const wireAttached = JSON.stringify(reopened.shapes[1].points[0]) === JSON.stringify(pinsOf(reopened.shapes[0])[1]);
-  return { rejected, unsupportedVersionRejected, wireAttached, scoped:scopedMermaidSvg(safe,'m1',0,0,10,10), drawing, reopened, svg };
+  moveShapes(drawing, ['r'], 20, 10); const svg = toSvg(drawing); const reopened = fromSvg(svg); let invalidSourceRejected = false; try { const invalid = structuredClone(drawing); invalid.shapes[2].source = null; toSvg(invalid); } catch { invalidSourceRejected = true; } let unsupportedVersionRejected = false; try { const unknown = structuredClone(drawing); unknown.shapes[2].version = 2; toSvg(unknown); } catch { unsupportedVersionRejected = true; } const wireAttached = JSON.stringify(reopened.shapes[1].points[0]) === JSON.stringify(pinsOf(reopened.shapes[0])[1]);
+  return { rejected, invalidSourceRejected, unsupportedVersionRejected, wireAttached, scoped:scopedMermaidSvg(safe,'m1',0,0,10,10), drawing, reopened, svg };
 });
 assert.ok(checked.rejected);
+assert.ok(checked.invalidSourceRejected, 'invalid Mermaid source must not be rewritten');
 assert.ok(checked.unsupportedVersionRejected, 'unknown Mermaid object versions cannot be silently rewritten');
 assert.ok(checked.wireAttached, 'wire remains attached after moving a symbol and reopening');
 assert.match(checked.scoped, /inkcommons-6d-31-arrow/);

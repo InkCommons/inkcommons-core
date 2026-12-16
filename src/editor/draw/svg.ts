@@ -154,7 +154,7 @@ export function shapeSvg(s: Shape): string {
     case 'path':
       return `<path${id} d="${esc(s.d)}"${styleAttrs(s)}${s.dx || s.dy ? ` transform="translate(${n(s.dx ?? 0)} ${n(s.dy ?? 0)})"` : ''}/>`;
     case 'mermaid':
-      if (s.version !== 1 || ![s.x, s.y, s.w, s.h].every(Number.isFinite) || s.w <= 0 || s.h <= 0) throw new Error('Unsupported Mermaid object');
+      if (s.version !== 1 || typeof s.id !== 'string' || !s.id || s.id.length > 256 || typeof s.source !== 'string' || s.source.length > 100_000 || (s.draft !== undefined && (typeof s.draft !== 'string' || s.draft.length > 100_000)) || typeof s.preview !== 'string' || ![s.x, s.y, s.w, s.h].every(Number.isFinite) || s.w <= 0 || s.h <= 0) throw new Error('Unsupported Mermaid object');
       return scopedMermaidSvg(s.preview, s.id, s.x, s.y, s.w, s.h);
     case 'image':
       return `<image${id} x="${n(s.x)}" y="${n(s.y)}" width="${n(s.w)}" height="${n(s.h)}" href="${esc(s.href)}" preserveAspectRatio="none"${s.opacity !== undefined && s.opacity < 1 ? ` opacity="${n(s.opacity)}"` : ''}${s.alt ? ` aria-label="${esc(s.alt)}"` : ''}/>`;
