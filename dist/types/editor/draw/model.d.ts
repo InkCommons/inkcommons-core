@@ -117,6 +117,19 @@ export interface ImageShape {
     alt?: string;
     opacity?: number;
 }
+/** A Mermaid source and its last validated passive SVG preview. */
+export interface MermaidShape {
+    id: string;
+    kind: 'mermaid';
+    version: 1;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    source: string;
+    preview: string;
+    draft?: string;
+}
 /** SVG markup kept as it was (groups, transforms, pictures…), moved as a whole. */
 export interface RawShape {
     id: string;
@@ -125,7 +138,7 @@ export interface RawShape {
     dx?: number;
     dy?: number;
 }
-export type Shape = RectShape | EllipseShape | LineShape | FreeShape | TextShape | SymbolShape | PathShape | RawShape | ImageShape;
+export type Shape = RectShape | EllipseShape | LineShape | FreeShape | TextShape | SymbolShape | PathShape | RawShape | ImageShape | MermaidShape;
 export interface Drawing {
     width: number;
     height: number;

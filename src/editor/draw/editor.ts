@@ -13,6 +13,7 @@ import {
   type Drawing, type End, type FreeShape, type LineShape, type Pt, type Shape, type TextRun, type TextShape,
 } from './model';
 import { NOMINAL_PRESSURE } from './pressure';
+import { readBitmap } from './image-import';
 import { exportPng } from './raster';
 import { lineSizes, normalizeRuns, runsFromHtml, runsOf, runsToHtml, styleRuns } from './rich';
 import { drawingBody, shapeSvg, toSvg } from './svg';
@@ -22,6 +23,7 @@ import { fitZoom, lassoPick, preferPressure, pressurePreferred, SKETCH_COLOURS, 
 import { keyCommand, withKey, type KeyCommand } from './keys';
 import { growCanvas } from '../../canvas';
 import type { EditorStorage } from '../app/storage';
+import { passiveMermaidSvg, type MermaidRenderer } from './mermaid';
 
 /** DRAW-028: the lasso; DRAW-029: the hand, both of the sketch bar. */
 export type Tool = 'select' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'free' | 'highlight' | 'text' | 'wire' | 'eraser' | 'lasso' | 'hand';
@@ -29,6 +31,7 @@ export type Tool = 'select' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'free' | '
 /** PDF-021: how the editor opens — over a picture of a PDF page, for example. */
 export interface DrawOptions {
   storage?: EditorStorage;
+  renderMermaid?: MermaidRenderer;
   expandable?: boolean;
   gridSpacing?: number;
   gridVisible?: boolean;
@@ -100,6 +103,8 @@ export function shapeName(s: Shape): string {
       return t('draw.ellipse');
     case 'free':
       return s.highlight ? t('pdf.highlight') : t('draw.free');
+    case 'mermaid':
+      return 'Mermaid diagram';
     case 'image':
       return s.alt ? `${t('draw.picture')}: ${s.alt}` : t('draw.picture');
     default:
@@ -316,7 +321,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         const b = bbox(s) ?? domBox(s.id);
         if (!b) continue;
         overlay.append(svgEl('rect', { x: b[0] - 3, y: b[1] - 3, width: b[2] - b[0] + 6, height: b[3] - b[1] + 6, class: 'draw-selection' }));
-        if ((s.kind === 'rect' || s.kind === 'ellipse' || s.kind === 'image') && selected.length === 1) overlay.append(svgEl('rect', { x: b[2] - 4, y: b[3] - 4, width: 8, height: 8, class: 'draw-handle', 'data-handle': 'resize' }));
+        if ((s.kind === 'rect' || s.kind === 'ellipse' || s.kind === 'image' || s.kind === 'mermaid') && selected.length === 1) overlay.append(svgEl('rect', { x: b[2] - 4, y: b[3] - 4, width: 8, height: 8, class: 'draw-handle', 'data-handle': 'resize' }));
         if (s.kind === 'line' && selected.length === 1)
           for (const [i, p] of s.points.entries()) {
             const end = i === 0 || i === s.points.length - 1;
@@ -350,7 +355,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         if (document.activeElement !== valueInput) valueInput.value = one.value ?? '';
       }
       if ((one?.kind === 'text' || one?.kind === 'line') && document.activeElement !== textInput) textInput.value = one.kind === 'text' ? one.text : (one.label ?? '');
-      if (one && one.kind !== 'raw' && one.kind !== 'image') {
+      if (one && one.kind !== 'raw' && one.kind !== 'image' && one.kind !== 'mermaid') {
         strokeInput.value = /^#[0-9a-f]{6}$/i.test(one.stroke ?? '') ? one.stroke! : '#000000';
         noFill.checked = !one.fill || one.fill === 'none';
         if (!noFill.checked && /^#[0-9a-f]{6}$/i.test(one.fill!)) fillInput.value = one.fill!;
@@ -501,6 +506,10 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         el.replaceWith(...Array.from(g.childNodes));
       });
     };
+
+    // SVG images have a native browser drag gesture that cancels pointer drawing.
+    // Internal movement uses pointer events; external drag/drop targets are unaffected.
+    svg.addEventListener('dragstart', (e) => e.preventDefault());
 
     svg.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'pen') penSeen = true;
@@ -712,7 +721,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
           s.w = Math.max(d.grid || 4, q[0] - s.x);
           s.h = Math.max(d.grid || 4, q[1] - s.y);
           render();
-        } else if (s?.kind === 'image') {
+        } else if (s?.kind === 'image' || s?.kind === 'mermaid') {
           // A picture keeps its proportions (Shift stretches it).
           const w = Math.max(8, p[0] - s.x);
           const h = Math.max(8, p[1] - s.y);
@@ -1436,12 +1445,96 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       search.focus();
       search.select();
     };
-    const panelButtons = [libraryToggle, panelToggle(side, t('draw.objects'), '☰'), button(t('draw.searchSymbolsCmd'), searchSymbolsNow, { text: '🔍', title: withKey(t('draw.searchSymbolsCmd'), 'symbols') })];
+    let mermaidDialog: HTMLDialogElement | undefined;
+    let mermaidAbort: AbortController | undefined;
+    const editMermaid = (): void => {
+      if (!options.renderMermaid || mermaidDialog) return;
+      const existing = selected.length === 1 ? shapeById(d, selected[0]!) : undefined;
+      const original = existing?.kind === 'mermaid' ? existing : undefined;
+      const input = h('textarea', { 'aria-label': 'Mermaid source', rows: 10, cols: 60 });
+      input.value = original?.draft ?? original?.source ?? 'flowchart LR\n  A[Start] --> B[Finish]';
+      const message = h('p', { role: 'status' }, 'Render the diagram to insert it.');
+      const close = (): void => { mermaidAbort?.abort(); mermaidAbort = undefined; mermaidDialog?.close(); mermaidDialog?.remove(); mermaidDialog = undefined; };
+      const cancel = button('Cancel Mermaid', close, { text: 'Cancel' });
+      const keep = button('Keep Mermaid draft', () => {
+        if (input.value.length > 100_000) { message.textContent = 'Mermaid source is too large.'; return; }
+        snapshot();
+        if (original) original.draft = input.value;
+        else {
+          const created = { kind: 'mermaid' as const, version: 1 as const, id: newId(d), x: (d.originX ?? 0) + 40, y: (d.originY ?? 0) + 40, w: 240, h: 60, source: '', draft: input.value, preview: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 60"><rect x="0" y="0" width="240" height="60" fill="white" stroke="black"/><text x="12" y="35" font-family="sans-serif" font-size="14">Mermaid draft — no preview</text></svg>' };
+          d.shapes.push(created); selected = [created.id];
+        }
+        close(); render();
+      }, { text: 'Keep draft' });
+      let revision = 0;
+      input.addEventListener('input', () => {
+        revision++;
+        if (mermaidAbort) {
+          mermaidAbort.abort(); mermaidAbort = undefined;
+          submit.disabled = false;
+          message.textContent = 'Source changed. Render again to update the preview.';
+        }
+      });
+      const submit = button('Render Mermaid', () => { void (async () => {
+        const source = input.value;
+        if (source.length > 100_000) { message.textContent = 'Mermaid source is too large.'; return; }
+        const captured = revision;
+        mermaidAbort?.abort();
+        const controller = new AbortController(); mermaidAbort = controller;
+        submit.disabled = true; message.textContent = 'Rendering…';
+        try {
+          const result = await options.renderMermaid!(source, { signal: controller.signal });
+          if (controller.signal.aborted || revision !== captured || !mermaidDialog || finished) return;
+          if (result.status !== 'rendered') { message.textContent = `Mermaid: ${result.status}. The previous preview is unchanged.`; return; }
+          if (!Number.isFinite(result.width) || !Number.isFinite(result.height) || result.width <= 0 || result.height <= 0 || result.width > 10000 || result.height > 10000) throw new Error('Unsupported dimensions');
+          const preview = passiveMermaidSvg(result.svg);
+          snapshot();
+          if (original) { original.source = source; original.preview = preview; delete original.draft; }
+          else {
+            const w = Math.min(result.width, d.width / 2), h = result.height * w / result.width;
+            const created = { kind: 'mermaid' as const, version: 1 as const, id: newId(d), x: (d.originX ?? 0) + 40, y: (d.originY ?? 0) + 40, w, h, source, preview };
+            d.shapes.push(created); selected = [created.id];
+          }
+          close(); render();
+        } catch { if (!controller.signal.aborted && mermaidDialog) message.textContent = 'Unable to render a safe Mermaid preview. The previous preview is unchanged.'; }
+        finally { if (mermaidDialog && mermaidAbort === controller) submit.disabled = false; }
+      })(); }, { text: 'Render and save' });
+      mermaidDialog = h('dialog', { class: 'dialog draw-mermaid-dialog', 'aria-label': 'Mermaid diagram' }, h('h2', {}, 'Mermaid diagram'), input, message, h('div', { class: 'dialog-actions' }, cancel, keep, submit));
+      mermaidDialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
+      dialog.append(mermaidDialog); mermaidDialog.showModal(); input.focus();
+    };
+    const mermaidButton = options.renderMermaid ? button('Mermaid diagram', editMermaid, { text: 'Mermaid', title: 'Insert or edit a selected Mermaid diagram' }) : undefined;
+    let imageJob = 0;
+    const imageInput = h('input', { type: 'file', accept: 'image/png,image/jpeg', hidden: true, 'aria-label': t('draw.insertImage') });
+    imageInput.addEventListener('change', () => {
+      const file = imageInput.files?.[0];
+      imageInput.value = '';
+      if (!file) return;
+      const job = ++imageJob;
+      void (async () => {
+        try {
+          const image = await readBitmap(file);
+          if (finished || options.signal?.aborted || job !== imageJob) return;
+          if (toSvg(d).length + image.href.length * 2 + 2048 > 3_900_000) throw new Error('Drawing is too large');
+          const size = fitSize(image.width, image.height, d.width * 0.7, d.height * 0.7);
+          if (!size.w || !size.h) throw new Error('Image is too small');
+          snapshot();
+          const id = newId(d);
+          d.shapes.push({ id, kind: 'image', x: Math.round((d.originX ?? 0) + (d.width - size.w) / 2), y: Math.round((d.originY ?? 0) + (d.height - size.h) / 2), w: size.w, h: size.h, href: image.href, alt: t('draw.picture') });
+          setTool('select'); select([id]);
+        } catch { if (!finished && !options.signal?.aborted && job === imageJob) status.textContent = t('draw.insertImageError'); }
+      })();
+    });
+    const insertImage = button(t('draw.insertImage'), () => imageInput.click(), { text: t('draw.insertImage'), title: t('draw.insertImageTitle') });
+    const panelButtons = [libraryToggle, insertImage, ...(mermaidButton ? [mermaidButton] : []), panelToggle(side, t('draw.objects'), '☰'), button(t('draw.searchSymbolsCmd'), searchSymbolsNow, { text: '🔍', title: withKey(t('draw.searchSymbolsCmd'), 'symbols') })];
     const actions = h('div', { class: 'dialog-actions' }, button(t('common.cancel'), () => finish(null)), button(t('draw.done'), () => finish(d), { className: 'primary' }));
     let finished = false;
     const finish = (value: Drawing | null): void => {
       if (finished) return;
       finished = true;
+      imageJob++;
+      mermaidAbort?.abort();
+      mermaidDialog?.remove();
       document.removeEventListener('selectionchange', selectionChanged);
       options.signal?.removeEventListener('abort', abort);
       if (editing) closeText();
@@ -1691,6 +1784,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       e.preventDefault();
       if (!undo.length || (await askConfirm(t('draw.discard')))) finish(null);
     });
+    dialog.append(imageInput);
     host.append(dialog);
     document.addEventListener('selectionchange', selectionChanged);
     try {

@@ -1,11 +1,13 @@
 import { type Drawing, type Pt, type Shape } from './model';
 import { type SymbolDef } from './symbols';
 import type { EditorStorage } from '../app/storage';
+import { type MermaidRenderer } from './mermaid';
 /** DRAW-028: the lasso; DRAW-029: the hand, both of the sketch bar. */
 export type Tool = 'select' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'free' | 'highlight' | 'text' | 'wire' | 'eraser' | 'lasso' | 'hand';
 /** PDF-021: how the editor opens — over a picture of a PDF page, for example. */
 export interface DrawOptions {
     storage?: EditorStorage;
+    renderMermaid?: MermaidRenderer;
     expandable?: boolean;
     gridSpacing?: number;
     gridVisible?: boolean;
