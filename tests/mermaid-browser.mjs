@@ -37,8 +37,9 @@ assert.match(checked.scoped, /inkcommons-6d-31-arrow/);
 assert.doesNotMatch(checked.scoped, /class=/);
 assert.deepEqual(checked.reopened, checked.drawing);
 assert.match(checked.svg, /pwo-ink/);
-if (process.env.INK_MERMAID_FIXTURE) {
-  const realSvg = await readFile(process.env.INK_MERMAID_FIXTURE, 'utf8');
+{
+  const fixture = process.env.INK_MERMAID_FIXTURE ?? 'tests/fixtures/mermaid-flowchart.svg';
+  const realSvg = await readFile(fixture, 'utf8');
   const result = await page.evaluate(svg => {
     const { passiveMermaidSvg, toSvg, fromSvg } = window.core;
     const preview = passiveMermaidSvg(svg);
@@ -48,7 +49,7 @@ if (process.env.INK_MERMAID_FIXTURE) {
   }, realSvg);
   assert.ok(result.same, 'real Mermaid preview must survive the composite round trip');
   assert.match(result.saved, /pwo-drawing/);
-  console.log('External Mermaid SVG accepted and preserved in composite:', process.env.INK_MERMAID_FIXTURE);
+  console.log('Mermaid SVG accepted and preserved in composite:', fixture);
 }
 
 await page.evaluate(() => {
