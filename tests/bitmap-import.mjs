@@ -6,13 +6,13 @@ const bundled = await build({ entryPoints:['src/editor/draw/image-import.ts'], b
 const { readBitmap } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
 let decodeCount = 0;
 globalThis.Image = class {
-  naturalWidth = 16; naturalHeight = 12;
+  naturalWidth = 400; naturalHeight = 250;
   set src(value) { assert.match(value, /^data:image\/(png|jpeg);base64,/); decodeCount++; queueMicrotask(() => this.onload()); }
 };
 const file = bytes => ({ size:bytes.length, arrayBuffer: async () => Uint8Array.from(bytes).buffer });
 const realPng = await readFile('tests/fixtures/synthetic-bitmap.png');
 const png = await readBitmap(file(realPng));
-assert.equal(png.width, 16); assert.match(png.href, /^data:image\/png;base64,/);
+assert.equal(png.width, 400); assert.match(png.href, /^data:image\/png;base64,/);
 const realJpeg = await readFile('tests/fixtures/synthetic-bitmap.jpg');
 const jpeg = await readBitmap(file(realJpeg)); assert.match(jpeg.href, /^data:image\/jpeg;base64,/);
 const before = decodeCount;
