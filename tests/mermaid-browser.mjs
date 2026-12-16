@@ -15,10 +15,10 @@ const checked = await page.evaluate(() => {
   const { passiveMermaidSvg, scopedMermaidSvg, toSvg, fromSvg, moveShapes, pinsOf } = window.core;
   const safe = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><defs><marker id="arrow"><path d="M0 0L5 2L0 4Z"/></marker></defs><path class="untrusted" d="M0 0L50 30" marker-end="url(#arrow)"/></svg>';
   const unsafe = [
-    '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.com/a"/></svg>',
-    '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
-    '<svg xmlns="http://www.w3.org/2000/svg"><path style="fill:url(https://example.com)"/></svg>',
-    '<svg xmlns="http://www.w3.org/2000/svg"><path fill="url(https://example.com)"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><image href="https://example.com/a"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><script>alert(1)</script></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path style="fill:url(https://example.com)"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path fill="url(https://example.com)"/></svg>',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path filter="url(#shadow)"/></svg>',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path marker-end="url(#missing)"/></svg>',
     '<!DOCTYPE svg [<!ENTITY x SYSTEM "https://example.com">]><svg xmlns="http://www.w3.org/2000/svg"/>',
