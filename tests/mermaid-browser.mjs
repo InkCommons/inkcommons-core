@@ -37,6 +37,19 @@ assert.match(checked.scoped, /inkcommons-6d-31-arrow/);
 assert.doesNotMatch(checked.scoped, /class=/);
 assert.deepEqual(checked.reopened, checked.drawing);
 assert.match(checked.svg, /pwo-ink/);
+if (process.env.INK_MERMAID_FIXTURE) {
+  const realSvg = await readFile(process.env.INK_MERMAID_FIXTURE, 'utf8');
+  const result = await page.evaluate(svg => {
+    const { passiveMermaidSvg, toSvg, fromSvg } = window.core;
+    const preview = passiveMermaidSvg(svg);
+    const drawing = { width: 800, height: 600, grid: 0, shapes: [{ id:'mermaid', kind:'mermaid', version:1, x:30, y:40, w:400, h:300, source:'flowchart LR\n  A[Input] --> B[Output]', preview }] };
+    const saved = toSvg(drawing);
+    return { same: JSON.stringify(fromSvg(saved)) === JSON.stringify(drawing), saved };
+  }, realSvg);
+  assert.ok(result.same, 'real Mermaid preview must survive the composite round trip');
+  assert.match(result.saved, /pwo-drawing/);
+  console.log('External Mermaid SVG accepted and preserved in composite:', process.env.INK_MERMAID_FIXTURE);
+}
 
 await page.evaluate(() => {
   const renderer = async (source) => source === 'slow' ? new Promise(resolve => { window.resolveSlow = resolve; }) : source.includes('bad') ? {status:'invalid'} : {status:'rendered',svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect x="0" y="0" width="100" height="50" fill="blue"/></svg>',width:100,height:50};
