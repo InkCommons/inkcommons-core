@@ -30065,7 +30065,7 @@ function calculateSHA384(data, offset, length) {
 function assertIsLiteralOrHexString(pdfObject) {
   if (!(pdfObject instanceof PDFHexString) && !(pdfObject instanceof PDFString)) throw new UnexpectedObjectTypeError([PDFHexString, PDFString], pdfObject);
 }
-var import_node_html_better_parser, chars2, lookup2, encodeToBase64, decodeFromBase642, DATA_URI_PREFIX_REGEX, decodeFromBase64DataUri, toCharCode, toCodePoint, toHexStringOfMinLength, toHexString, charFromCode, charFromHexCode, padStart2, stringAsByteArray, copyStringIntoBuffer, escapeRegExp, cleanText, escapedNewlineChars, isNewlineChar, lineSplit, mergeLines, charAtIndex, charSplit, buildWordBreakRegex, breakTextIntoLines, dateRegex, parseDate, findLastMatch, last, typedArrayFor, mergeIntoTypedArray, mergeUint8Arrays, arrayAsString, byAscendingId, sortedUniq, isArrayEqual, reverseArray, sum, range, pluckIndices, canBeConvertedToUint8Array, toUint8Array, waitForTick, utf16Encode, isWithinBMP, hasSurrogates, highSurrogate, lowSurrogate, REPLACEMENT, utf16Decode, isHighSurrogate, isLowSurrogate, decodeValues, readBOM, hasUtf16BigEndianBOM, hasUtf16LittleEndianBOM, hasUtf16BOM, numberToString, sizeInBytes, bytesFor, error, values, StandardFontValues, isStandardFont, rectanglesAreEqual, backtick, singleQuote, formatValue2, createValueErrorMsg, assertIsOneOf, assertIsOneOfOrUndefined, assertIsSubset, getType, isType, createTypeErrorMsg, assertIs, assertOrUndefined, assertEachIs, assertRange, assertRangeOrUndefined, assertMultiple, assertInteger, assertPositive, pdfDocEncodingToUnicode, pdfDocEncodingDecode, MARK_CRITICAL_SCRIPTS, MARK_CRITICAL_ANY, NEUTRAL, classifyCodePoint, splitTextIntoShapingRuns, _Cache, Cache, MethodNotImplementedError, PrivateConstructorError, UnexpectedObjectTypeError, UnsupportedEncodingError, ReparseError, MissingPageContentsEmbeddingError, UnrecognizedStreamTypeError, PageEmbeddingMismatchedContextError, PDFArrayIsNotRectangleError, InvalidPDFDateStringError, InvalidTargetIndexError, CorruptPageTreeError, IndexOutOfBoundsError, InvalidAcroFieldValueError, MultiSelectValueError, MissingDAEntryError, MissingTfOperatorError, NumberParsingError, PDFParsingError, NextByteAssertionError, PDFObjectParsingError, PDFInvalidObjectParsingError, PDFStreamParsingError, UnbalancedParenthesisError, DecompressionBombError, StalledParserError, MissingPDFHeaderError, MissingKeywordError, CharCodes, _PDFHeader, PDFHeader, PDFObject, _PDFNumber, PDFNumber, _PDFArray, PDFArray, _PDFBool, ENFORCER$2, PDFBool, IsDelimiter, IsWhitespace, IsIrregular, _PDFName, decodeName, isRegularChar, ENFORCER$1, pool$1, PDFName, PDFNull, PDFNull_default, _PDFDict, PDFDict, PDFStream, _PDFRawStream, PDFRawStream, _PDFRef, ENFORCER, pool, PDFRef, _PDFOperator, PDFOperator, PDFOperatorNames, PDFFlateStream, _PDFContentStream, PDFContentStream, _SimpleRNG, SimpleRNG, _PDFContext, byAscendingObjectNumber, PDFContext, _PDFPageLeaf, PDFPageLeaf, _PDFObjectCopier, PDFObjectCopier, _PDFCrossRefSection, PDFCrossRefSection, _PDFTrailer, PDFTrailer, _PDFTrailerDict, PDFTrailerDict, _PDFObjectStream, PDFObjectStream, _PDFWriter, PDFWriter, _PDFInvalidObject, PDFInvalidObject, _PDFCrossRefStream, PDFCrossRefStream, _PDFStreamWriter, PDFStreamWriter, _PDFHexString, PDFHexString, _StandardFontEmbedder, StandardFontEmbedder, createCmap, fillCmapTemplate, cmapHexFormat, cmapHexString, cmapCodePointFormat, makeFontFlags, deriveFontFlags, _PDFString, PDFString, CustomFontEmbedder, CustomFontSubsetEmbedder, AFRelationship, FileEmbedder, MARKERS, ChannelToColorSpace, JpegEmbedder, _PNG, isUPNGApi, resolveUPNG, UPNG2, getImageType, splitAlphaChannel, PNG, PngEmbedder, Stream, emptyBuffer, MAX_DECODED_SIZE, DecodeStream, isSpace, Ascii85Stream, AsciiHexStream, codeLenCodeMap, lengthDecode, distDecode, fixedLitCodeTab, fixedDistCodeTab, FlateStream, LZWStream, RunLengthStream, decodeStream, decodePDFRawStream, fullPageBoundingBox, boundingBoxAdjustedMatrix, PDFPageEmbedder, _ViewerPreferences, asEnum, NonFullScreenPageMode, ReadingDirection, PrintScaling, Duplex, ViewerPreferences, tfRegex$1, PDFAcroField, _BorderStyle, BorderStyle, _PDFAnnotation, PDFAnnotation, _AppearanceCharacteristics, AppearanceCharacteristics, _PDFWidgetAnnotation, PDFWidgetAnnotation, _PDFAcroTerminal, PDFAcroTerminal, PDFAcroButton, _PDFAcroCheckBox, PDFAcroCheckBox, flag$1, AcroFieldFlags, AcroButtonFlags, AcroTextFlags, AcroChoiceFlags, PDFAcroChoice, _PDFAcroComboBox, PDFAcroComboBox, _PDFAcroNonTerminal, PDFAcroNonTerminal, _PDFAcroSignature, PDFAcroSignature, _PDFAcroText, PDFAcroText, _PDFAcroPushButton, PDFAcroPushButton, _PDFAcroRadioButton, PDFAcroRadioButton, _PDFAcroListBox, PDFAcroListBox, createPDFAcroFields, createPDFAcroField, isNonTerminalAcroField, createPDFAcroTerminal, createPDFAcroButton, createPDFAcroChoice, flagIsSet, getInheritableAttribute, ascend, _PDFAcroForm, PDFAcroForm, _PDFCatalog, PDFCatalog, _PDFPageTree, PDFPageTree, IsDigit, IsNumericPrefix, IsNumeric, Newline$1, CarriageReturn$1, BaseParser, _ByteStream, ByteStream, Space, CarriageReturn, Newline, stream, endstream, Keywords, _PDFObjectParser, PDFObjectParser, _PDFObjectStreamParser, PDFObjectStreamParser, _PDFXRefStreamParser, PDFXRefStreamParser, _PDFParser, PDFParser, flag, AnnotationFlags, asPDFName, asPDFNumber, asNumber, RotationTypes, degrees, Radians, Degrees, degreesToRadians, radiansToDegrees, toRadians, toDegrees, reduceRotation, adjustDimsForRotation, rotateRectangle, clip, cos, sin, tan, concatTransformationMatrix, translate2, scale, rotateRadians, rotateDegrees, skewRadians, setDashPattern, LineCapStyle, setLineCap, LineJoinStyle, setGraphicsState, pushGraphicsState, popGraphicsState, setLineWidth, appendBezierCurve, appendQuadraticCurve, closePath, moveTo, lineTo, stroke, FillRule, fill, fillEvenOdd, fillAndStroke, endPath, nextLine, showText, beginText, endText, setFontAndSize, setLineHeight, setTextMatrix, rotateAndSkewTextRadiansAndTranslate, drawObject, setFillingGrayscaleColor, setStrokingGrayscaleColor, setFillingRgbColor, setStrokingRgbColor, setFillingCmykColor, setStrokingCmykColor, beginMarkedContent, endMarkedContent, ColorTypes, grayscale, rgb, cmyk, colorString, Grayscale, RGB, CMYK, setFillingColor, setStrokingColor, componentsToColor, colorToComponents, cx, cy, px, py, sx, sy, parameters, parse$2, apply, runners, solveArc, arcToSegments, segmentToBezier, svgPathToOperators, clipSpace, clipSpaces, drawLinesOfText, drawImage, drawPage, drawLine, drawRectangle, KAPPA, drawEllipsePath, drawEllipseCurves, drawEllipse, drawSvgPath, drawCheckMark, rotateInPlace, drawCheckBox, drawRadioButton, drawButton, drawTextLines, drawTextField, drawOptionList, EncryptedPDFError, FontkitNotRegisteredError, ForeignPageError, RemovePageFromEmptyDocumentError, NoSuchFieldError, UnexpectedFieldTypeError, FieldAlreadyExistsError, InvalidFieldNamePartError, RichTextFieldReadError, CombedTextLayoutError, ExceededMaxLengthError, InvalidMaxLengthError, TextAlignment, MIN_FONT_SIZE, MAX_FONT_SIZE, computeFontSize, computeCombedFontSize, lastIndexOfWhitespace, splitOutLines, layoutMultilineText, layoutCombedText, layoutSinglelineText, normalizeAppearance, tfRegex, getDefaultFontSize, colorRegex, getDefaultColor, updateDefaultAppearance, defaultCheckBoxAppearanceProvider, defaultRadioGroupAppearanceProvider, defaultButtonAppearanceProvider, defaultTextFieldAppearanceProvider, defaultDropdownAppearanceProvider, defaultOptionListAppearanceProvider, _PDFEmbeddedPage, PDFEmbeddedPage, _PDFFont, PDFFont, _PDFImage, PDFImage, ImageAlignment, assertFieldAppearanceOptions, PDFField, _PDFCheckBox, PDFCheckBox, _PDFDropdown, PDFDropdown, _PDFOptionList, PDFOptionList, _PDFRadioGroup, PDFRadioGroup, _PDFSignature, PDFSignature, _PDFTextField, PDFTextField, StandardFonts, _PDFForm, PDFForm, convertToPDFField, splitFieldName, addFieldToParent, PageSizes, ParseSpeeds, _PDFEmbeddedFile, PDFEmbeddedFile, _PDFJavaScript, PDFJavaScript, JavaScriptEmbedder, chunkSize, DecryptStream, ARCFourCipher, calculateMD5, Word64, calculateSHA256, calculateSHA512, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDF17, PDF20, CipherTransform, CipherTransformFactory, PDFDocument, BlendMode, identityMatrix, combineMatrix, applyTransformation, transformationToMatrix, combineTransformation, StrokeLineCapMap, FillRuleMap, StrokeLineJoinMap, runnersToPage, styleOrAttribute, parseStyles, stripImportantSuffix, splitFontFamilies, normalizeFontFamily, parseColor, parseAttributes, getFittingRectangle, getAspectRatioTransformation, parseHTMLNode, parseSvgNode, parseGroupNode, parseFloatValue, parseViewBox, parse$1, drawSvg, _PDFPage, PDFPage, _PDFButton, PDFButton;
+var import_node_html_better_parser, chars2, lookup2, encodeToBase64, decodeFromBase642, DATA_URI_PREFIX_REGEX, decodeFromBase64DataUri, toCharCode, toCodePoint, toHexStringOfMinLength, toHexString, charFromCode, charFromHexCode, padStart2, stringAsByteArray, copyStringIntoBuffer, escapeRegExp, cleanText, escapedNewlineChars, isNewlineChar, lineSplit, mergeLines, charAtIndex, charSplit, buildWordBreakRegex, breakTextIntoLines, dateRegex, parseDate, findLastMatch, last, typedArrayFor, mergeIntoTypedArray, mergeUint8Arrays, arrayAsString, byAscendingId, sortedUniq, isArrayEqual, reverseArray, sum, range, pluckIndices, canBeConvertedToUint8Array, toUint8Array, waitForTick, utf16Encode, isWithinBMP, hasSurrogates, highSurrogate, lowSurrogate, REPLACEMENT, utf16Decode, isHighSurrogate, isLowSurrogate, decodeValues, readBOM, hasUtf16BigEndianBOM, hasUtf16LittleEndianBOM, hasUtf16BOM, numberToString, sizeInBytes, bytesFor, error, values, StandardFontValues, isStandardFont, rectanglesAreEqual, backtick, singleQuote, formatValue2, createValueErrorMsg, assertIsOneOf, assertIsOneOfOrUndefined, assertIsSubset, getType, isType, createTypeErrorMsg, assertIs, assertOrUndefined, assertEachIs, assertRange, assertRangeOrUndefined, assertMultiple, assertInteger, assertPositive, pdfDocEncodingToUnicode, pdfDocEncodingDecode, MARK_CRITICAL_SCRIPTS, MARK_CRITICAL_ANY, NEUTRAL, classifyCodePoint, splitTextIntoShapingRuns, _Cache, Cache, MethodNotImplementedError, PrivateConstructorError, UnexpectedObjectTypeError, UnsupportedEncodingError, ReparseError, MissingPageContentsEmbeddingError, UnrecognizedStreamTypeError, PageEmbeddingMismatchedContextError, PDFArrayIsNotRectangleError, InvalidPDFDateStringError, InvalidTargetIndexError, CorruptPageTreeError, IndexOutOfBoundsError, InvalidAcroFieldValueError, MultiSelectValueError, MissingDAEntryError, MissingTfOperatorError, NumberParsingError, PDFParsingError, NextByteAssertionError, PDFObjectParsingError, PDFInvalidObjectParsingError, PDFStreamParsingError, UnbalancedParenthesisError, DecompressionBombError, StalledParserError, MissingPDFHeaderError, MissingKeywordError, CharCodes, _PDFHeader, PDFHeader, PDFObject, _PDFNumber, PDFNumber, _PDFArray, PDFArray, _PDFBool, ENFORCER$2, PDFBool, IsDelimiter, IsWhitespace, IsIrregular, _PDFName, decodeName, isRegularChar, ENFORCER$1, pool$1, PDFName, PDFNull, PDFNull_default, _PDFDict, PDFDict, PDFStream, _PDFRawStream, PDFRawStream, _PDFRef, ENFORCER, pool, PDFRef, _PDFOperator, PDFOperator, PDFOperatorNames, PDFFlateStream, _PDFContentStream, PDFContentStream, _SimpleRNG, SimpleRNG, _PDFContext, byAscendingObjectNumber, PDFContext, _PDFPageLeaf, PDFPageLeaf, _PDFObjectCopier, PDFObjectCopier, _PDFCrossRefSection, PDFCrossRefSection, _PDFTrailer, PDFTrailer, _PDFTrailerDict, PDFTrailerDict, _PDFObjectStream, PDFObjectStream, _PDFWriter, PDFWriter, _PDFInvalidObject, PDFInvalidObject, _PDFCrossRefStream, PDFCrossRefStream, _PDFStreamWriter, PDFStreamWriter, _PDFHexString, PDFHexString, _StandardFontEmbedder, StandardFontEmbedder, createCmap, fillCmapTemplate, cmapHexFormat, cmapHexString, cmapCodePointFormat, makeFontFlags, deriveFontFlags, _PDFString, PDFString, FINGERPRINT_LENGTH, parsedFonts, sameBytes, hasGlyphCache, createView, parseFont, CustomFontEmbedder, CustomFontSubsetEmbedder, AFRelationship, FileEmbedder, MARKERS, ChannelToColorSpace, JpegEmbedder, _PNG, isUPNGApi, resolveUPNG, UPNG2, getImageType, splitAlphaChannel, PNG, PngEmbedder, Stream, emptyBuffer, MAX_DECODED_SIZE, DecodeStream, isSpace, Ascii85Stream, AsciiHexStream, codeLenCodeMap, lengthDecode, distDecode, fixedLitCodeTab, fixedDistCodeTab, FlateStream, LZWStream, RunLengthStream, decodeStream, decodePDFRawStream, fullPageBoundingBox, boundingBoxAdjustedMatrix, PDFPageEmbedder, _ViewerPreferences, asEnum, NonFullScreenPageMode, ReadingDirection, PrintScaling, Duplex, ViewerPreferences, tfRegex$1, PDFAcroField, _BorderStyle, BorderStyle, _PDFAnnotation, PDFAnnotation, _AppearanceCharacteristics, AppearanceCharacteristics, _PDFWidgetAnnotation, PDFWidgetAnnotation, _PDFAcroTerminal, PDFAcroTerminal, PDFAcroButton, _PDFAcroCheckBox, PDFAcroCheckBox, flag$1, AcroFieldFlags, AcroButtonFlags, AcroTextFlags, AcroChoiceFlags, PDFAcroChoice, _PDFAcroComboBox, PDFAcroComboBox, _PDFAcroNonTerminal, PDFAcroNonTerminal, _PDFAcroSignature, PDFAcroSignature, _PDFAcroText, PDFAcroText, _PDFAcroPushButton, PDFAcroPushButton, _PDFAcroRadioButton, PDFAcroRadioButton, _PDFAcroListBox, PDFAcroListBox, createPDFAcroFields, createPDFAcroField, isNonTerminalAcroField, createPDFAcroTerminal, createPDFAcroButton, createPDFAcroChoice, flagIsSet, getInheritableAttribute, ascend, _PDFAcroForm, PDFAcroForm, _PDFCatalog, PDFCatalog, _PDFPageTree, PDFPageTree, IsDigit, IsNumericPrefix, IsNumeric, Newline$1, CarriageReturn$1, BaseParser, _ByteStream, ByteStream, Space, CarriageReturn, Newline, stream, endstream, Keywords, _PDFObjectParser, PDFObjectParser, _PDFObjectStreamParser, PDFObjectStreamParser, _PDFXRefStreamParser, PDFXRefStreamParser, _PDFParser, PDFParser, flag, AnnotationFlags, asPDFName, asPDFNumber, asNumber, RotationTypes, degrees, Radians, Degrees, degreesToRadians, radiansToDegrees, toRadians, toDegrees, reduceRotation, adjustDimsForRotation, rotateRectangle, clip, cos, sin, tan, concatTransformationMatrix, translate2, scale, rotateRadians, rotateDegrees, skewRadians, setDashPattern, LineCapStyle, setLineCap, LineJoinStyle, setGraphicsState, pushGraphicsState, popGraphicsState, setLineWidth, appendBezierCurve, appendQuadraticCurve, closePath, moveTo, lineTo, stroke, FillRule, fill, fillEvenOdd, fillAndStroke, endPath, nextLine, showText, beginText, endText, setFontAndSize, setLineHeight, setTextMatrix, rotateAndSkewTextRadiansAndTranslate, drawObject, setFillingGrayscaleColor, setStrokingGrayscaleColor, setFillingRgbColor, setStrokingRgbColor, setFillingCmykColor, setStrokingCmykColor, beginMarkedContent, endMarkedContent, ColorTypes, grayscale, rgb, cmyk, colorString, Grayscale, RGB, CMYK, setFillingColor, setStrokingColor, componentsToColor, colorToComponents, cx, cy, px, py, sx, sy, parameters, parse$2, apply, runners, solveArc, arcToSegments, segmentToBezier, svgPathToOperators, clipSpace, clipSpaces, drawLinesOfText, drawImage, drawPage, drawLine, drawRectangle, KAPPA, drawEllipsePath, drawEllipseCurves, drawEllipse, drawSvgPath, drawCheckMark, rotateInPlace, drawCheckBox, drawRadioButton, drawButton, drawTextLines, drawTextField, drawOptionList, EncryptedPDFError, FontkitNotRegisteredError, ForeignPageError, RemovePageFromEmptyDocumentError, NoSuchFieldError, UnexpectedFieldTypeError, FieldAlreadyExistsError, InvalidFieldNamePartError, RichTextFieldReadError, CombedTextLayoutError, ExceededMaxLengthError, InvalidMaxLengthError, TextAlignment, MIN_FONT_SIZE, MAX_FONT_SIZE, computeFontSize, computeCombedFontSize, lastIndexOfWhitespace, splitOutLines, layoutMultilineText, layoutCombedText, layoutSinglelineText, normalizeAppearance, tfRegex, getDefaultFontSize, colorRegex, getDefaultColor, updateDefaultAppearance, defaultCheckBoxAppearanceProvider, defaultRadioGroupAppearanceProvider, defaultButtonAppearanceProvider, defaultTextFieldAppearanceProvider, defaultDropdownAppearanceProvider, defaultOptionListAppearanceProvider, _PDFEmbeddedPage, PDFEmbeddedPage, _PDFFont, PDFFont, _PDFImage, PDFImage, ImageAlignment, assertFieldAppearanceOptions, PDFField, _PDFCheckBox, PDFCheckBox, _PDFDropdown, PDFDropdown, _PDFOptionList, PDFOptionList, _PDFRadioGroup, PDFRadioGroup, _PDFSignature, PDFSignature, _PDFTextField, PDFTextField, StandardFonts, _PDFForm, PDFForm, convertToPDFField, splitFieldName, addFieldToParent, PageSizes, ParseSpeeds, _PDFEmbeddedFile, PDFEmbeddedFile, _PDFJavaScript, PDFJavaScript, JavaScriptEmbedder, chunkSize, DecryptStream, ARCFourCipher, calculateMD5, Word64, calculateSHA256, calculateSHA512, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDF17, PDF20, CipherTransform, CipherTransformFactory, PDFDocument, BlendMode, identityMatrix, combineMatrix, applyTransformation, transformationToMatrix, combineTransformation, StrokeLineCapMap, FillRuleMap, StrokeLineJoinMap, runnersToPage, styleOrAttribute, parseStyles, stripImportantSuffix, splitFontFamilies, normalizeFontFamily, DASH_LENGTH_REGEX, parseDashLength, parseDashArray, parseDashOffset, resolveDashPattern, parseColor, parseAttributes, getFittingRectangle, getAspectRatioTransformation, parseHTMLNode, parseSvgNode, parseGroupNode, parseFloatValue, parseViewBox, parse$1, drawSvg, _PDFPage, PDFPage, _PDFButton, PDFButton;
 var init_dist = __esm({
   "node_modules/@pdfme/pdf-lib/dist/index.js"() {
     init_es();
@@ -32683,6 +32683,11 @@ ${this.dict.toString()}`;
     };
     _PDFHexString = PDFHexString;
     _defineProperty(PDFHexString, "of", (value) => new _PDFHexString(value));
+    _defineProperty(PDFHexString, "fromBytes", (bytes) => {
+      let hex = "";
+      for (let idx = 0, len = bytes.length; idx < len; idx++) hex += toHexString(bytes[idx]);
+      return new _PDFHexString(hex);
+    });
     _defineProperty(PDFHexString, "fromText", (value) => {
       const encoded = utf16Encode(value);
       let hex = "";
@@ -32853,15 +32858,17 @@ end`;
             if (byte === CharCodes.BackSlash) escaped = true;
             else pushByte(byte);
           } else if (byte === CharCodes.Newline) pushByte();
-          else if (byte === CharCodes.CarriageReturn) pushByte();
-          else if (byte === CharCodes.n) pushByte(CharCodes.Newline);
+          else if (byte === CharCodes.CarriageReturn) {
+            if (nextChar === "\n") idx++;
+            pushByte();
+          } else if (byte === CharCodes.n) pushByte(CharCodes.Newline);
           else if (byte === CharCodes.r) pushByte(CharCodes.CarriageReturn);
           else if (byte === CharCodes.t) pushByte(CharCodes.Tab);
           else if (byte === CharCodes.b) pushByte(CharCodes.Backspace);
           else if (byte === CharCodes.f) pushByte(CharCodes.FormFeed);
           else if (byte === CharCodes.LeftParen) pushByte(CharCodes.LeftParen);
           else if (byte === CharCodes.RightParen) pushByte(CharCodes.RightParen);
-          else if (byte === CharCodes.Backspace) pushByte(CharCodes.BackSlash);
+          else if (byte === CharCodes.BackSlash) pushByte(CharCodes.BackSlash);
           else if (byte >= CharCodes.Zero && byte <= CharCodes.Seven) {
             octal += char;
             if (octal.length === 3 || !(nextChar >= "0" && nextChar <= "7")) {
@@ -32904,6 +32911,18 @@ end`;
     };
     _PDFString = PDFString;
     _defineProperty(PDFString, "of", (value) => new _PDFString(value));
+    _defineProperty(PDFString, "fromBytes", (bytes) => {
+      let value = "";
+      for (let idx = 0, len = bytes.length; idx < len; idx++) {
+        const byte = bytes[idx];
+        if (byte === CharCodes.LeftParen) value += "\\(";
+        else if (byte === CharCodes.RightParen) value += "\\)";
+        else if (byte === CharCodes.BackSlash) value += "\\\\";
+        else if (byte === CharCodes.CarriageReturn) value += "\\r";
+        else value += charFromCode(byte);
+      }
+      return new _PDFString(value);
+    });
     _defineProperty(PDFString, "fromDate", (date) => {
       const year = padStart2(String(date.getUTCFullYear()), 4, "0");
       const month = padStart2(String(date.getUTCMonth() + 1), 2, "0");
@@ -32913,9 +32932,45 @@ end`;
       const secs = padStart2(String(date.getUTCSeconds()), 2, "0");
       return new _PDFString(`D:${year}${month}${day}${hours}${mins}${secs}Z`);
     });
+    FINGERPRINT_LENGTH = 1024;
+    parsedFonts = /* @__PURE__ */ new WeakMap();
+    sameBytes = (a, b) => a.length === b.length && a.every((byte, idx) => byte === b[idx]);
+    hasGlyphCache = (font) => typeof font._glyphs === "object";
+    createView = (font) => {
+      const view = Object.create(font);
+      view._glyphs = {};
+      return view;
+    };
+    parseFont = (fontkit, fontData) => {
+      let fontsByBuffer = parsedFonts.get(fontkit.create);
+      if (!fontsByBuffer) {
+        fontsByBuffer = /* @__PURE__ */ new WeakMap();
+        parsedFonts.set(fontkit.create, fontsByBuffer);
+      }
+      let fonts = fontsByBuffer.get(fontData.buffer);
+      if (!fonts) {
+        fonts = [];
+        fontsByBuffer.set(fontData.buffer, fonts);
+      }
+      const { byteOffset, byteLength } = fontData;
+      const fingerprint = fontData.subarray(0, FINGERPRINT_LENGTH);
+      const idx = fonts.findIndex((f) => f.byteOffset === byteOffset && f.byteLength === byteLength);
+      if (idx !== -1 && sameBytes(fonts[idx].fingerprint, fingerprint)) return createView(fonts[idx].font);
+      const font = fontkit.create(fontData);
+      if (!hasGlyphCache(font)) return font;
+      const parsed = {
+        byteOffset,
+        byteLength,
+        fingerprint: fingerprint.slice(),
+        font
+      };
+      if (idx === -1) fonts.push(parsed);
+      else fonts[idx] = parsed;
+      return createView(font);
+    };
     CustomFontEmbedder = class CustomFontEmbedder2 {
       static async for(fontkit, fontData, customName, fontFeatures) {
-        const font = fontkit.create(fontData);
+        const font = parseFont(fontkit, fontData);
         return new CustomFontEmbedder2(font, fontData, customName, fontFeatures);
       }
       constructor(font, fontData, customName, fontFeatures) {
@@ -33117,7 +33172,7 @@ end`;
     };
     CustomFontSubsetEmbedder = class CustomFontSubsetEmbedder2 extends CustomFontEmbedder {
       static async for(fontkit, fontData, customFontName, fontFeatures) {
-        const font = fontkit.create(fontData);
+        const font = parseFont(fontkit, fontData);
         return new CustomFontSubsetEmbedder2(font, fontData, customFontName, fontFeatures);
       }
       constructor(font, fontData, customFontName, fontFeatures) {
@@ -33202,7 +33257,7 @@ end`;
         const embeddedFileStreamRef = context.register(embeddedFileStream);
         const fileSpecDict = context.obj({
           Type: "Filespec",
-          F: PDFString.of(this.fileName),
+          F: PDFString.fromBytes(stringAsByteArray(this.fileName)),
           UF: PDFHexString.fromText(this.fileName),
           EF: { F: embeddedFileStreamRef },
           Desc: description ? PDFHexString.fromText(description) : void 0,
@@ -34372,8 +34427,8 @@ end`;
           const numDistCodes = this.getBits(5) + 1;
           const numCodeLenCodes = this.getBits(4) + 4;
           const codeLenCodeLengths = new Uint8Array(codeLenCodeMap.length);
-          let i2;
-          for (i2 = 0; i2 < numCodeLenCodes; ++i2) codeLenCodeLengths[codeLenCodeMap[i2]] = this.getBits(3);
+          let i2 = 0;
+          for (; i2 < numCodeLenCodes; ++i2) codeLenCodeLengths[codeLenCodeMap[i2]] = this.getBits(3);
           const codeLenCodeTab = this.generateHuffmanTable(codeLenCodeLengths);
           len = 0;
           i2 = 0;
@@ -34479,8 +34534,8 @@ end`;
       generateHuffmanTable(lengths) {
         const n4 = lengths.length;
         let maxLen = 0;
-        let i2;
-        for (i2 = 0; i2 < n4; ++i2) if (lengths[i2] > maxLen) maxLen = lengths[i2];
+        let i2 = 0;
+        for (; i2 < n4; ++i2) if (lengths[i2] > maxLen) maxLen = lengths[i2];
         const size = 1 << maxLen;
         const codes = new Int32Array(size);
         for (let len = 1, code = 0, skip = 2; len <= maxLen; ++len, code <<= 1, skip <<= 1) for (let val = 0; val < n4; ++val) if (lengths[val] === len) {
@@ -36587,7 +36642,7 @@ end`;
         this.bytes.assertNext(CharCodes.LessThan);
         while (!this.bytes.done() && this.bytes.peek() !== CharCodes.GreaterThan) value += charFromCode(this.bytes.next());
         this.bytes.assertNext(CharCodes.GreaterThan);
-        if (this.cryptoFactory && ref2) value = this.cryptoFactory.createCipherTransform(ref2.objectNumber, ref2.generationNumber).decryptBytes(PDFHexString.of(value).asBytes()).reduce((str, byte) => str + byte.toString(16).padStart(2, "0"), "");
+        if (this.cryptoFactory && ref2) return PDFHexString.fromBytes(this.decrypt(PDFHexString.of(value).asBytes(), ref2));
         return PDFHexString.of(value);
       }
       parseString(ref2) {
@@ -36604,8 +36659,8 @@ end`;
           if (byte === CharCodes.BackSlash) isEscaped = !isEscaped;
           else if (isEscaped) isEscaped = false;
           if (nestingLvl === 0) {
-            let actualValue = value.substring(1, value.length - 1);
-            if (this.cryptoFactory && ref2) actualValue = this.cryptoFactory.createCipherTransform(ref2.objectNumber, ref2.generationNumber).decryptString(actualValue);
+            const actualValue = value.substring(1, value.length - 1);
+            if (this.cryptoFactory && ref2) return PDFString.fromBytes(this.decrypt(PDFString.of(actualValue).asBytes(), ref2));
             return PDFString.of(actualValue);
           }
         }
@@ -36656,7 +36711,7 @@ end`;
       }
       parseDictOrStream(ref2) {
         const startPos = this.bytes.position();
-        const dict = this.parseDict(ref2);
+        let dict = this.parseDict(ref2);
         this.skipWhitespaceAndComments();
         if (!this.matchKeyword(Keywords.streamEOF1) && !this.matchKeyword(Keywords.streamEOF2) && !this.matchKeyword(Keywords.streamEOF3) && !this.matchKeyword(Keywords.streamEOF4) && !this.matchKeyword(Keywords.stream)) return dict;
         const start = this.bytes.offset();
@@ -36672,8 +36727,18 @@ end`;
           }
         } else end = this.findEndOfStreamFallback(startPos);
         let contents = this.bytes.slice(start, end);
-        if (this.cryptoFactory && ref2) contents = this.cryptoFactory.createCipherTransform(ref2.objectNumber, ref2.generationNumber).decryptBytes(contents);
+        if (this.cryptoFactory && ref2) {
+          if (dict.get(PDFName.of("Type")) === PDFName.of("XRef")) {
+            const afterStream = this.bytes.offset();
+            this.bytes.moveTo(startPos.offset);
+            dict = this.parseDict();
+            this.bytes.moveTo(afterStream);
+          } else contents = this.decrypt(contents, ref2);
+        }
         return PDFRawStream.of(dict, contents);
+      }
+      decrypt(bytes, ref2) {
+        return this.cryptoFactory.createCipherTransform(ref2.objectNumber, ref2.generationNumber).decryptBytes(bytes);
       }
       findEndOfStreamFallback(startPos) {
         let nestingLvl = 1;
@@ -36811,10 +36876,11 @@ end`;
     _PDFXRefStreamParser = PDFXRefStreamParser;
     _defineProperty(PDFXRefStreamParser, "forStream", (rawStream) => new _PDFXRefStreamParser(rawStream));
     PDFParser = class extends PDFObjectParser {
-      constructor(pdfBytes, objectsPerTick = Infinity, throwOnInvalidObject = false, capNumbers = false, cryptoFactory) {
+      constructor(pdfBytes, objectsPerTick = Infinity, throwOnInvalidObject = false, capNumbers = false, cryptoFactory, encryptRef) {
         super(ByteStream.of(pdfBytes), PDFContext.create(), capNumbers, cryptoFactory);
         _defineProperty(this, "objectsPerTick", void 0);
         _defineProperty(this, "throwOnInvalidObject", void 0);
+        _defineProperty(this, "encryptRef", void 0);
         _defineProperty(this, "alreadyParsed", false);
         _defineProperty(this, "parsedObjects", 0);
         _defineProperty(this, "shouldWaitForTick", () => {
@@ -36823,6 +36889,7 @@ end`;
         });
         this.objectsPerTick = objectsPerTick;
         this.throwOnInvalidObject = throwOnInvalidObject;
+        this.encryptRef = encryptRef;
         this.context.isDecrypted = !!cryptoFactory?.encryptionKey;
       }
       async parseDocument() {
@@ -36889,7 +36956,7 @@ end`;
       async parseIndirectObject() {
         const ref2 = this.parseIndirectObjectHeader();
         this.skipWhitespaceAndComments();
-        const object = this.parseObject(ref2);
+        const object = this.parseObject(ref2 === this.encryptRef ? void 0 : ref2);
         this.skipWhitespaceAndComments();
         this.matchKeyword(Keywords.endobj);
         if (object instanceof PDFRawStream && object.dict.lookup(PDFName.of("Type")) === PDFName.of("ObjStm")) await PDFObjectStreamParser.forStream(object, this.shouldWaitForTick).parseIntoContext();
@@ -37033,7 +37100,7 @@ end`;
       }
     };
     _PDFParser = PDFParser;
-    _defineProperty(PDFParser, "forBytesWithOptions", (pdfBytes, objectsPerTick, throwOnInvalidObject, capNumbers, cryptoFactory) => new _PDFParser(pdfBytes, objectsPerTick, throwOnInvalidObject, capNumbers, cryptoFactory));
+    _defineProperty(PDFParser, "forBytesWithOptions", (pdfBytes, objectsPerTick, throwOnInvalidObject, capNumbers, cryptoFactory, encryptRef) => new _PDFParser(pdfBytes, objectsPerTick, throwOnInvalidObject, capNumbers, cryptoFactory, encryptRef));
     flag = (bitIndex) => 1 << bitIndex;
     AnnotationFlags = (function(AnnotationFlags2) {
       AnnotationFlags2[AnnotationFlags2["Invisible"] = flag(0)] = "Invisible";
@@ -44568,12 +44635,6 @@ end`;
           return cipher.decryptBlock(data, finalize);
         }, length);
       }
-      decryptString(s) {
-        const cipher = this.StringCipherConstructor();
-        let data = stringAsByteArray(s);
-        data = cipher.decryptBlock(data, true);
-        return arrayAsString(data);
-      }
       decryptBytes(d) {
         return this.StringCipherConstructor().decryptBlock(d, true);
       }
@@ -44808,8 +44869,8 @@ end`;
       buildObjectKey(num3, gen, encryptionKey, isAes = false) {
         const key2 = new Uint8Array(encryptionKey.length + 9);
         const n4 = encryptionKey.length;
-        let i2;
-        for (i2 = 0; i2 < n4; ++i2) key2[i2] = encryptionKey[i2];
+        let i2 = 0;
+        for (; i2 < n4; ++i2) key2[i2] = encryptionKey[i2];
         key2[i2++] = num3 & 255;
         key2[i2++] = num3 >> 8 & 255;
         key2[i2++] = num3 >> 16 & 255;
@@ -44906,7 +44967,7 @@ end`;
         if (!!context.lookup(context.trailerInfo.Encrypt) && password !== void 0) {
           const fileIds = context.lookup(context.trailerInfo.ID, PDFArray);
           const encryptDict = context.lookup(context.trailerInfo.Encrypt, PDFDict);
-          const decryptedContext = await PDFParser.forBytesWithOptions(bytes, parseSpeed, throwOnInvalidObject, capNumbers, new CipherTransformFactory(encryptDict, fileIds.get(0).asBytes(), password)).parseDocument();
+          const decryptedContext = await PDFParser.forBytesWithOptions(bytes, parseSpeed, throwOnInvalidObject, capNumbers, new CipherTransformFactory(encryptDict, fileIds.get(0).asBytes(), password), context.trailerInfo.Encrypt instanceof PDFRef ? context.trailerInfo.Encrypt : void 0).parseDocument();
           return new PDFDocument2(decryptedContext, true, updateMetadata);
         } else return new PDFDocument2(context, ignoreEncryption, updateMetadata);
       }
@@ -45252,7 +45313,7 @@ end`;
       setLanguage(language) {
         assertIs(language, "language", ["string"]);
         const key2 = PDFName.of("Lang");
-        this.catalog.set(key2, PDFString.of(language));
+        this.catalog.set(key2, PDFString.fromBytes(stringAsByteArray(language)));
       }
       /**
       * Set this document's creation date metadata. The creation date will appear
@@ -46157,6 +46218,8 @@ end`;
           color: element.svgAttributes.stroke,
           opacity: element.svgAttributes.strokeOpacity,
           lineCap: element.svgAttributes.strokeLineCap,
+          dashArray: element.svgAttributes.strokeDashArray,
+          dashPhase: element.svgAttributes.strokeDashOffset,
           matrix: element.svgAttributes.matrix,
           clipSpaces: element.svgAttributes.clipSpaces
         });
@@ -46170,6 +46233,8 @@ end`;
           borderWidth: element.svgAttributes.strokeWidth,
           borderOpacity: element.svgAttributes.strokeOpacity,
           borderLineCap: element.svgAttributes.strokeLineCap,
+          borderDashArray: element.svgAttributes.strokeDashArray,
+          borderDashPhase: element.svgAttributes.strokeDashOffset,
           color: element.svgAttributes.fill,
           opacity: element.svgAttributes.fillOpacity,
           fillRule: element.svgAttributes.fillRule,
@@ -46203,6 +46268,8 @@ end`;
           borderWidth: element.svgAttributes.strokeWidth,
           borderOpacity: element.svgAttributes.strokeOpacity,
           borderLineCap: element.svgAttributes.strokeLineCap,
+          borderDashArray: element.svgAttributes.strokeDashArray,
+          borderDashPhase: element.svgAttributes.strokeDashOffset,
           color: element.svgAttributes.fill,
           opacity: element.svgAttributes.fillOpacity,
           matrix: element.svgAttributes.matrix,
@@ -46219,6 +46286,8 @@ end`;
           borderWidth: element.svgAttributes.strokeWidth,
           borderOpacity: element.svgAttributes.strokeOpacity,
           borderLineCap: element.svgAttributes.strokeLineCap,
+          borderDashArray: element.svgAttributes.strokeDashArray,
+          borderDashPhase: element.svgAttributes.strokeDashOffset,
           color: element.svgAttributes.fill,
           opacity: element.svgAttributes.fillOpacity,
           matrix: element.svgAttributes.matrix,
@@ -46271,6 +46340,47 @@ end`;
     normalizeFontFamily = (fontFamily) => {
       return splitFontFamilies(fontFamily)[0] || fontFamily.trim();
     };
+    DASH_LENGTH_REGEX = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?(px|%)?$/i;
+    parseDashLength = (token) => {
+      const match = DASH_LENGTH_REGEX.exec(token);
+      if (!match) return void 0;
+      const value = parseFloat(token);
+      if (!Number.isFinite(value)) return void 0;
+      return {
+        value,
+        percent: match[1] === "%"
+      };
+    };
+    parseDashArray = (value) => {
+      if (!value) return void 0;
+      const trimmed = value.trim();
+      if (trimmed.toLowerCase() === "none") return [];
+      const dashes = trimmed.split(/\s*,\s*|\s+/).filter((dash) => dash.length > 0).map(parseDashLength);
+      if (dashes.length === 0) return void 0;
+      if (dashes.some((dash) => dash === void 0 || dash.value < 0)) return void 0;
+      const lengths = dashes;
+      if (lengths.every((dash) => dash.value === 0)) return [];
+      return lengths.length % 2 === 1 ? [...lengths, ...lengths] : lengths;
+    };
+    parseDashOffset = (value) => value ? parseDashLength(value.trim()) : void 0;
+    resolveDashPattern = (dashArray, dashOffset, viewBox) => {
+      if (!dashArray) return {
+        strokeDashArray: void 0,
+        strokeDashOffset: 0
+      };
+      const reference = Math.sqrt((viewBox.width ** 2 + viewBox.height ** 2) / 2);
+      const resolve = (length) => length.percent ? length.value * reference / 100 : length.value;
+      const lengths = dashArray.map(resolve);
+      const patternLength = lengths.reduce((sum2, dash) => sum2 + dash, 0);
+      if (patternLength <= 0 || !Number.isFinite(patternLength)) return {
+        strokeDashArray: [],
+        strokeDashOffset: 0
+      };
+      return {
+        strokeDashArray: lengths,
+        strokeDashOffset: ((dashOffset ? resolve(dashOffset) : 0) % patternLength + patternLength) % patternLength
+      };
+    };
     parseColor = (color, kind, options, inherited) => {
       if (!color || color.length === 0) return void 0;
       if (["none", "transparent"].includes(color)) return void 0;
@@ -46321,6 +46431,8 @@ end`;
       const strokeLineJoinRaw = styleOrAttribute(attributes3, style, "stroke-linejoin");
       const fillRuleRaw = styleOrAttribute(attributes3, style, "fill-rule");
       const strokeWidthRaw = styleOrAttribute(attributes3, style, "stroke-width");
+      const strokeDashArrayRaw = styleOrAttribute(attributes3, style, "stroke-dasharray");
+      const strokeDashOffsetRaw = styleOrAttribute(attributes3, style, "stroke-dashoffset");
       const fontFamilyRaw = styleOrAttribute(attributes3, style, "font-family");
       const fontStyleRaw = styleOrAttribute(attributes3, style, "font-style");
       const fontWeightRaw = styleOrAttribute(attributes3, style, "font-weight");
@@ -46350,6 +46462,8 @@ end`;
         strokeOpacity: parseFloatValue(strokeOpacityRaw || opacityRaw || strokeRaw?.alpha) ?? inherited.strokeOpacity,
         strokeLineCap: StrokeLineCapMap[strokeLineCapRaw] || inherited.strokeLineCap,
         strokeLineJoin: StrokeLineJoinMap[strokeLineJoinRaw] || inherited.strokeLineJoin,
+        dashArray: parseDashArray(strokeDashArrayRaw) ?? inherited.dashArray,
+        dashOffset: parseDashOffset(strokeDashOffsetRaw) ?? inherited.dashOffset,
         width: width || inherited.width,
         height: height || inherited.height,
         rotation: inherited.rotation,
@@ -46518,6 +46632,7 @@ end`;
         const svgAttributes = {
           ...attributes3.inherited,
           ...attributes3.svgAttributes,
+          ...resolveDashPattern(attributes3.inherited.dashArray, attributes3.inherited.dashOffset, attributes3.inherited.viewBox),
           matrix: attributes3.matrix,
           clipSpaces: clipSpaces2
         };
