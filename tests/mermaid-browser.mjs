@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
-const bundled = await build({ stdin: { contents: `import {editDrawing} from './src/editor/draw/editor'; import {toSvg,fromSvg} from './src/editor/draw/svg'; import {passiveMermaidSvg,scopedMermaidSvg} from './src/editor/draw/mermaid'; window.core={editDrawing,toSvg,fromSvg,passiveMermaidSvg,scopedMermaidSvg};`, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', loader: { '.b64': 'text', '.css': 'text' } });
+const bundled = await build({ stdin: { contents: `import {editDrawing} from './src/editor/draw/editor'; import {toSvg,fromSvg} from './src/editor/draw/svg'; import {passiveMermaidSvg,scopedMermaidSvg} from './src/editor/draw/mermaid'; import {moveShapes,pinsOf} from './src/editor/draw/model'; window.core={editDrawing,toSvg,fromSvg,passiveMermaidSvg,scopedMermaidSvg,moveShapes,pinsOf};`, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', loader: { '.b64': 'text', '.css': 'text' } });
 const browser = await (process.env.INK_BROWSER === 'webkit' ? webkit : chromium).launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
 const requests = [];
@@ -12,7 +12,7 @@ await page.setContent('<!doctype html><html><body></body></html>');
 await page.addStyleTag({ content: await readFile('dist/styles.css', 'utf8') });
 await page.addScriptTag({ content: bundled.outputFiles[0].text });
 const checked = await page.evaluate(() => {
-  const { passiveMermaidSvg, scopedMermaidSvg, toSvg, fromSvg } = window.core;
+  const { passiveMermaidSvg, scopedMermaidSvg, toSvg, fromSvg, moveShapes, pinsOf } = window.core;
   const safe = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><defs><marker id="arrow"><path d="M0 0L5 2L0 4Z"/></marker></defs><path d="M0 0L50 30" marker-end="url(#arrow)"/></svg>';
   const unsafe = [
     '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.com/a"/></svg>',
@@ -23,11 +23,12 @@ const checked = await page.evaluate(() => {
   ];
   const rejected = unsafe.every(s => { try { passiveMermaidSvg(s); return false; } catch { return true; } });
   const obj = { kind:'mermaid',version:1,id:'m1',x:10,y:15,w:100,h:50,source:'flowchart LR\nA-->B',draft:'invalid [',preview:safe };
-  const drawing = {width:600,height:400,grid:0,shapes:[{kind:'rect',id:'r',x:0,y:0,w:8,h:9},obj,{kind:'free',id:'ink',points:[[1,2],[4,5]],highlight:true,opacity:.4,pressure:[.2,.8]}]};
-  const svg = toSvg(drawing); const reopened = fromSvg(svg);
-  return { rejected, scoped:scopedMermaidSvg(safe,'m1',0,0,10,10), drawing, reopened, svg };
+  const drawing = {width:600,height:400,grid:0,shapes:[{kind:'symbol',id:'r',sym:'resistor',x:40,y:40,rot:0},{kind:'line',id:'wire',points:[[70,40],[100,40]],from:{shape:'r',pin:1},wire:true},obj,{kind:'free',id:'ink',points:[[1,2],[4,5]],highlight:true,opacity:.4,pressure:[.2,.8]}]};
+  moveShapes(drawing, ['r'], 20, 10); const svg = toSvg(drawing); const reopened = fromSvg(svg); const wireAttached = JSON.stringify(reopened.shapes[1].points[0]) === JSON.stringify(pinsOf(reopened.shapes[0])[1]);
+  return { rejected, wireAttached, scoped:scopedMermaidSvg(safe,'m1',0,0,10,10), drawing, reopened, svg };
 });
 assert.ok(checked.rejected);
+assert.ok(checked.wireAttached, 'wire remains attached after moving a symbol and reopening');
 assert.match(checked.scoped, /inkcommons-6d-31-arrow/);
 assert.deepEqual(checked.reopened, checked.drawing);
 assert.match(checked.svg, /pwo-ink/);
