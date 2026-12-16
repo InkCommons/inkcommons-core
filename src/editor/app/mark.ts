@@ -4,6 +4,7 @@
  */
 import { button } from './dom';
 import { t } from '../i18n';
+import type { EditorStorage } from './storage';
 
 /** MARK-002: the highlighter — yellow, translucent, what is under it readable. */
 export const HIGHLIGHT = { color: '#ffeb3b', opacity: 0.4, width: 16 } as const;
@@ -31,9 +32,9 @@ export function pngDataUrl(png: Uint8Array): string {
 }
 
 /** MARK-001: the signature drawn or imported on the pad of the PDF viewer, or null when cancelled. */
-export async function askSignature(host: HTMLElement): Promise<{ png: Uint8Array; width: number; height: number } | null> {
+export async function askSignature(host: HTMLElement, storage?: EditorStorage): Promise<{ png: Uint8Array; width: number; height: number } | null> {
   const { captureSignature } = await import('../pdf/signature-pad');
-  return captureSignature(host);
+  return captureSignature(host, storage);
 }
 
 /** The signature as a picture to draw on a canvas. */

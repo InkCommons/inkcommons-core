@@ -10,6 +10,6 @@ Third-party license terms are in `THIRD-PARTY-LICENSES`.
 
 ## Build
 
-Run `npm ci` and `npm run build`. The package exports bundled JavaScript and type declarations; import the editor only in a browser host. The exported styles must be installed by the host.
+Run `npm ci` and `npm run build`. With Playwright Chromium installed, run `npm run test:browser` for the injected-storage smoke test. The package exports bundled JavaScript and type declarations; import the editor only in a browser host. The exported styles must be installed by the host. For hosts that manage persistence, `@inkcommons/core/editor/host` is a host-only editor build with no browser-storage fallback. Pass an `EditorStorage` implementation in the editor options to persist pressure preferences and explicitly remembered signatures. The existing `@inkcommons/core/editor` entry retains its standalone browser-storage behavior.
 
 The optional editor can grow its canvas in all directions and accepts a grid spacing in drawing units. Coordinate-preserving InkML import is opt-in; callers must still validate an input profile before rewriting it. For practical safety, expandable coordinates are limited to ±100,000 drawing units.

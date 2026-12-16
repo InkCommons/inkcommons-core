@@ -1,3 +1,5 @@
+import { defaultEditorStorage, type EditorStorage } from '../app/storage';
+
 /**
  * PDF-014: the user's signature kept in this browser — only when the user
  * ticked "Remember", and forgotten on request. Never sent anywhere.
@@ -16,9 +18,9 @@ const toB64 = (bytes: Uint8Array): string => {
   return btoa(s);
 };
 
-export function loadSignature(): SavedSignature | undefined {
+export function loadSignature(storage: EditorStorage | undefined = defaultEditorStorage()): SavedSignature | undefined {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { png?: unknown; width?: unknown; height?: unknown } | null;
+    const raw = JSON.parse(storage?.getItem(KEY) ?? 'null') as { png?: unknown; width?: unknown; height?: unknown } | null;
     if (!raw || typeof raw.png !== 'string' || typeof raw.width !== 'number' || typeof raw.height !== 'number') return undefined;
     return { png: Uint8Array.from(atob(raw.png), (c) => c.charCodeAt(0)), width: raw.width, height: raw.height };
   } catch {
@@ -26,17 +28,17 @@ export function loadSignature(): SavedSignature | undefined {
   }
 }
 
-export function rememberSignature(sig: SavedSignature): void {
+export function rememberSignature(sig: SavedSignature, storage: EditorStorage | undefined = defaultEditorStorage()): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ png: toB64(sig.png), width: sig.width, height: sig.height }));
+    storage?.setItem(KEY, JSON.stringify({ png: toB64(sig.png), width: sig.width, height: sig.height }));
   } catch {
     /* storage unavailable or full: not remembered */
   }
 }
 
-export function forgetSignature(): void {
+export function forgetSignature(storage: EditorStorage | undefined = defaultEditorStorage()): void {
   try {
-    localStorage.removeItem(KEY);
+    storage?.removeItem(KEY);
   } catch {
     /* storage unavailable */
   }

@@ -4,6 +4,7 @@
  * that fits a drawing in the view, and the shapes a lasso loop takes.
  */
 import { bbox, type Pt, type Shape } from './model';
+import { defaultEditorStorage } from '../app/storage';
 
 /** DRAW-027: the colours of the bar, in order; the name is a key of the catalogue. */
 export const SKETCH_COLOURS: readonly { colour: string; name: string }[] = [
@@ -24,16 +25,8 @@ export const SKETCH_WIDTHS: readonly number[] = [2, 4, 8, 16];
 export const PRESSURE_KEY = 'pwo.draw.pressure';
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
-const local = (): Store | undefined => {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return undefined;
-  }
-};
-
 /** DRAW-027: whether a pen's width follows its pressure; on unless the user turned it off. */
-export function pressurePreferred(storage: Store | undefined = local()): boolean {
+export function pressurePreferred(storage: Store | undefined = defaultEditorStorage()): boolean {
   try {
     return storage?.getItem(PRESSURE_KEY) !== '0';
   } catch {
@@ -42,7 +35,7 @@ export function pressurePreferred(storage: Store | undefined = local()): boolean
 }
 
 /** DRAW-027: keeps the pressure choice; a storage that refuses keeps nothing. */
-export function preferPressure(on: boolean, storage: Store | undefined = local()): void {
+export function preferPressure(on: boolean, storage: Store | undefined = defaultEditorStorage()): void {
   try {
     storage?.setItem(PRESSURE_KEY, on ? '1' : '0');
   } catch {

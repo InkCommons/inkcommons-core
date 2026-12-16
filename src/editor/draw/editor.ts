@@ -21,12 +21,14 @@ import { askConfirm } from '../app/dialogs';
 import { fitZoom, lassoPick, preferPressure, pressurePreferred, SKETCH_COLOURS, SKETCH_WIDTHS } from './sketch';
 import { keyCommand, withKey, type KeyCommand } from './keys';
 import { growCanvas } from '../../canvas';
+import type { EditorStorage } from '../app/storage';
 
 /** DRAW-028: the lasso; DRAW-029: the hand, both of the sketch bar. */
 export type Tool = 'select' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'free' | 'highlight' | 'text' | 'wire' | 'eraser' | 'lasso' | 'hand';
 
 /** PDF-021: how the editor opens — over a picture of a PDF page, for example. */
 export interface DrawOptions {
+  storage?: EditorStorage;
   expandable?: boolean;
   gridSpacing?: number;
   gridVisible?: boolean;
@@ -135,7 +137,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     let style = { stroke: '#000000', fill: 'none', width: 1.5, dash: '' as '' | 'dash' | 'dot', size: 16 };
     // DRAW-027: the sketch bar, and whether a pen's width follows its pressure (on, unless turned off on this device).
     const sketch = !!options.sketch;
-    let pressure = sketch ? pressurePreferred() : true;
+    let pressure = sketch ? pressurePreferred(options.storage) : true;
     // DRAW-027: the thinnest width of the bar, the one a stroke has at least.
     if (sketch) style.width = 2;
 
@@ -1042,7 +1044,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     };
     /** MARK-001: the signature pad of the PDF viewer; the signature put in the middle as a picture, selected. */
     const sign = async (): Promise<void> => {
-      const sig = await askSignature(dialog);
+      const sig = await askSignature(dialog, options.storage);
       if (!sig) return;
       const size = fitSize(sig.width, sig.height, d.width * 0.4, d.height * 0.3);
       snapshot();
@@ -1566,7 +1568,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       t('draw.sketch.pressure'),
       () => {
         pressure = !pressure;
-        preferPressure(pressure);
+        preferPressure(pressure, options.storage);
         syncSketch();
       },
       ICONS.pressure,

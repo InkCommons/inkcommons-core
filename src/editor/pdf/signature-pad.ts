@@ -2,9 +2,10 @@
 import { t } from '../i18n';
 import { button, h } from '../app/dom';
 import { forgetSignature, loadSignature, rememberSignature } from './saved-signature';
+import type { EditorStorage } from '../app/storage';
 
 /** Resolve with PNG bytes of the signature, or null if cancelled. */
-export function captureSignature(host: HTMLElement): Promise<{ png: Uint8Array; width: number; height: number } | null> {
+export function captureSignature(host: HTMLElement, storage?: EditorStorage): Promise<{ png: Uint8Array; width: number; height: number } | null> {
   return new Promise((resolve) => {
     const canvas = h('canvas', { class: 'signature-canvas', width: '600', height: '200', 'aria-label': t('sig.area') });
     const ctx = canvas.getContext('2d');
@@ -62,7 +63,7 @@ export function captureSignature(host: HTMLElement): Promise<{ png: Uint8Array; 
     const dialog = h('dialog', { class: 'dialog signature-dialog', 'aria-labelledby': 'sig-title' });
     // PDF-014: remembered on this device only when the box is ticked.
     const remember = h('input', { type: 'checkbox' });
-    const saved = loadSignature();
+    const saved = loadSignature(storage);
     const done = (value: { png: Uint8Array; width: number; height: number } | null): void => {
       dialog.close();
       dialog.remove();
@@ -75,7 +76,7 @@ export function captureSignature(host: HTMLElement): Promise<{ png: Uint8Array; 
           h('img', { src: URL.createObjectURL(new Blob([saved.png as BlobPart], { type: 'image/png' })), alt: t('sig.saved'), class: 'signature-saved-img' }),
           button(t('sig.useSaved'), () => done(saved), { className: 'primary' }),
           button(t('sig.forget'), () => {
-            forgetSignature();
+            forgetSignature(storage);
             savedRow?.remove();
           }),
         )
@@ -90,7 +91,7 @@ export function captureSignature(host: HTMLElement): Promise<{ png: Uint8Array; 
       const trimmed = trim(canvas);
       const blob = await new Promise<Blob | null>((res) => trimmed.toBlob(res, 'image/png'));
       const sig = blob ? { png: new Uint8Array(await blob.arrayBuffer()), width: trimmed.width, height: trimmed.height } : null;
-      if (sig && remember.checked) rememberSignature(sig);
+      if (sig && remember.checked) rememberSignature(sig, storage);
       done(sig);
     };
     dialog.append(

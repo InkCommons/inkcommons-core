@@ -5,3 +5,5 @@ export { fromSvg, toSvg, pictureSvg } from './draw/svg';
 export { fromInkml, toInkml } from './draw/inkml';
 export { emptyDrawing } from './draw/model';
 export type { Drawing, FreeShape, Shape } from './draw/model';
+
+export type { EditorStorage } from './app/storage';

@@ -1,6 +1,6 @@
 {
   "name": "@inkcommons/core",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -13,17 +13,23 @@
       "import": "./dist/editor.js"
     },
     "./editor/styles.css": "./dist/styles.css",
-    "./editor/timeline.css": "./dist/timeline.css"
+    "./editor/timeline.css": "./dist/timeline.css",
+    "./editor/host": {
+      "types": "./dist/types/editor/index.d.ts",
+      "import": "./dist/editor-host.js"
+    }
   },
   "dependencies": {
     "@pdfme/pdf-lib": "6.2.2",
     "fflate": "0.8.4"
   },
   "scripts": {
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "test:browser": "node tests/storage-browser.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "playwright": "1.63.0",
     "typescript": "6.0.3"
   }
 }

@@ -1,9 +1,12 @@
+import type { EditorStorage } from '../app/storage';
 import type { Tool } from './editor';
 import { drawingStatus } from './digest';
 import { isDrawing } from './svg';
 export { drawingStatus, isDrawing };
 /** How the editor opens for the host. */
 export interface HostDrawOptions {
+    /** Optional host-managed editor preferences and remembered signature storage. */
+    storage?: EditorStorage;
     /** Expand the canvas in every direction while preserving ink coordinates. */
     expandable?: boolean;
     /** Minimum canvas dimensions for coordinate-preserving ink. */

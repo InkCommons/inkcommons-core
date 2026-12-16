@@ -1,3 +1,4 @@
+import type { EditorStorage } from './storage';
 /** MARK-002: the highlighter — yellow, translucent, what is under it readable. */
 export declare const HIGHLIGHT: {
     readonly color: "#ffeb3b";
@@ -15,7 +16,7 @@ export declare function fitSize(w: number, h: number, maxW: number, maxH: number
 };
 export declare function pngDataUrl(png: Uint8Array): string;
 /** MARK-001: the signature drawn or imported on the pad of the PDF viewer, or null when cancelled. */
-export declare function askSignature(host: HTMLElement): Promise<{
+export declare function askSignature(host: HTMLElement, storage?: EditorStorage): Promise<{
     png: Uint8Array;
     width: number;
     height: number;

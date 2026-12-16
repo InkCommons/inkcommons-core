@@ -12711,25 +12711,40 @@ var init_dom = __esm({
   }
 });
 
-// src/editor/pdf/saved-signature.ts
-function loadSignature() {
+// src/editor/app/storage.ts
+function defaultEditorStorage() {
+  if (false) return void 0;
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    return globalThis.localStorage;
+  } catch {
+    return void 0;
+  }
+}
+var init_storage = __esm({
+  "src/editor/app/storage.ts"() {
+    "use strict";
+  }
+});
+
+// src/editor/pdf/saved-signature.ts
+function loadSignature(storage = defaultEditorStorage()) {
+  try {
+    const raw = JSON.parse(storage?.getItem(KEY) ?? "null");
     if (!raw || typeof raw.png !== "string" || typeof raw.width !== "number" || typeof raw.height !== "number") return void 0;
     return { png: Uint8Array.from(atob(raw.png), (c) => c.charCodeAt(0)), width: raw.width, height: raw.height };
   } catch {
     return void 0;
   }
 }
-function rememberSignature(sig) {
+function rememberSignature(sig, storage = defaultEditorStorage()) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ png: toB64(sig.png), width: sig.width, height: sig.height }));
+    storage?.setItem(KEY, JSON.stringify({ png: toB64(sig.png), width: sig.width, height: sig.height }));
   } catch {
   }
 }
-function forgetSignature() {
+function forgetSignature(storage = defaultEditorStorage()) {
   try {
-    localStorage.removeItem(KEY);
+    storage?.removeItem(KEY);
   } catch {
   }
 }
@@ -12737,6 +12752,7 @@ var KEY, toB64;
 var init_saved_signature = __esm({
   "src/editor/pdf/saved-signature.ts"() {
     "use strict";
+    init_storage();
     KEY = "pwo.pdf.signature";
     toB64 = (bytes) => {
       let s = "";
@@ -12751,7 +12767,7 @@ var signature_pad_exports = {};
 __export(signature_pad_exports, {
   captureSignature: () => captureSignature
 });
-function captureSignature(host) {
+function captureSignature(host, storage) {
   return new Promise((resolve) => {
     const canvas = h("canvas", { class: "signature-canvas", width: "600", height: "200", "aria-label": t("sig.area") });
     const ctx = canvas.getContext("2d");
@@ -12806,7 +12822,7 @@ function captureSignature(host) {
     };
     const dialog = h("dialog", { class: "dialog signature-dialog", "aria-labelledby": "sig-title" });
     const remember = h("input", { type: "checkbox" });
-    const saved = loadSignature();
+    const saved = loadSignature(storage);
     const done = (value) => {
       dialog.close();
       dialog.remove();
@@ -12818,7 +12834,7 @@ function captureSignature(host) {
       h("img", { src: URL.createObjectURL(new Blob([saved.png], { type: "image/png" })), alt: t("sig.saved"), class: "signature-saved-img" }),
       button(t("sig.useSaved"), () => done(saved), { className: "primary" }),
       button(t("sig.forget"), () => {
-        forgetSignature();
+        forgetSignature(storage);
         savedRow?.remove();
       })
     ) : void 0;
@@ -12832,7 +12848,7 @@ function captureSignature(host) {
       const trimmed = trim(canvas);
       const blob = await new Promise((res) => trimmed.toBlob(res, "image/png"));
       const sig = blob ? { png: new Uint8Array(await blob.arrayBuffer()), width: trimmed.width, height: trimmed.height } : null;
-      if (sig && remember.checked) rememberSignature(sig);
+      if (sig && remember.checked) rememberSignature(sig, storage);
       done(sig);
     };
     dialog.append(
@@ -12911,9 +12927,9 @@ function pngDataUrl(png) {
   for (let i2 = 0; i2 < png.length; i2 += 32768) s += String.fromCharCode(...png.subarray(i2, i2 + 32768));
   return `data:image/png;base64,${btoa(s)}`;
 }
-async function askSignature(host) {
+async function askSignature(host, storage) {
   const { captureSignature: captureSignature2 } = await Promise.resolve().then(() => (init_signature_pad(), signature_pad_exports));
-  return captureSignature2(host);
+  return captureSignature2(host, storage);
 }
 var HIGHLIGHT;
 var init_mark = __esm({
@@ -14958,14 +14974,14 @@ var init_raster = __esm({
 });
 
 // src/editor/draw/sketch.ts
-function pressurePreferred(storage = local()) {
+function pressurePreferred(storage = defaultEditorStorage()) {
   try {
     return storage?.getItem(PRESSURE_KEY) !== "0";
   } catch {
     return true;
   }
 }
-function preferPressure(on, storage = local()) {
+function preferPressure(on, storage = defaultEditorStorage()) {
   try {
     storage?.setItem(PRESSURE_KEY, on ? "1" : "0");
   } catch {
@@ -14993,11 +15009,12 @@ function lassoPick(shapes, loop, boxOf) {
     return !!b && insideLoop([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], loop);
   }).map((s) => s.id);
 }
-var SKETCH_COLOURS, SKETCH_WIDTHS, PRESSURE_KEY, local, MIN_ZOOM, MAX_ZOOM;
+var SKETCH_COLOURS, SKETCH_WIDTHS, PRESSURE_KEY, MIN_ZOOM, MAX_ZOOM;
 var init_sketch = __esm({
   "src/editor/draw/sketch.ts"() {
     "use strict";
     init_model();
+    init_storage();
     SKETCH_COLOURS = [
       { colour: "#ffffff", name: "draw.sketch.white" },
       { colour: "#c0c0c0", name: "draw.sketch.lightGrey" },
@@ -15010,13 +15027,6 @@ var init_sketch = __esm({
     ];
     SKETCH_WIDTHS = [2, 4, 8, 16];
     PRESSURE_KEY = "pwo.draw.pressure";
-    local = () => {
-      try {
-        return globalThis.localStorage;
-      } catch {
-        return void 0;
-      }
-    };
     MIN_ZOOM = 0.1;
     MAX_ZOOM = 8;
   }
@@ -49193,7 +49203,7 @@ function editDrawing(host, initial, options = {}) {
     };
     let style = { stroke: "#000000", fill: "none", width: 1.5, dash: "", size: 16 };
     const sketch = !!options.sketch;
-    let pressure = sketch ? pressurePreferred() : true;
+    let pressure = sketch ? pressurePreferred(options.storage) : true;
     if (sketch) style.width = 2;
     const svg2 = svgEl("svg", { class: "draw-stage", tabindex: 0, role: "application", "aria-roledescription": t("draw.canvas"), "aria-label": t("draw.canvas") });
     const defs = svgEl("defs");
@@ -50007,7 +50017,7 @@ function editDrawing(host, initial, options = {}) {
       select([]);
     };
     const sign = async () => {
-      const sig = await askSignature(dialog);
+      const sig = await askSignature(dialog, options.storage);
       if (!sig) return;
       const size = fitSize(sig.width, sig.height, d.width * 0.4, d.height * 0.3);
       snapshot();
@@ -50506,7 +50516,7 @@ function editDrawing(host, initial, options = {}) {
       t("draw.sketch.pressure"),
       () => {
         pressure = !pressure;
-        preferPressure(pressure);
+        preferPressure(pressure, options.storage);
         syncSketch();
       },
       ICONS.pressure,
@@ -50752,7 +50762,7 @@ async function editModel(host, initial, ink, options) {
   const tool = options.tool ?? (ink ? "free" : void 0);
   const sketch = options.sketch ?? ink;
   const { editDrawing: openEditor } = await Promise.resolve().then(() => (init_editor(), editor_exports));
-  return openEditor(host, initial, { ...tool ? { tool } : {}, ...full !== void 0 ? { full } : {}, ...title !== void 0 ? { title } : {}, ...sketch ? { sketch } : {}, ...options.signal ? { signal: options.signal } : {}, ...options.expandable ? { expandable: true } : {}, ...options.gridSpacing !== void 0 ? { gridSpacing: options.gridSpacing } : {}, ...options.gridVisible !== void 0 ? { gridVisible: options.gridVisible } : {} });
+  return openEditor(host, initial, { ...tool ? { tool } : {}, ...full !== void 0 ? { full } : {}, ...title !== void 0 ? { title } : {}, ...sketch ? { sketch } : {}, ...options.signal ? { signal: options.signal } : {}, ...options.expandable ? { expandable: true } : {}, ...options.gridSpacing !== void 0 ? { gridSpacing: options.gridSpacing } : {}, ...options.gridVisible !== void 0 ? { gridVisible: options.gridVisible } : {}, ...options.storage ? { storage: options.storage } : {} });
 }
 function drawingContent(source) {
   if (!source.trim()) return "invalid";

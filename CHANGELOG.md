@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Add a host-only editor entry with injected storage for pressure preferences and remembered signatures.
+- Preserve the existing standalone editor behavior for current hosts.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added
