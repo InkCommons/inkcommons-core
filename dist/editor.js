@@ -13466,6 +13466,7 @@ function bbox(s) {
     case "rect":
     case "ellipse":
     case "image":
+    case "mermaid":
       return [s.x, s.y, s.x + s.w, s.y + s.h];
     case "line":
     case "free": {
@@ -14185,6 +14186,61 @@ var init_dialogs = __esm({
   }
 });
 
+// src/editor/draw/mermaid.ts
+function passiveMermaidSvg(source) {
+  if (!source || source.length > 1e6 || /<!|<\?/i.test(source)) throw new Error("Unsupported Mermaid SVG");
+  const doc = new DOMParser().parseFromString(source, "image/svg+xml");
+  const root = doc.documentElement;
+  if (root.localName !== "svg" || root.namespaceURI !== SVG_NS || doc.querySelector("parsererror")) throw new Error("Invalid Mermaid SVG");
+  const viewBox = (root.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
+  if (viewBox.length !== 4 || !viewBox.every(Number.isFinite) || viewBox[2] <= 0 || viewBox[3] <= 0) throw new Error("Unsupported Mermaid SVG viewBox");
+  const seen = /* @__PURE__ */ new Set();
+  for (const el2 of [root, ...root.querySelectorAll("*")]) {
+    if (el2.namespaceURI !== SVG_NS || !tags.has(el2.localName.toLowerCase())) throw new Error("Unsupported Mermaid SVG element");
+    for (const attr of Array.from(el2.attributes)) {
+      if (attr.name === "xmlns" && el2 === root && attr.value === SVG_NS) continue;
+      if (attr.namespaceURI && attr.namespaceURI !== "http://www.w3.org/1999/xlink") throw new Error("Unsupported Mermaid SVG attribute");
+      const name = attr.localName.toLowerCase(), value = attr.value.trim();
+      if (!attributes.has(name) || /[\\\u0000-\u001f]|javascript:|@import|expression\s*\(/i.test(value)) throw new Error("Unsupported Mermaid SVG attribute");
+      if (name === "id") {
+        if (!/^[\w.-]+$/.test(value) || seen.has(value)) throw new Error("Invalid Mermaid SVG id");
+        seen.add(value);
+      }
+      if (name === "href" && !/^#[\w.-]+$/.test(value)) throw new Error("External Mermaid SVG reference");
+      const remaining = value.replace(/url\(\s*['"]?#[\w.-]+['"]?\s*\)/gi, "");
+      if (/url\s*\(/i.test(remaining)) throw new Error("External Mermaid SVG reference");
+    }
+  }
+  return new XMLSerializer().serializeToString(root);
+}
+function scopedMermaidSvg(source, id, x, y, width, height) {
+  const doc = new DOMParser().parseFromString(passiveMermaidSvg(source), "image/svg+xml");
+  const root = doc.documentElement;
+  const prefix = `inkcommons-${Array.from(id).map((c) => c.codePointAt(0).toString(16)).join("-")}-`;
+  for (const el2 of [root, ...root.querySelectorAll("*")]) {
+    for (const attr of Array.from(el2.attributes)) {
+      if (attr.localName === "id") attr.value = prefix + attr.value;
+      else if (attr.localName === "href" && attr.value.startsWith("#")) attr.value = "#" + prefix + attr.value.slice(1);
+      else attr.value = attr.value.replace(/url\(\s*(['"]?)#([\w.-]+)\1\s*\)/gi, (_all, _quote, ref2) => `url(#${prefix}${ref2})`);
+    }
+  }
+  root.setAttribute("x", String(x));
+  root.setAttribute("y", String(y));
+  root.setAttribute("width", String(width));
+  root.setAttribute("height", String(height));
+  root.setAttribute("data-id", id);
+  return new XMLSerializer().serializeToString(root);
+}
+var SVG_NS, tags, attributes;
+var init_mermaid = __esm({
+  "src/editor/draw/mermaid.ts"() {
+    "use strict";
+    SVG_NS = "http://www.w3.org/2000/svg";
+    tags = /* @__PURE__ */ new Set(["svg", "g", "defs", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "title", "desc", "marker", "clippath", "lineargradient", "radialgradient", "stop", "use"]);
+    attributes = /* @__PURE__ */ new Set(["id", "class", "viewbox", "preserveaspectratio", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "points", "transform", "fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset", "opacity", "font-family", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "alignment-baseline", "dx", "dy", "offset", "stop-color", "stop-opacity", "gradientunits", "gradienttransform", "markerunits", "markerwidth", "markerheight", "refx", "refy", "orient", "marker-start", "marker-mid", "marker-end", "clip-path", "href", "role", "aria-label", "aria-hidden"]);
+  }
+});
+
 // src/editor/draw/svg.ts
 function styleAttrs(s, fillDefault = "none") {
   const w = s.width ?? 1.5;
@@ -14303,6 +14359,9 @@ function shapeSvg(s) {
       return symbolSvg(s);
     case "path":
       return `<path${id} d="${esc4(s.d)}"${styleAttrs(s)}${s.dx || s.dy ? ` transform="translate(${n2(s.dx ?? 0)} ${n2(s.dy ?? 0)})"` : ""}/>`;
+    case "mermaid":
+      if (s.version !== 1 || ![s.x, s.y, s.w, s.h].every(Number.isFinite) || s.w <= 0 || s.h <= 0) throw new Error("Unsupported Mermaid object");
+      return scopedMermaidSvg(s.preview, s.id, s.x, s.y, s.w, s.h);
     case "image":
       return `<image${id} x="${n2(s.x)}" y="${n2(s.y)}" width="${n2(s.w)}" height="${n2(s.h)}" href="${esc4(s.href)}" preserveAspectRatio="none"${s.opacity !== void 0 && s.opacity < 1 ? ` opacity="${n2(s.opacity)}"` : ""}${s.alt ? ` aria-label="${esc4(s.alt)}"` : ""}/>`;
     case "raw":
@@ -14404,6 +14463,7 @@ var init_svg = __esm({
     init_model();
     init_digest();
     init_inkml();
+    init_mermaid();
     init_pressure();
     init_rich();
     init_symbols();
@@ -29483,21 +29543,21 @@ var require_src = __commonJS({
        * Replace all the attributes of the HTMLElement by the provided attributes
        * @param {Attributes} attributes the new attribute set
        */
-      setAttributes(attributes2) {
-        if (attributes2.id) {
-          this.id = attributes2.id;
-        } else if (attributes2.class) {
-          this.classNames = attributes2.class.split(/\s+/);
+      setAttributes(attributes3) {
+        if (attributes3.id) {
+          this.id = attributes3.id;
+        } else if (attributes3.class) {
+          this.classNames = attributes3.class.split(/\s+/);
         }
         if (this.attributes) {
           Object.keys(this.attributes).forEach((key2) => delete this.attributes[key2]);
-          Object.keys(attributes2).forEach((key2) => this.attributes[key2] = attributes2[key2] + "");
+          Object.keys(attributes3).forEach((key2) => this.attributes[key2] = attributes3[key2] + "");
         }
         if (this.rawAttributes) {
           Object.keys(this.rawAttributes).forEach((key2) => delete this.rawAttributes[key2]);
-          Object.keys(attributes2).forEach((key2) => this.rawAttributes[key2] = (0, html_entities_1.encode)(attributes2[key2] + ""));
+          Object.keys(attributes3).forEach((key2) => this.rawAttributes[key2] = (0, html_entities_1.encode)(attributes3[key2] + ""));
         }
-        this.rawAttrs = Object.keys(attributes2).map((attr) => attr + (attributes2[attr] === "" ? "" : '="' + (0, html_entities_1.encode)(attributes2[attr] + "") + '"')).join(" ");
+        this.rawAttrs = Object.keys(attributes3).map((attr) => attr + (attributes3[attr] === "" ? "" : '="' + (0, html_entities_1.encode)(attributes3[attr] + "") + '"')).join(" ");
       }
       toJSON() {
         return {
@@ -46093,8 +46153,8 @@ end`;
         return runnersToPage(page, options).ellipse(element);
       }
     });
-    styleOrAttribute = (attributes2, style, attribute, def) => {
-      const value = style[attribute] || attributes2[attribute];
+    styleOrAttribute = (attributes3, style, attribute, def) => {
+      const value = style[attribute] || attributes3[attribute];
       if (!value && typeof def !== "undefined") return def;
       return value;
     };
@@ -46166,41 +46226,41 @@ end`;
       };
     };
     parseAttributes = (element, inherited, matrix, options) => {
-      const attributes2 = element.attributes;
-      const style = parseStyles(attributes2.style);
-      const widthRaw = styleOrAttribute(attributes2, style, "width", "");
-      const heightRaw = styleOrAttribute(attributes2, style, "height", "");
-      const fillRaw = parseColor(styleOrAttribute(attributes2, style, "fill"), "fill", options, {
+      const attributes3 = element.attributes;
+      const style = parseStyles(attributes3.style);
+      const widthRaw = styleOrAttribute(attributes3, style, "width", "");
+      const heightRaw = styleOrAttribute(attributes3, style, "height", "");
+      const fillRaw = parseColor(styleOrAttribute(attributes3, style, "fill"), "fill", options, {
         color: inherited.fill,
         opacity: inherited.fillOpacity
       });
-      const fillOpacityRaw = styleOrAttribute(attributes2, style, "fill-opacity");
-      const opacityRaw = styleOrAttribute(attributes2, style, "opacity");
-      const strokeRaw = parseColor(styleOrAttribute(attributes2, style, "stroke"), "stroke", options, {
+      const fillOpacityRaw = styleOrAttribute(attributes3, style, "fill-opacity");
+      const opacityRaw = styleOrAttribute(attributes3, style, "opacity");
+      const strokeRaw = parseColor(styleOrAttribute(attributes3, style, "stroke"), "stroke", options, {
         color: inherited.stroke,
         opacity: inherited.strokeOpacity
       });
-      const strokeOpacityRaw = styleOrAttribute(attributes2, style, "stroke-opacity");
-      const strokeLineCapRaw = styleOrAttribute(attributes2, style, "stroke-linecap");
-      const strokeLineJoinRaw = styleOrAttribute(attributes2, style, "stroke-linejoin");
-      const fillRuleRaw = styleOrAttribute(attributes2, style, "fill-rule");
-      const strokeWidthRaw = styleOrAttribute(attributes2, style, "stroke-width");
-      const fontFamilyRaw = styleOrAttribute(attributes2, style, "font-family");
-      const fontStyleRaw = styleOrAttribute(attributes2, style, "font-style");
-      const fontWeightRaw = styleOrAttribute(attributes2, style, "font-weight");
-      const fontSizeRaw = styleOrAttribute(attributes2, style, "font-size");
+      const strokeOpacityRaw = styleOrAttribute(attributes3, style, "stroke-opacity");
+      const strokeLineCapRaw = styleOrAttribute(attributes3, style, "stroke-linecap");
+      const strokeLineJoinRaw = styleOrAttribute(attributes3, style, "stroke-linejoin");
+      const fillRuleRaw = styleOrAttribute(attributes3, style, "fill-rule");
+      const strokeWidthRaw = styleOrAttribute(attributes3, style, "stroke-width");
+      const fontFamilyRaw = styleOrAttribute(attributes3, style, "font-family");
+      const fontStyleRaw = styleOrAttribute(attributes3, style, "font-style");
+      const fontWeightRaw = styleOrAttribute(attributes3, style, "font-weight");
+      const fontSizeRaw = styleOrAttribute(attributes3, style, "font-size");
       const width = parseFloatValue(widthRaw, inherited.width);
       const height = parseFloatValue(heightRaw, inherited.height);
-      const x = parseFloatValue(attributes2.x, inherited.width);
-      const y = parseFloatValue(attributes2.y, inherited.height);
-      const x1 = parseFloatValue(attributes2.x1, inherited.width);
-      const x2 = parseFloatValue(attributes2.x2, inherited.width);
-      const y1 = parseFloatValue(attributes2.y1, inherited.height);
-      const y2 = parseFloatValue(attributes2.y2, inherited.height);
-      const cx2 = parseFloatValue(attributes2.cx, inherited.width);
-      const cy2 = parseFloatValue(attributes2.cy, inherited.height);
-      const rx = parseFloatValue(attributes2.rx || attributes2.r, inherited.width);
-      const ry = parseFloatValue(attributes2.ry || attributes2.r, inherited.height);
+      const x = parseFloatValue(attributes3.x, inherited.width);
+      const y = parseFloatValue(attributes3.y, inherited.height);
+      const x1 = parseFloatValue(attributes3.x1, inherited.width);
+      const x2 = parseFloatValue(attributes3.x2, inherited.width);
+      const y1 = parseFloatValue(attributes3.y1, inherited.height);
+      const y2 = parseFloatValue(attributes3.y2, inherited.height);
+      const cx2 = parseFloatValue(attributes3.cx, inherited.width);
+      const cy2 = parseFloatValue(attributes3.cy, inherited.height);
+      const rx = parseFloatValue(attributes3.rx || attributes3.r, inherited.width);
+      const ry = parseFloatValue(attributes3.ry || attributes3.r, inherited.height);
       const newInherited = {
         fontFamily: fontFamilyRaw || inherited.fontFamily,
         fontStyle: fontStyleRaw || inherited.fontStyle,
@@ -46220,12 +46280,12 @@ end`;
         viewBox: element.tagName === "svg" && element.attributes.viewBox ? parseViewBox(element.attributes.viewBox) : inherited.viewBox
       };
       const svgAttributes = {
-        src: attributes2.src || attributes2["xlink:href"],
-        textAnchor: attributes2["text-anchor"],
-        dominantBaseline: attributes2["dominant-baseline"],
-        preserveAspectRatio: attributes2.preserveAspectRatio
+        src: attributes3.src || attributes3["xlink:href"],
+        textAnchor: attributes3["text-anchor"],
+        dominantBaseline: attributes3["dominant-baseline"],
+        preserveAspectRatio: attributes3.preserveAspectRatio
       };
-      let transformList = attributes2.transform || "";
+      let transformList = attributes3.transform || "";
       [
         "translate",
         "translateX",
@@ -46238,7 +46298,7 @@ end`;
         "scaleY",
         "matrix"
       ].forEach((name) => {
-        if (attributes2[name]) transformList = attributes2[name] + " " + transformList;
+        if (attributes3[name]) transformList = attributes3[name] + " " + transformList;
       });
       if (x || y) transformList = transformList + `translate(${x || 0} ${y || 0}) `;
       let newMatrix = matrix;
@@ -46254,29 +46314,29 @@ end`;
       }
       svgAttributes.x = x;
       svgAttributes.y = y;
-      if (attributes2.cx || attributes2.cy) {
+      if (attributes3.cx || attributes3.cy) {
         svgAttributes.cx = cx2;
         svgAttributes.cy = cy2;
       }
-      if (attributes2.rx || attributes2.ry || attributes2.r) {
+      if (attributes3.rx || attributes3.ry || attributes3.r) {
         svgAttributes.rx = rx;
         svgAttributes.ry = ry;
       }
-      if (attributes2.x1 || attributes2.y1) {
+      if (attributes3.x1 || attributes3.y1) {
         svgAttributes.x1 = x1;
         svgAttributes.y1 = y1;
       }
-      if (attributes2.x2 || attributes2.y2) {
+      if (attributes3.x2 || attributes3.y2) {
         svgAttributes.x2 = x2;
         svgAttributes.y2 = y2;
       }
-      if (attributes2.width || attributes2.height) {
+      if (attributes3.width || attributes3.height) {
         svgAttributes.width = width ?? inherited.width;
         svgAttributes.height = height ?? inherited.height;
       }
-      if (attributes2.d) {
+      if (attributes3.d) {
         newMatrix = combineTransformation(newMatrix, "scale", [1, -1]);
-        svgAttributes.d = attributes2.d;
+        svgAttributes.d = attributes3.d;
       }
       if (newInherited.fontFamily) newInherited.fontFamily = normalizeFontFamily(newInherited.fontFamily);
       if (newInherited.strokeWidth) svgAttributes.strokeWidth = newInherited.strokeWidth;
@@ -46378,11 +46438,11 @@ end`;
           node.attributes.d = `M${node.attributes.points}Z`;
           delete node.attributes.points;
         }
-        const attributes2 = parseAttributes(node, inherited, matrix, options);
+        const attributes3 = parseAttributes(node, inherited, matrix, options);
         const svgAttributes = {
-          ...attributes2.inherited,
-          ...attributes2.svgAttributes,
-          matrix: attributes2.matrix,
+          ...attributes3.inherited,
+          ...attributes3.svgAttributes,
+          matrix: attributes3.matrix,
           clipSpaces: clipSpaces2
         };
         Object.assign(node, { svgAttributes });
@@ -46392,7 +46452,7 @@ end`;
     parseSvgNode = (node, inherited, matrix, clipSpaces2, options) => {
       if (!node.attributes.width) node.setAttribute("width", inherited.viewBox.width + "");
       if (!node.attributes.height) node.setAttribute("height", inherited.viewBox.height + "");
-      const attributes2 = parseAttributes(node, inherited, matrix, options);
+      const attributes3 = parseAttributes(node, inherited, matrix, options);
       const result = [];
       const viewBox = node.attributes.viewBox ? parseViewBox(node.attributes.viewBox) : node.attributes.width && node.attributes.height ? parseViewBox(`0 0 ${node.attributes.width} ${node.attributes.height}`) : inherited.viewBox;
       let newMatrix = combineTransformation(matrix, "translate", [parseFloat(node.attributes.x) || 0, parseFloat(node.attributes.y) || 0]);
@@ -46418,7 +46478,7 @@ end`;
       newMatrix = combineTransformation(contentTransform, "translate", [-viewBox.x, -viewBox.y]);
       node.childNodes.forEach((child) => {
         const parsedNodes = parseHTMLNode(child, {
-          ...attributes2.inherited,
+          ...attributes3.inherited,
           viewBox
         }, newMatrix, [...clipSpaces2, baseClipSpace], options);
         result.push(...parsedNodes);
@@ -46426,10 +46486,10 @@ end`;
       return result;
     };
     parseGroupNode = (node, inherited, matrix, clipSpaces2, options) => {
-      const attributes2 = parseAttributes(node, inherited, matrix, options);
+      const attributes3 = parseAttributes(node, inherited, matrix, options);
       const result = [];
       node.childNodes.forEach((child) => {
-        result.push(...parseHTMLNode(child, attributes2.inherited, attributes2.matrix, clipSpaces2, options));
+        result.push(...parseHTMLNode(child, attributes3.inherited, attributes3.matrix, clipSpaces2, options));
       });
       return result;
     };
@@ -46464,13 +46524,13 @@ end`;
       if (!svg2) return;
       const size = page.getSize();
       const firstChild = (0, import_node_html_better_parser.parse)(svg2).firstChild;
-      const attributes2 = firstChild.attributes;
-      const style = parseStyles(attributes2.style);
-      const widthRaw = styleOrAttribute(attributes2, style, "width", "");
-      const heightRaw = styleOrAttribute(attributes2, style, "height", "");
+      const attributes3 = firstChild.attributes;
+      const style = parseStyles(attributes3.style);
+      const widthRaw = styleOrAttribute(attributes3, style, "width", "");
+      const heightRaw = styleOrAttribute(attributes3, style, "height", "");
       const width = options.width !== void 0 ? options.width : parseFloat(widthRaw);
       const height = options.height !== void 0 ? options.height : parseFloat(heightRaw);
-      if (!attributes2.viewBox) firstChild.setAttribute("viewBox", `0 0 ${widthRaw || width} ${heightRaw || height}`);
+      if (!attributes3.viewBox) firstChild.setAttribute("viewBox", `0 0 ${widthRaw || width} ${heightRaw || height}`);
       if (options.width || options.height) {
         if (width !== void 0) style.width = width + (isNaN(width) ? "" : "px");
         if (height !== void 0) style.height = height + (isNaN(height) ? "" : "px");
@@ -49171,6 +49231,8 @@ function shapeName(s) {
       return t("draw.ellipse");
     case "free":
       return s.highlight ? t("pdf.highlight") : t("draw.free");
+    case "mermaid":
+      return "Mermaid diagram";
     case "image":
       return s.alt ? `${t("draw.picture")}: ${s.alt}` : t("draw.picture");
     default:
@@ -49180,7 +49242,7 @@ function shapeName(s) {
 function symbolPreview(def) {
   const [x0, y0, x1, y1] = def.box;
   const pad = 4;
-  return `<svg xmlns="${SVG_NS}" viewBox="${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}" width="44" height="32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${def.body}</g></svg>`;
+  return `<svg xmlns="${SVG_NS2}" viewBox="${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}" width="44" height="32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${def.body}</g></svg>`;
 }
 function editDrawing(host, initial, options = {}) {
   return new Promise((resolve) => {
@@ -49362,7 +49424,7 @@ function editDrawing(host, initial, options = {}) {
         const b = bbox(s) ?? domBox(s.id);
         if (!b) continue;
         overlay.append(svgEl("rect", { x: b[0] - 3, y: b[1] - 3, width: b[2] - b[0] + 6, height: b[3] - b[1] + 6, class: "draw-selection" }));
-        if ((s.kind === "rect" || s.kind === "ellipse" || s.kind === "image") && selected.length === 1) overlay.append(svgEl("rect", { x: b[2] - 4, y: b[3] - 4, width: 8, height: 8, class: "draw-handle", "data-handle": "resize" }));
+        if ((s.kind === "rect" || s.kind === "ellipse" || s.kind === "image" || s.kind === "mermaid") && selected.length === 1) overlay.append(svgEl("rect", { x: b[2] - 4, y: b[3] - 4, width: 8, height: 8, class: "draw-handle", "data-handle": "resize" }));
         if (s.kind === "line" && selected.length === 1)
           for (const [i2, p] of s.points.entries()) {
             const end = i2 === 0 || i2 === s.points.length - 1;
@@ -49394,7 +49456,7 @@ function editDrawing(host, initial, options = {}) {
         if (document.activeElement !== valueInput) valueInput.value = one.value ?? "";
       }
       if ((one?.kind === "text" || one?.kind === "line") && document.activeElement !== textInput) textInput.value = one.kind === "text" ? one.text : one.label ?? "";
-      if (one && one.kind !== "raw" && one.kind !== "image") {
+      if (one && one.kind !== "raw" && one.kind !== "image" && one.kind !== "mermaid") {
         strokeInput.value = /^#[0-9a-f]{6}$/i.test(one.stroke ?? "") ? one.stroke : "#000000";
         noFill.checked = !one.fill || one.fill === "none";
         if (!noFill.checked && /^#[0-9a-f]{6}$/i.test(one.fill)) fillInput.value = one.fill;
@@ -49714,7 +49776,7 @@ function editDrawing(host, initial, options = {}) {
           s.w = Math.max(d.grid || 4, q[0] - s.x);
           s.h = Math.max(d.grid || 4, q[1] - s.y);
           render();
-        } else if (s?.kind === "image") {
+        } else if (s?.kind === "image" || s?.kind === "mermaid") {
           const w = Math.max(8, p[0] - s.x);
           const h2 = Math.max(8, p[1] - s.y);
           if (e.shiftKey) Object.assign(s, { w, h: h2 });
@@ -50217,7 +50279,7 @@ function editDrawing(host, initial, options = {}) {
       if (e.key === " ") spaceUp();
     });
     svg2.addEventListener("blur", spaceUp);
-    const icon = (paths) => `<svg xmlns="${SVG_NS}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+    const icon = (paths) => `<svg xmlns="${SVG_NS2}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
     const ICONS = {
       pen: icon('<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>'),
       highlight: icon('<path d="M4 20h8"/><path d="M7 16l8-10 4 3-8 10H7z"/><path d="M13 8l4 3"/>'),
@@ -50389,12 +50451,96 @@ function editDrawing(host, initial, options = {}) {
       search.focus();
       search.select();
     };
-    const panelButtons = [libraryToggle, panelToggle(side2, t("draw.objects"), "\u2630"), button(t("draw.searchSymbolsCmd"), searchSymbolsNow, { text: "\u{1F50D}", title: withKey(t("draw.searchSymbolsCmd"), "symbols") })];
+    let mermaidDialog;
+    let mermaidAbort;
+    const editMermaid = () => {
+      if (!options.renderMermaid || mermaidDialog) return;
+      const existing = selected.length === 1 ? shapeById(d, selected[0]) : void 0;
+      const original = existing?.kind === "mermaid" ? existing : void 0;
+      const input = h("textarea", { "aria-label": "Mermaid source", rows: 10, cols: 60 });
+      input.value = original?.draft ?? original?.source ?? "flowchart LR\n  A[Start] --> B[Finish]";
+      const message = h("p", { role: "status" }, "Render the diagram to insert it.");
+      const close = () => {
+        mermaidAbort?.abort();
+        mermaidAbort = void 0;
+        mermaidDialog?.close();
+        mermaidDialog?.remove();
+        mermaidDialog = void 0;
+      };
+      const cancel = button("Cancel Mermaid", close, { text: "Cancel" });
+      const keep = button("Keep Mermaid draft", () => {
+        if (!original) return;
+        snapshot();
+        original.draft = input.value;
+        close();
+        render();
+      }, { text: "Keep draft" });
+      keep.hidden = !original;
+      let revision = 0;
+      input.addEventListener("input", () => {
+        revision++;
+        mermaidAbort?.abort();
+      });
+      const submit = button("Render Mermaid", () => {
+        void (async () => {
+          const source = input.value;
+          if (source.length > 1e5) {
+            message.textContent = "Mermaid source is too large.";
+            return;
+          }
+          const captured = revision;
+          mermaidAbort?.abort();
+          const controller = new AbortController();
+          mermaidAbort = controller;
+          submit.disabled = true;
+          message.textContent = "Rendering\u2026";
+          try {
+            const result = await options.renderMermaid(source, { signal: controller.signal });
+            if (controller.signal.aborted || revision !== captured || !mermaidDialog || finished) return;
+            if (result.status !== "rendered") {
+              message.textContent = `Mermaid: ${result.status}. The previous preview is unchanged.`;
+              return;
+            }
+            if (!Number.isFinite(result.width) || !Number.isFinite(result.height) || result.width <= 0 || result.height <= 0 || result.width > 1e4 || result.height > 1e4) throw new Error("Unsupported dimensions");
+            const preview = passiveMermaidSvg(result.svg);
+            snapshot();
+            if (original) {
+              original.source = source;
+              original.preview = preview;
+              delete original.draft;
+            } else {
+              const w = Math.min(result.width, d.width / 2), h2 = result.height * w / result.width;
+              const created = { kind: "mermaid", version: 1, id: newId(d), x: (d.originX ?? 0) + 40, y: (d.originY ?? 0) + 40, w, h: h2, source, preview };
+              d.shapes.push(created);
+              selected = [created.id];
+            }
+            close();
+            render();
+          } catch {
+            if (!controller.signal.aborted && mermaidDialog) message.textContent = "Unable to render a safe Mermaid preview. The previous preview is unchanged.";
+          } finally {
+            if (mermaidDialog && mermaidAbort === controller) submit.disabled = false;
+          }
+        })();
+      }, { text: "Render and save" });
+      mermaidDialog = h("dialog", { class: "dialog draw-mermaid-dialog", "aria-label": "Mermaid diagram" }, h("h2", {}, "Mermaid diagram"), input, message, h("div", { class: "dialog-actions" }, cancel, keep, submit));
+      mermaidDialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        close();
+      });
+      dialog.append(mermaidDialog);
+      mermaidDialog.showModal();
+      input.focus();
+    };
+    const mermaidButton = options.renderMermaid ? button("Mermaid diagram", editMermaid, { text: "Mermaid", title: "Insert or edit a selected Mermaid diagram" }) : void 0;
+    const panelButtons = [libraryToggle, ...mermaidButton ? [mermaidButton] : [], panelToggle(side2, t("draw.objects"), "\u2630"), button(t("draw.searchSymbolsCmd"), searchSymbolsNow, { text: "\u{1F50D}", title: withKey(t("draw.searchSymbolsCmd"), "symbols") })];
     const actions = h("div", { class: "dialog-actions" }, button(t("common.cancel"), () => finish(null)), button(t("draw.done"), () => finish(d), { className: "primary" }));
     let finished = false;
     const finish = (value) => {
       if (finished) return;
       finished = true;
+      mermaidAbort?.abort();
+      mermaidDialog?.remove();
       document.removeEventListener("selectionchange", selectionChanged);
       options.signal?.removeEventListener("abort", abort);
       if (editing) closeText();
@@ -50667,7 +50813,7 @@ function simplify(points, tolerance) {
   if (max <= tolerance) return [a, b];
   return [...simplify(points.slice(0, index + 1), tolerance).slice(0, -1), ...simplify(points.slice(index), tolerance)];
 }
-var TEXT_SIZES, SVG_NS, svgEl, CATEGORIES, ATTACH, ERASER, isPenEraser, tiltOf, pressureOf, movesOf;
+var TEXT_SIZES, SVG_NS2, svgEl, CATEGORIES, ATTACH, ERASER, isPenEraser, tiltOf, pressureOf, movesOf;
 var init_editor = __esm({
   "src/editor/draw/editor.ts"() {
     "use strict";
@@ -50687,10 +50833,11 @@ var init_editor = __esm({
     init_sketch();
     init_keys();
     init_canvas();
+    init_mermaid();
     TEXT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64];
-    SVG_NS = "http://www.w3.org/2000/svg";
+    SVG_NS2 = "http://www.w3.org/2000/svg";
     svgEl = (tag, attrs = {}) => {
-      const el2 = document.createElementNS(SVG_NS, tag);
+      const el2 = document.createElementNS(SVG_NS2, tag);
       for (const [k, v] of Object.entries(attrs)) el2.setAttribute(k, String(v));
       return el2;
     };
@@ -50762,7 +50909,7 @@ async function editModel(host, initial, ink, options) {
   const tool = options.tool ?? (ink ? "free" : void 0);
   const sketch = options.sketch ?? ink;
   const { editDrawing: openEditor } = await Promise.resolve().then(() => (init_editor(), editor_exports));
-  return openEditor(host, initial, { ...tool ? { tool } : {}, ...full !== void 0 ? { full } : {}, ...title !== void 0 ? { title } : {}, ...sketch ? { sketch } : {}, ...options.signal ? { signal: options.signal } : {}, ...options.expandable ? { expandable: true } : {}, ...options.gridSpacing !== void 0 ? { gridSpacing: options.gridSpacing } : {}, ...options.gridVisible !== void 0 ? { gridVisible: options.gridVisible } : {}, ...options.storage ? { storage: options.storage } : {} });
+  return openEditor(host, initial, { ...tool ? { tool } : {}, ...full !== void 0 ? { full } : {}, ...title !== void 0 ? { title } : {}, ...sketch ? { sketch } : {}, ...options.signal ? { signal: options.signal } : {}, ...options.expandable ? { expandable: true } : {}, ...options.gridSpacing !== void 0 ? { gridSpacing: options.gridSpacing } : {}, ...options.gridVisible !== void 0 ? { gridVisible: options.gridVisible } : {}, ...options.storage ? { storage: options.storage } : {}, ...options.renderMermaid ? { renderMermaid: options.renderMermaid } : {} });
 }
 function drawingContent(source) {
   if (!source.trim()) return "invalid";
@@ -50780,11 +50927,11 @@ function drawingContent(source) {
       if (toInkml(model) !== source && toInkml(model, { compact: true }) !== source) return "unsupported";
       return model.shapes.length ? "present" : "empty";
     }
-    if (root.namespaceURI === SVG_NS2 && root.localName === "svg") {
+    if (root.namespaceURI === SVG_NS3 && root.localName === "svg") {
       const children = [...root.children];
       const plain = [...root.attributes].every((a) => ["xmlns", "width", "height", "viewBox", "version"].includes(a.name)) && [...root.childNodes].every((n4) => n4.nodeType === 1 || n4.nodeType === 8 || n4.nodeType === 3 && !n4.textContent?.trim());
       const descriptions = (el2) => el2.localName === "title" || el2.localName === "desc";
-      if (plain && children.every((el2) => el2.namespaceURI === SVG_NS2 && !el2.children.length && (descriptions(el2) || ["rect", "circle", "ellipse", "line", "polygon", "polyline", "path", "text", "image"].includes(el2.localName)))) {
+      if (plain && children.every((el2) => el2.namespaceURI === SVG_NS3 && !el2.children.length && (descriptions(el2) || ["rect", "circle", "ellipse", "line", "polygon", "polyline", "path", "text", "image"].includes(el2.localName)))) {
         return children.some((el2) => !descriptions(el2)) ? "present" : "empty";
       }
       const model = fromSvg(source);
@@ -50830,7 +50977,7 @@ async function editDrawingResult(host, source, options = {}) {
   const onlyInk = format === "inkml" && drawing.shapes.every((s) => s.kind === "free" && s.points.length > 0);
   return { status: "saved", text: onlyInk ? toInkml(drawing, { compact }) : toSvg(drawing) };
 }
-var SVG_NS2 = "http://www.w3.org/2000/svg";
+var SVG_NS3 = "http://www.w3.org/2000/svg";
 function harmless(root) {
   let found = false;
   for (const el2 of [root, ...root.querySelectorAll("*")]) {
@@ -50854,7 +51001,7 @@ async function drawingSvg(text) {
   if (format !== "svg") return null;
   const doc = new DOMParser().parseFromString(text, "image/svg+xml");
   const root = doc.documentElement;
-  if (root.namespaceURI !== SVG_NS2 || doc.querySelector("parsererror")) return null;
+  if (root.namespaceURI !== SVG_NS3 || doc.querySelector("parsererror")) return null;
   if (await drawingStatus(text) === "drawing") {
     const picture = pictureSvg(fromSvg(text));
     const drawn = new DOMParser().parseFromString(picture, "image/svg+xml").documentElement;
@@ -50886,7 +51033,7 @@ var layout = {
   trace: [],
   timestamp: []
 };
-var attributes = {
+var attributes2 = {
   ink: [],
   definitions: [],
   traceFormat: [],
@@ -50913,7 +51060,7 @@ function flattenInk(root) {
       if (el2.getElementsByTagNameNS(INKML_NS2, "*").length) unsupported();
       return;
     }
-    if (el2.localName !== "timestamp" && [...el2.attributes].some((a) => a.namespaceURI !== "http://www.w3.org/2000/xmlns/" && !(a.namespaceURI === XML2 && (a.localName === "id" || a.localName === "lang")) && (a.namespaceURI !== null || !attributes[el2.localName]?.includes(a.name)))) unsupported();
+    if (el2.localName !== "timestamp" && [...el2.attributes].some((a) => a.namespaceURI !== "http://www.w3.org/2000/xmlns/" && !(a.namespaceURI === XML2 && (a.localName === "id" || a.localName === "lang")) && (a.namespaceURI !== null || !attributes2[el2.localName]?.includes(a.name)))) unsupported();
     for (const child of el2.children) {
       if (!layout[el2.localName]?.includes(child.localName)) unsupported();
       visit(child);
@@ -51068,6 +51215,7 @@ async function flattenInkTiming(source) {
 init_svg();
 init_inkml();
 init_model();
+init_mermaid();
 export {
   drawingContent,
   drawingFormat,
@@ -51079,6 +51227,7 @@ export {
   flattenInkTiming,
   fromInkml,
   fromSvg,
+  passiveMermaidSvg,
   pictureSvg,
   toInkml,
   toSvg

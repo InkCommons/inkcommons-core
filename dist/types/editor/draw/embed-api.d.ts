@@ -1,4 +1,5 @@
 import type { EditorStorage } from '../app/storage';
+import type { MermaidRenderer } from './mermaid';
 import type { Tool } from './editor';
 import { drawingStatus } from './digest';
 import { isDrawing } from './svg';
@@ -7,6 +8,8 @@ export { drawingStatus, isDrawing };
 export interface HostDrawOptions {
     /** Optional host-managed editor preferences and remembered signature storage. */
     storage?: EditorStorage;
+    /** Optional isolated local renderer supplied by the host. */
+    renderMermaid?: MermaidRenderer;
     /** Expand the canvas in every direction while preserving ink coordinates. */
     expandable?: boolean;
     /** Minimum canvas dimensions for coordinate-preserving ink. */

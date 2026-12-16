@@ -1,0 +1,65 @@
+import { chromium, webkit } from 'playwright';
+import { build } from 'esbuild';
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+
+const bundled = await build({ stdin: { contents: `import {editDrawing} from './src/editor/draw/editor'; import {toSvg,fromSvg} from './src/editor/draw/svg'; import {passiveMermaidSvg,scopedMermaidSvg} from './src/editor/draw/mermaid'; window.core={editDrawing,toSvg,fromSvg,passiveMermaidSvg,scopedMermaidSvg};`, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', loader: { '.b64': 'text', '.css': 'text' } });
+const browser = await (process.env.INK_BROWSER === 'webkit' ? webkit : chromium).launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+const requests = [];
+page.on('request', request => requests.push(request.url()));
+await page.setContent('<!doctype html><html><body></body></html>');
+await page.addStyleTag({ content: await readFile('dist/styles.css', 'utf8') });
+await page.addScriptTag({ content: bundled.outputFiles[0].text });
+const checked = await page.evaluate(() => {
+  const { passiveMermaidSvg, scopedMermaidSvg, toSvg, fromSvg } = window.core;
+  const safe = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><defs><marker id="arrow"><path d="M0 0L5 2L0 4Z"/></marker></defs><path d="M0 0L50 30" marker-end="url(#arrow)"/></svg>';
+  const unsafe = [
+    '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.com/a"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><path style="fill:url(https://example.com)"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><path fill="url(https://example.com)"/></svg>',
+    '<!DOCTYPE svg [<!ENTITY x SYSTEM "https://example.com">]><svg xmlns="http://www.w3.org/2000/svg"/>',
+  ];
+  const rejected = unsafe.every(s => { try { passiveMermaidSvg(s); return false; } catch { return true; } });
+  const obj = { kind:'mermaid',version:1,id:'m1',x:10,y:15,w:100,h:50,source:'flowchart LR\nA-->B',draft:'invalid [',preview:safe };
+  const drawing = {width:600,height:400,grid:0,shapes:[{kind:'rect',id:'r',x:0,y:0,w:8,h:9},obj,{kind:'free',id:'ink',points:[[1,2],[4,5]],highlight:true,opacity:.4,pressure:[.2,.8]}]};
+  const svg = toSvg(drawing); const reopened = fromSvg(svg);
+  return { rejected, scoped:scopedMermaidSvg(safe,'m1',0,0,10,10), drawing, reopened, svg };
+});
+assert.ok(checked.rejected);
+assert.match(checked.scoped, /inkcommons-6d-31-arrow/);
+assert.deepEqual(checked.reopened, checked.drawing);
+assert.match(checked.svg, /pwo-ink/);
+
+await page.evaluate(() => {
+  const renderer = async (source) => source === 'slow' ? new Promise(resolve => { window.resolveSlow = resolve; }) : source.includes('bad') ? {status:'invalid'} : {status:'rendered',svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect x="0" y="0" width="100" height="50" fill="blue"/></svg>',width:100,height:50};
+  window.result = window.core.editDrawing(document.body, undefined, { full:true, sketch:true, renderMermaid:renderer });
+});
+const editor = page.locator('dialog.draw-dialog');
+await editor.waitFor();
+await editor.getByRole('button', { name:'More tools' }).click();
+await editor.getByRole('button', { name:'Mermaid diagram' }).click();
+const panel = page.getByRole('dialog', { name:'Mermaid diagram' });
+await panel.getByRole('textbox', { name:'Mermaid source' }).fill('slow');
+await panel.getByRole('button', { name:'Render Mermaid' }).click();
+await panel.getByRole('textbox', { name:'Mermaid source' }).fill('flowchart LR\nA-->B');
+await page.evaluate(() => window.resolveSlow({status:'rendered',svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>',width:1,height:1}));
+await panel.getByRole('button', { name:'Render Mermaid' }).waitFor({state:'visible'});
+await page.waitForTimeout(100);
+assert.ok(await panel.isVisible(), 'a stale result must not close the editor');
+await panel.getByRole('button', { name:'Render Mermaid' }).click();
+await panel.waitFor({state:'detached'});
+await editor.getByRole('button', { name:'Mermaid diagram' }).click();
+await panel.getByRole('textbox', { name:'Mermaid source' }).fill('bad [');
+await panel.getByRole('button', { name:'Render Mermaid' }).click();
+await panel.getByRole('status').getByText(/invalid/).waitFor();
+await panel.getByRole('button', { name:'Keep Mermaid draft' }).click();
+await editor.getByRole('button', { name:'Done', exact:true }).click();
+const result = await page.evaluate(() => window.result);
+assert.equal(result.shapes[0].source, 'flowchart LR\nA-->B');
+assert.equal(result.shapes[0].draft, 'bad [');
+assert.match(result.shapes[0].preview, /rect/);
+assert.deepEqual(requests, []);
+await browser.close();
+console.log('Mermaid object, safe SVG, isolated IDs, round-trip and editor draft: PASS');
