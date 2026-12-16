@@ -13,7 +13,7 @@ await page.addStyleTag({ content: await readFile('dist/styles.css', 'utf8') });
 await page.addScriptTag({ content: bundled.outputFiles[0].text });
 const checked = await page.evaluate(() => {
   const { passiveMermaidSvg, scopedMermaidSvg, toSvg, fromSvg, moveShapes, pinsOf } = window.core;
-  const safe = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><defs><marker id="arrow"><path d="M0 0L5 2L0 4Z"/></marker></defs><path d="M0 0L50 30" marker-end="url(#arrow)"/></svg>';
+  const safe = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><defs><marker id="arrow"><path d="M0 0L5 2L0 4Z"/></marker></defs><path class="untrusted" d="M0 0L50 30" marker-end="url(#arrow)"/></svg>';
   const unsafe = [
     '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.com/a"/></svg>',
     '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
@@ -30,6 +30,7 @@ const checked = await page.evaluate(() => {
 assert.ok(checked.rejected);
 assert.ok(checked.wireAttached, 'wire remains attached after moving a symbol and reopening');
 assert.match(checked.scoped, /inkcommons-6d-31-arrow/);
+assert.doesNotMatch(checked.scoped, /class=/);
 assert.deepEqual(checked.reopened, checked.drawing);
 assert.match(checked.svg, /pwo-ink/);
 

@@ -24,6 +24,8 @@ export function passiveMermaidSvg(source: string): string {
       if (attr.namespaceURI && attr.namespaceURI !== 'http://www.w3.org/1999/xlink') throw new Error('Unsupported Mermaid SVG attribute');
       const name = attr.localName.toLowerCase(), value = attr.value.trim();
       if (!attributes.has(name) || /[\\\u0000-\u001f]|javascript:|@import|expression\s*\(/i.test(value)) throw new Error('Unsupported Mermaid SVG attribute');
+      if (name === 'font-family' && !/^(?:sans-serif|serif|monospace)$/i.test(value)) throw new Error('Unsupported Mermaid SVG font');
+      if (name === 'class') { el.removeAttributeNode(attr); continue; }
       if (name === 'id') {
         if (!/^[\w.-]+$/.test(value) || seen.has(value)) throw new Error('Invalid Mermaid SVG id');
         seen.add(value);
