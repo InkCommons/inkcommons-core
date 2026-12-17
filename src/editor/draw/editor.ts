@@ -1396,7 +1396,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     // DRAW-025: the freehand strokes, in InkML.
     const exportInk = async (): Promise<void> => {
       const { toInkml, INKML_TYPE } = await import('./inkml');
-      save(new Blob([toInkml(d)], { type: INKML_TYPE }), 'drawing.inkml');
+      save(new Blob([toInkml(d, { original: initial })], { type: INKML_TYPE }), 'drawing.inkml');
     };
     // DRAW-021: a PDF of the drawing, as vectors; a picture of it when its text needs more than the standard fonts.
     const exportAsPdf = async (): Promise<void> => {

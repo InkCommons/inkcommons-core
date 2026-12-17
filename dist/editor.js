@@ -12641,6 +12641,389 @@ var init_digest = __esm({
   }
 });
 
+// src/recognition.ts
+function languageTag(value) {
+  if (typeof value !== "string" || !/^[a-zA-Z0-9-]+$/.test(value)) return false;
+  const tag = value.toLowerCase();
+  if (grandfathered.has(tag)) return true;
+  const parts = tag.split("-");
+  if (parts.some((p) => !p.length || p.length > 8)) return false;
+  if (parts[0] === "x") return parts.length > 1;
+  if (!/^[a-z]{2,8}$/.test(parts[0])) return false;
+  let i2 = 1;
+  if (parts[0].length <= 3) while (i2 <= 3 && /^[a-z]{3}$/.test(parts[i2] ?? "")) i2++;
+  if (/^[a-z]{4}$/.test(parts[i2] ?? "")) i2++;
+  if (/^([a-z]{2}|\d{3})$/.test(parts[i2] ?? "")) i2++;
+  const seen = /* @__PURE__ */ new Set();
+  while (i2 < parts.length && (parts[i2].length >= 5 || /^\d...$/.test(parts[i2]))) {
+    if (seen.has(parts[i2])) return false;
+    seen.add(parts[i2++]);
+  }
+  while (i2 < parts.length && parts[i2].length === 1) {
+    if (parts[i2] === "x") return i2 + 1 < parts.length;
+    if (seen.has(parts[i2])) return false;
+    seen.add(parts[i2++]);
+    if (i2 === parts.length || parts[i2].length < 2) return false;
+    while (i2 < parts.length && parts[i2].length >= 2) i2++;
+  }
+  return i2 === parts.length;
+}
+function fields(value, ...keys) {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && Object.keys(value).length === keys.length && keys.every((k) => Object.hasOwn(value, k));
+}
+function validSpans(spans, text, counts) {
+  if (!Array.isArray(spans)) return false;
+  if (!spans.length) return true;
+  const length = Array.from(text).length;
+  for (const span of spans) {
+    if (!fields(span, "kind", "chars", "ink")) return false;
+    const { kind, chars: chars3, ink } = span;
+    if (kind !== "character" && kind !== "word" || !fields(chars3, "start", "end") || !index(chars3.start) || !index(chars3.end) || chars3.start >= chars3.end || chars3.end > length || kind === "character" && chars3.end !== chars3.start + 1 || !Array.isArray(ink) || !ink.length) return false;
+    for (const range2 of ink) {
+      if (!fields(range2, "stroke", "start", "end") || !index(range2.stroke) || range2.stroke >= counts.length || !index(range2.start) || !index(range2.end) || range2.start >= range2.end || !(range2.end <= counts[range2.stroke])) return false;
+    }
+  }
+  return true;
+}
+function isRecognitionResult(value, pointCounts) {
+  if (!fields(value, "version", "partial", "language", "model", "candidates")) return false;
+  const { model, candidates } = value;
+  if (value.version !== 1 || typeof value.partial !== "boolean" || !languageTag(value.language) || !fields(model, "id", "version") || !scalarText(model.id) || !/\S/.test(model.id) || !scalarText(model.version) || !/\S/.test(model.version) || !Array.isArray(candidates)) return false;
+  let previous = 1;
+  for (const candidate of candidates) {
+    if (!fields(candidate, "text", "score", "spans") || !scalarText(candidate.text) || !candidate.text.length || typeof candidate.score !== "number" || !Number.isFinite(candidate.score) || candidate.score < 0 || candidate.score > previous || !validSpans(candidate.spans, candidate.text, pointCounts)) return false;
+    previous = candidate.score;
+  }
+  return true;
+}
+var grandfathered, scalarText, index;
+var init_recognition = __esm({
+  "src/recognition.ts"() {
+    "use strict";
+    grandfathered = new Set("en-gb-oed i-ami i-bnn i-default i-enochian i-hak i-klingon i-lux i-mingo i-navajo i-pwn i-tao i-tay i-tsu sgn-be-fr sgn-be-nl sgn-ch-de art-lojban cel-gaulish no-bok no-nyn zh-guoyu zh-hakka zh-min zh-min-nan zh-xiang".split(" "));
+    scalarText = (value) => typeof value === "string" && !/[\ud800-\udfff]/u.test(value);
+    index = (n4) => typeof n4 === "number" && Number.isInteger(n4) && n4 >= 0 && n4 <= 4294967295;
+  }
+});
+
+// src/recognition-ink.ts
+function inkRoot(source) {
+  const doc = new DOMParser().parseFromString(source, "application/xml");
+  const root = doc.documentElement;
+  if (doc.doctype || root.namespaceURI !== INKML_NS2 || root.localName !== "ink" || doc.querySelector("parsererror")) {
+    throw new Error("Unsupported InkML document");
+  }
+  return root;
+}
+function sourceTraces(root, { samples, allowEmpty } = {}) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const el2 of [root, ...root.getElementsByTagName("*")]) {
+    const id = xmlId(el2);
+    if (id === null) continue;
+    if (!id || /[\s#]/.test(id) || ids.has(id)) throw new Error("Invalid or duplicate xml:id");
+    ids.add(id);
+  }
+  const formats = /* @__PURE__ */ new Map();
+  const contexts = /* @__PURE__ */ new Map();
+  const traceIds = [];
+  const counts = [];
+  function resolve(map, ref2) {
+    const channels = ref2.startsWith("#") && map.get(ref2.slice(1));
+    if (!channels) throw new Error("Unresolved InkML format or context");
+    return channels;
+  }
+  function format(el2) {
+    const parts = children(el2);
+    const names = parts.map((c) => c.getAttribute("name") ?? "");
+    if (parts.some((c) => c.localName !== "channel") || !names.includes("X") || !names.includes("Y") || new Set(names).size !== names.length) throw new Error("Unsupported InkML channels");
+    return names;
+  }
+  function context(el2, current3) {
+    const inline = children(el2).filter((c) => c.localName === "traceFormat");
+    const ref2 = el2.getAttribute("traceFormatRef");
+    if (inline.length > 1 || inline.length && ref2 !== null) throw new Error("Ambiguous InkML format");
+    if (inline.length) return format(inline[0]);
+    if (ref2 !== null) return resolve(formats, ref2);
+    return el2.hasAttribute("contextRef") ? resolve(contexts, el2.getAttribute("contextRef")) : current3;
+  }
+  function visit(el2, current3) {
+    const ref2 = el2.getAttribute("contextRef");
+    const channels = ref2 === null ? current3 : resolve(contexts, ref2);
+    if (el2.localName === "traceGroup") {
+      for (const child of children(el2)) {
+        if (child.localName === "trace" || child.localName === "traceGroup") visit(child, channels);
+      }
+      return;
+    }
+    if (el2.children.length) throw new Error("Expected trace data");
+    const points = (el2.textContent ?? "").trimEnd().replace(/,$/, "").split(",");
+    const stroke2 = [];
+    const [x, y, t2, f] = ["X", "Y", "T", "F"].map((name) => channels.indexOf(name));
+    for (const point of points) {
+      const row = point.trim().split(/\s+/);
+      if (row.length !== channels.length || row.some((v) => !numeric.test(v) || !Number.isFinite(Number(v)))) {
+        throw new Error("Expected explicit numeric InkML samples");
+      }
+      if (samples) stroke2.push({
+        x: Number(row[x]),
+        y: Number(row[y]),
+        ...t2 < 0 ? {} : { t: Number(row[t2]) },
+        ...f < 0 ? {} : { pressure: Number(row[f]) }
+      });
+    }
+    samples?.push(stroke2);
+    counts.push(points.length);
+    traceIds.push(xmlId(el2));
+  }
+  const xy = ["X", "Y"];
+  let current2 = xy;
+  for (const el2 of children(root)) {
+    if (el2.localName === "definitions") {
+      for (const def of children(el2)) {
+        const id = xmlId(def);
+        if (!id) continue;
+        if (def.localName === "traceFormat") formats.set(id, format(def));
+        if (def.localName === "context") contexts.set(id, context(def, xy));
+      }
+    } else if (el2.localName === "traceFormat") {
+      current2 = format(el2);
+      if (xmlId(el2)) formats.set(xmlId(el2), current2);
+    } else if (el2.localName === "context") {
+      current2 = context(el2, current2);
+      if (xmlId(el2)) contexts.set(xmlId(el2), current2);
+    } else if (el2.localName === "trace" || el2.localName === "traceGroup") visit(el2, current2);
+  }
+  if (!allowEmpty && !counts.length) throw new Error("Expected a physical trace");
+  return { counts, traceIds };
+}
+function readRecognitionInk(source) {
+  const strokes = [];
+  sourceTraces(inkRoot(source), { samples: strokes });
+  return strokes;
+}
+var INKML_NS2, xmlId, numeric, children;
+var init_recognition_ink = __esm({
+  "src/recognition-ink.ts"() {
+    "use strict";
+    INKML_NS2 = "http://www.w3.org/2003/InkML";
+    xmlId = (el2) => el2.getAttributeNS("http://www.w3.org/XML/1998/namespace", "id");
+    numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+    children = (el2) => [...el2.children].filter((c) => c.namespaceURI === INKML_NS2);
+  }
+});
+
+// src/inkml-profile.ts
+function validPlain(key2, value) {
+  if (typeof value !== "string" || /[^\t\n\r\x20-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u.test(value)) return false;
+  if (key2 === "seed") return /^(0|[1-9]\d{0,19})$/.test(value) && BigInt(value) <= 0xffffffffffffffffn;
+  return key2 !== "language" || languageTag(value);
+}
+function parsePayload(json) {
+  let members = 0;
+  for (const token of json.matchAll(/"(?:[^"\\]|\\.)*"|:/g)) if (token[0] === ":") members++;
+  const result = JSON.parse(json, function(_key, value) {
+    if (value && typeof value === "object" && !Array.isArray(value)) members -= Object.keys(value).length;
+    return value;
+  });
+  if (members) throw new Error("Duplicate profile member");
+  return result;
+}
+function validProfile(value, truth, { counts, traceIds }) {
+  if (!fields(value, "version", "traceIds", "truthSpans", "recognition") || value.version !== 1) return false;
+  const ids = value.traceIds;
+  return Array.isArray(ids) && (!ids.length || ids.length === traceIds.length && traceIds.every((id, i2) => ids[i2] === id)) && validSpans(value.truthSpans, truth ?? "", counts) && (value.recognition === null || isRecognitionResult(value.recognition, counts));
+}
+function hasInkmlProfile(root) {
+  return root.namespaceURI === INKML_NS2 && [...root.children].some((el2) => el2.namespaceURI === INKML_NS2 && el2.localName === "annotation" && el2.getAttribute("type") === PROFILE);
+}
+function annotations(root) {
+  const values2 = {};
+  const elements = /* @__PURE__ */ new Map();
+  let invalid = false;
+  for (const el2 of root.children) {
+    if (el2.namespaceURI !== INKML_NS2 || el2.localName !== "annotation") continue;
+    const type = el2.getAttribute("type") ?? "";
+    if (type !== PROFILE && !plain.some((key2) => key2 === type)) continue;
+    const duplicate2 = elements.has(type);
+    elements.set(type, el2);
+    if (duplicate2 || el2.children.length) {
+      invalid = true;
+      if (type !== PROFILE) delete values2[type];
+    } else if (type !== PROFILE) {
+      const key2 = type;
+      const text = el2.textContent ?? "";
+      if (validPlain(key2, text)) values2[key2] = text;
+      else invalid = true;
+    }
+  }
+  const node = elements.get(PROFILE);
+  let traces;
+  if (!invalid && node) {
+    try {
+      if (node.getAttribute("encoding") !== "application/json") throw new Error("Missing profile encoding");
+      const payload = parsePayload(node.textContent ?? "");
+      traces = sourceTraces(root);
+      if (validProfile(payload, values2.truth, traces)) values2.profile = payload;
+      else invalid = true;
+    } catch {
+      invalid = true;
+    }
+  }
+  return { values: values2, elements, invalid, traces };
+}
+function readInkmlAnnotations(source) {
+  return annotations(inkRoot(source)).values;
+}
+function childRanges(source, root) {
+  const ranges = /* @__PURE__ */ new Map();
+  const tags2 = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<(?:[^<>"']|"[^"]*"|'[^']*')*>/g;
+  let depth = 0, start = 0, content = 0;
+  for (const { 0: tag, index: index2 } of source.matchAll(tags2)) {
+    if (tag.startsWith("<!") || tag.startsWith("<?")) continue;
+    if (tag.startsWith("</")) depth--;
+    else {
+      if (depth === 1) {
+        start = index2;
+        content = index2 + tag.length;
+      }
+      if (!tag.endsWith("/>")) {
+        depth++;
+        continue;
+      }
+    }
+    if (depth === 1) ranges.set(root.children[ranges.size], { start, content, end: index2 + tag.length });
+  }
+  if (depth || ranges.size !== root.children.length) throw new Error("Cannot locate InkML annotations");
+  return ranges;
+}
+function updateInkmlProfile(source, update) {
+  const root = inkRoot(source);
+  const { values: values2, elements, invalid, traces } = annotations(root);
+  if (invalid) throw new Error("Invalid or unsupported InkML annotations");
+  const input = traces ?? sourceTraces(root);
+  const previous = values2.profile;
+  const keys = [...plain, "truthSpans", "recognition"];
+  if (Object.keys(update).some((key2) => !keys.includes(key2))) throw new Error("Unknown InkML profile field");
+  const changes = /* @__PURE__ */ new Map();
+  for (const key2 of plain) {
+    const next = update[key2];
+    if (next === void 0 || next === (values2[key2] ?? null)) continue;
+    if (next !== null && !validPlain(key2, next)) throw new Error(`Invalid InkML ${key2}`);
+    changes.set(key2, next);
+  }
+  const profile = previous ? { ...previous } : {
+    version: 1,
+    traceIds: idTable(input.traceIds),
+    truthSpans: [],
+    recognition: null
+  };
+  if (changes.has("truth")) profile.truthSpans = [];
+  if (update.truthSpans !== void 0) profile.truthSpans = update.truthSpans;
+  if (update.recognition !== void 0) profile.recognition = update.recognition;
+  const truth = changes.has("truth") ? update.truth ?? void 0 : values2.truth;
+  if (!validProfile(profile, truth, input)) throw new Error("Invalid recognition or alignment for this ink");
+  const payload = encode(profile);
+  if (!previous || encode(previous) !== payload) changes.set(PROFILE, payload);
+  if (!changes.size) return source;
+  const ranges = childRanges(source, root);
+  const name = root.prefix ? root.prefix + ":annotation" : "annotation";
+  const edits = [];
+  let added = "";
+  for (const [type, value] of changes) {
+    const el2 = elements.get(type);
+    if (el2) {
+      const { start, content, end } = ranges.get(el2);
+      const open = source.slice(start, content).replace(/\/>$/, ">");
+      edits.push([start, end, value === null ? "" : open + escape(value) + `</${el2.tagName}>`]);
+    } else if (value !== null) {
+      const encoding = type === PROFILE ? ' encoding="application/json"' : "";
+      added += `<${name} type="${type}"${encoding}>${escape(value)}</${name}>`;
+    }
+  }
+  const first = ranges.get(root.firstElementChild).start;
+  if (added) edits.push([first, first, added]);
+  for (const [start, end, xml] of edits.sort((a, b) => b[0] - a[0])) {
+    source = source.slice(0, start) + xml + source.slice(end);
+  }
+  return source;
+}
+function profileBeforeEdit(root) {
+  if (!hasInkmlProfile(root)) return;
+  const { values: values2, elements } = annotations(root);
+  return values2.profile ? elements.get(PROFILE) : void 0;
+}
+function invalidateProfile(root, profile) {
+  const { traceIds } = sourceTraces(root, { allowEmpty: true });
+  if (!traceIds.length) profile.remove();
+  else profile.textContent = encode({ version: 1, traceIds: idTable(traceIds), truthSpans: [], recognition: null });
+}
+function withoutAnnotations(source, root) {
+  const ranges = childRanges(source, root);
+  let bare = "", offset = 0;
+  for (const [el2, { start, end }] of ranges) {
+    if (el2.namespaceURI === INKML_NS2 && el2.localName === "annotation") {
+      bare += source.slice(offset, start);
+      offset = end;
+    }
+  }
+  return bare + source.slice(offset);
+}
+var plain, PROFILE, escape, encode, idTable;
+var init_inkml_profile = __esm({
+  "src/inkml-profile.ts"() {
+    "use strict";
+    init_recognition();
+    init_recognition_ink();
+    plain = ["truth", "source", "hand", "seed", "language"];
+    PROFILE = "inkcommons-profile";
+    escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\r", "&#13;");
+    encode = (profile) => JSON.stringify(profile).replaceAll("\uFFFE", "\\ufffe").replaceAll("\uFFFF", "\\uffff");
+    idTable = (ids) => ids.some((id) => id !== null) ? ids : [];
+  }
+});
+
+// src/profiled-drawing.ts
+function snapshot(d) {
+  return JSON.stringify(d.shapes.filter((s) => s.kind === "free" && s.points?.length));
+}
+function rememberProfile(d, root, source) {
+  if (hasInkmlProfile(root)) imports.set(d, { source, baseline: snapshot(d) });
+}
+function writerSource(d, source) {
+  return imports.has(d) ? withoutAnnotations(source, inkRoot(source)) : source;
+}
+function saveProfiledDrawing(d, original, compact, generate) {
+  const imported = imports.get(original);
+  if (!imported) return generate();
+  const unchanged = snapshot(d) === imported.baseline;
+  if (unchanged && !compact) return imported.source;
+  const root = inkRoot(imported.source);
+  const xml = generate();
+  if (unchanged && withoutAnnotations(imported.source, root) === xml) return imported.source;
+  const profile = profileBeforeEdit(root);
+  const target = inkRoot(xml);
+  const first = target.firstChild;
+  for (const el2 of [...root.children]) {
+    if (el2.localName === "annotation" || el2.localName === "annotationXML") {
+      target.insertBefore(el2, first);
+    } else if (el2.getElementsByTagNameNS(INKML_NS2, "annotation").length || el2.getElementsByTagNameNS(INKML_NS2, "annotationXML").length) {
+      throw new Error("Cannot transfer local annotations to regenerated strokes");
+    }
+  }
+  if (profile) invalidateProfile(target, profile);
+  const serialized = new XMLSerializer().serializeToString(target).replaceAll("\r", "&#13;");
+  return xml.slice(0, xml.indexOf("<ink")) + serialized + (xml.endsWith("\n") ? "\n" : "");
+}
+var imports;
+var init_profiled_drawing = __esm({
+  "src/profiled-drawing.ts"() {
+    "use strict";
+    init_inkml_profile();
+    init_recognition_ink();
+    imports = /* @__PURE__ */ new WeakMap();
+  }
+});
+
 // src/editor/core/zip.ts
 var init_zip = __esm({
   "src/editor/core/zip.ts"() {
@@ -13714,8 +14097,9 @@ var init_model = __esm({
 // src/editor/draw/inkml.ts
 var inkml_exports = {};
 __export(inkml_exports, {
-  INKML_NS: () => INKML_NS2,
+  INKML_NS: () => INKML_NS3,
   INKML_TYPE: () => INKML_TYPE,
+  encodeInkml: () => encodeInkml,
   fromInkml: () => fromInkml,
   inkElement: () => inkElement,
   isInkml: () => isInkml,
@@ -13784,10 +14168,13 @@ function inkElement(d, { compact = false } = {}) {
   }).join("");
   const definitions = [...brushes].map(([props, id]) => `<brush xml:id="${id}">${props}</brush>`).join("") + [...sessions].map((id) => `<timestamp xml:id="pwo-session-${id}"/>`).join("") + (explicitContext ? [...formats].map(([id, c]) => traceFormat(c, compact, id)).join("") : "") + [...contexts.values()].join("");
   const defaultFormat = explicitContext ? "" : traceFormat([...formats.values()][0], compact);
-  return `<ink xmlns="${INKML_NS2}"><definitions>${definitions}</definitions>${defaultFormat}${traces}</ink>`;
+  return `<ink xmlns="${INKML_NS3}"><definitions>${definitions}</definitions>${defaultFormat}${traces}</ink>`;
 }
 function toInkml(d, options = {}) {
-  const ink = inkElement(d, options) || `<ink xmlns="${INKML_NS2}"/>`;
+  return saveProfiledDrawing(d, options.original ?? d, options.compact, () => encodeInkml(d, options));
+}
+function encodeInkml(d, options = {}) {
+  const ink = inkElement(d, options) || `<ink xmlns="${INKML_NS3}"/>`;
   return options.compact ? ink : `<?xml version="1.0" encoding="UTF-8"?>
 ${ink}
 `;
@@ -13946,6 +14333,7 @@ function fromInkml(text, options = {}) {
     if (originY) d2.originY = originY;
     d2.showGrid = false;
     for (const s of strokes) d2.shapes.push({ id: newId(d2), ...s });
+    rememberProfile(d2, root, text);
     return d2;
   }
   const extent = Math.max(x1 - x0, y1 - y0);
@@ -13955,15 +14343,17 @@ function fromInkml(text, options = {}) {
   const d = strokes.length ? emptyDrawing(Math.max(50, Math.ceil(x1 * scale2 + dx + 20)), Math.max(50, Math.ceil(y1 * scale2 + dy + 20))) : emptyDrawing();
   d.showGrid = false;
   for (const s of strokes) d.shapes.push({ id: newId(d), ...s });
+  rememberProfile(d, root, text);
   return d;
 }
-var INKML_NS2, INKML_TYPE, esc3, n, n1, CHANNEL_ATTRS, channelAttrs, traceFormat, idOf, ref, kids, round;
+var INKML_NS3, INKML_TYPE, esc3, n, n1, CHANNEL_ATTRS, channelAttrs, traceFormat, idOf, ref, kids, round;
 var init_inkml = __esm({
   "src/editor/draw/inkml.ts"() {
     "use strict";
     init_format();
+    init_profiled_drawing();
     init_model();
-    INKML_NS2 = "http://www.w3.org/2003/InkML";
+    INKML_NS3 = "http://www.w3.org/2003/InkML";
     INKML_TYPE = "application/inkml+xml";
     esc3 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     n = (v) => String(Math.round(v * 100) / 100);
@@ -14005,6 +14395,7 @@ var XML, number, InkTimeline;
 var init_ink_timeline = __esm({
   "src/editor/draw/ink-timeline.ts"() {
     "use strict";
+    init_inkml_profile();
     init_inkml();
     XML = "http://www.w3.org/XML/1998/namespace";
     number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
@@ -14016,17 +14407,17 @@ var init_ink_timeline = __esm({
         const unsupported2 = () => {
           throw new Error("Unsupported InkML stroke timeline");
         };
-        if (this.doc.doctype || this.root.namespaceURI !== INKML_NS2 || this.root.localName !== "ink") unsupported2();
+        if (this.doc.doctype || this.root.namespaceURI !== INKML_NS3 || this.root.localName !== "ink") unsupported2();
         if ([...this.root.attributes].some((a) => !a.namespaceURI || a.name === "xml:base")) unsupported2();
         let seenFormat = false;
         let seenTrace = false;
         for (const child of this.root.children) {
-          if (child.namespaceURI !== INKML_NS2) unsupported2();
+          if (child.namespaceURI !== INKML_NS3) unsupported2();
           if (child.localName === "annotation") continue;
           if (child.localName === "traceFormat") {
             const channels = [...child.children];
             if (seenFormat || seenTrace || channels.length !== 2 || channels.some(
-              (c, i2) => c.namespaceURI !== INKML_NS2 || c.localName !== "channel" || c.getAttribute("name") !== ["X", "Y"][i2] || (c.getAttribute("type") ?? "decimal") !== "decimal" || c.children.length || [...c.attributes].some((a) => !["name", "type"].includes(a.name))
+              (c, i2) => c.namespaceURI !== INKML_NS3 || c.localName !== "channel" || c.getAttribute("name") !== ["X", "Y"][i2] || (c.getAttribute("type") ?? "decimal") !== "decimal" || c.children.length || [...c.attributes].some((a) => !["name", "type"].includes(a.name))
             ))
               unsupported2();
             seenFormat = true;
@@ -14037,40 +14428,42 @@ var init_ink_timeline = __esm({
           timelinePoints(child.textContent ?? "");
           seenTrace = true;
         }
+        this.profile = profileBeforeEdit(this.root);
         this.baseline = this.serialize();
       }
       source;
       doc;
       baseline;
       root;
+      profile;
       get traces() {
         return [...this.root.children].filter((c) => c.localName === "trace");
       }
-      move(index, step) {
+      move(index2, step) {
         const traces = this.traces;
-        const trace = traces[index];
-        const other = traces[index + step];
+        const trace = traces[index2];
+        const other = traces[index2 + step];
         if (!trace || !other) return;
         const marker = this.doc.createTextNode("");
         trace.replaceWith(marker);
         other.replaceWith(trace);
         marker.replaceWith(other);
       }
-      setPoints(index, text) {
+      setPoints(index2, text) {
         timelinePoints(text);
-        const trace = this.traces[index];
+        const trace = this.traces[index2];
         if (!trace) throw new RangeError("Unknown trace");
         if (trace.textContent !== text) trace.textContent = text;
       }
-      remove(index) {
-        const trace = this.traces[index];
+      remove(index2) {
+        const trace = this.traces[index2];
         if (!trace) throw new RangeError("Unknown trace");
         trace.remove();
       }
       append(text) {
         timelinePoints(text);
         const name = this.root.prefix ? this.root.prefix + ":trace" : "trace";
-        const trace = this.doc.createElementNS(INKML_NS2, name);
+        const trace = this.doc.createElementNS(INKML_NS3, name);
         trace.textContent = text;
         this.root.append(trace);
       }
@@ -14079,7 +14472,13 @@ var init_ink_timeline = __esm({
       }
       write() {
         const xml = this.serialize();
-        return xml === this.baseline ? this.source : xml;
+        if (xml === this.baseline) return this.source;
+        if (!this.profile) return xml;
+        const doc = this.doc.cloneNode(true);
+        const copy = doc.documentElement;
+        const index2 = [...this.root.children].indexOf(this.profile);
+        invalidateProfile(copy, copy.children[index2]);
+        return new XMLSerializer().serializeToString(doc).replaceAll("\r", "&#13;");
       }
     };
   }
@@ -29009,7 +29408,7 @@ var require_commonjs = __commonJS({
       return __assign.apply(this, arguments);
     };
     Object.defineProperty(exports, "__esModule", { value: true });
-    exports.encode = encode;
+    exports.encode = encode2;
     exports.decodeEntity = decodeEntity;
     exports.decode = decode;
     var named_references_js_1 = require_named_references();
@@ -29028,14 +29427,14 @@ var require_commonjs = __commonJS({
       level: "all",
       numeric: "decimal"
     };
-    function encode(text, _a) {
-      var _b = _a === void 0 ? defaultEncodeOptions : _a, _c = _b.mode, mode = _c === void 0 ? "specialChars" : _c, _d = _b.numeric, numeric = _d === void 0 ? "decimal" : _d, _e = _b.level, level = _e === void 0 ? "all" : _e;
+    function encode2(text, _a) {
+      var _b = _a === void 0 ? defaultEncodeOptions : _a, _c = _b.mode, mode = _c === void 0 ? "specialChars" : _c, _d = _b.numeric, numeric2 = _d === void 0 ? "decimal" : _d, _e = _b.level, level = _e === void 0 ? "all" : _e;
       if (!text) {
         return "";
       }
       var encodeRegExp = encodeRegExps[mode];
       var references = allNamedReferences[level].characters;
-      var isHex = numeric === "hexadecimal";
+      var isHex = numeric2 === "hexadecimal";
       return String.prototype.replace.call(text, encodeRegExp, function(input) {
         var result = references[input];
         if (!result) {
@@ -29256,9 +29655,9 @@ var require_src = __commonJS({
        * @param {HTMLElement} newNode     new node
        */
       exchangeChild(oldNode, newNode) {
-        const index = this.childNodes.findIndex((node) => node === oldNode);
-        if (index >= 0) {
-          this.childNodes[index] = newNode;
+        const index2 = this.childNodes.findIndex((node) => node === oldNode);
+        if (index2 >= 0) {
+          this.childNodes[index2] = newNode;
           if (oldNode instanceof _HTMLElement)
             oldNode.parentNode = null;
         }
@@ -29368,9 +29767,9 @@ var require_src = __commonJS({
           if (childNode.nodeType === NodeType2.ELEMENT_NODE) {
             childNode.trimRight(pattern);
           } else {
-            const index = childNode.rawText.search(pattern);
-            if (index > -1) {
-              childNode.value = childNode.rawText.substr(0, index);
+            const index2 = childNode.rawText.search(pattern);
+            if (index2 > -1) {
+              childNode.value = childNode.rawText.substr(0, index2);
               this.childNodes.length = i2 + 1;
             }
           }
@@ -29898,14 +30297,14 @@ var require_src = __commonJS({
             const closePattern = new RegExp("</" + match[2] + "\\s*>", "ig");
             closePattern.lastIndex = kMarkupPattern.lastIndex;
             const closeMatch = closePattern.exec(data);
-            const index = closeMatch ? closeMatch.index : -1;
+            const index2 = closeMatch ? closeMatch.index : -1;
             const closeLength = closeMatch ? closeMatch[0].length : 0;
             if (options[match[2]]) {
               let text;
-              if (index == -1) {
+              if (index2 == -1) {
                 text = data.slice(kMarkupPattern.lastIndex);
               } else {
-                text = data.substring(kMarkupPattern.lastIndex, index);
+                text = data.substring(kMarkupPattern.lastIndex, index2);
               }
               if (text.length > 0) {
                 if (debug)
@@ -29913,10 +30312,10 @@ var require_src = __commonJS({
                 currentParent.appendChild(new TextNode(text));
               }
             }
-            if (index == -1) {
+            if (index2 == -1) {
               lastTextPos = kMarkupPattern.lastIndex = data.length + 1;
             } else {
-              lastTextPos = kMarkupPattern.lastIndex = index + closeLength;
+              lastTextPos = kMarkupPattern.lastIndex = index2 + closeLength;
               match[1] = "true";
             }
           }
@@ -30154,16 +30553,16 @@ var init_dist = __esm({
     isNewlineChar = (text) => /^[\n\f\r\v]$/.test(text);
     lineSplit = (text) => text.split(/[\n\f\r\v]/);
     mergeLines = (text) => text.replace(/[\n\f\r\v]/g, " ");
-    charAtIndex = (text, index) => {
-      const cuFirst = text.charCodeAt(index);
+    charAtIndex = (text, index2) => {
+      const cuFirst = text.charCodeAt(index2);
       let cuSecond;
-      const nextIndex = index + 1;
+      const nextIndex = index2 + 1;
       let length = 1;
       if (cuFirst >= 55296 && cuFirst <= 56319 && text.length > nextIndex) {
         cuSecond = text.charCodeAt(nextIndex);
         if (cuSecond >= 56320 && cuSecond <= 57343) length = 2;
       }
-      return [text.slice(index, index + length), length];
+      return [text.slice(index2, index2 + length), length];
     };
     charSplit = (text) => {
       const chars3 = [];
@@ -30709,8 +31108,8 @@ var init_dist = __esm({
       }
     };
     IndexOutOfBoundsError = class extends Error {
-      constructor(index, min, max) {
-        const msg = `index should be at least ${min} and at most ${max}, but was actually ${index}`;
+      constructor(index2, min, max) {
+        const msg = `index should be at least ${min} and at most ${max}, but was actually ${index2}`;
         super(msg);
       }
     };
@@ -30953,27 +31352,27 @@ var init_dist = __esm({
       push(object) {
         this.array.push(object);
       }
-      insert(index, object) {
-        this.array.splice(index, 0, object);
+      insert(index2, object) {
+        this.array.splice(index2, 0, object);
       }
       indexOf(object) {
-        const index = this.array.indexOf(object);
-        return index === -1 ? void 0 : index;
+        const index2 = this.array.indexOf(object);
+        return index2 === -1 ? void 0 : index2;
       }
-      remove(index) {
-        this.array.splice(index, 1);
+      remove(index2) {
+        this.array.splice(index2, 1);
       }
       set(idx, object) {
         this.array[idx] = object;
       }
-      get(index) {
-        return this.array[index];
+      get(index2) {
+        return this.array[index2];
       }
-      lookupMaybe(index, ...types) {
-        return this.context.lookupMaybe(this.get(index), ...types);
+      lookupMaybe(index2, ...types) {
+        return this.context.lookupMaybe(this.get(index2), ...types);
       }
-      lookup(index, ...types) {
-        return this.context.lookup(this.get(index), ...types);
+      lookup(index2, ...types) {
+        return this.context.lookup(this.get(index2), ...types);
       }
       asRectangle() {
         if (this.size() !== 4) throw new PDFArrayIsNotRectangleError(this.size());
@@ -31567,7 +31966,7 @@ var init_dist = __esm({
       return PDFOperatorNames2;
     })(PDFOperatorNames || {});
     PDFFlateStream = class extends PDFStream {
-      constructor(dict, encode) {
+      constructor(dict, encode2) {
         super(dict);
         _defineProperty(this, "contentsCache", void 0);
         _defineProperty(this, "encode", void 0);
@@ -31575,8 +31974,8 @@ var init_dist = __esm({
           const unencodedContents = this.getUnencodedContents();
           return this.encode ? deflate(unencodedContents) : unencodedContents;
         });
-        this.encode = encode;
-        if (encode) dict.set(PDFName.of("Filter"), PDFName.of("FlateDecode"));
+        this.encode = encode2;
+        if (encode2) dict.set(PDFName.of("Filter"), PDFName.of("FlateDecode"));
         this.contentsCache = Cache.populatedBy(this.computeContents);
       }
       getContents() {
@@ -31590,8 +31989,8 @@ var init_dist = __esm({
       }
     };
     PDFContentStream = class PDFContentStream2 extends PDFFlateStream {
-      constructor(dict, operators, encode = true) {
-        super(dict, encode);
+      constructor(dict, operators, encode2 = true) {
+        super(dict, encode2);
         _defineProperty(this, "operators", void 0);
         this.operators = operators;
       }
@@ -31601,8 +32000,8 @@ var init_dist = __esm({
       clone(context) {
         const operators = Array(this.operators.length);
         for (let idx = 0, len = this.operators.length; idx < len; idx++) operators[idx] = this.operators[idx].clone(context);
-        const { dict, encode } = this;
-        return PDFContentStream2.of(dict.clone(context), operators, encode);
+        const { dict, encode: encode2 } = this;
+        return PDFContentStream2.of(dict.clone(context), operators, encode2);
       }
       getContentsString() {
         let value = "";
@@ -31626,7 +32025,7 @@ var init_dist = __esm({
       }
     };
     _PDFContentStream = PDFContentStream;
-    _defineProperty(PDFContentStream, "of", (dict, operators, encode = true) => new _PDFContentStream(dict, operators, encode));
+    _defineProperty(PDFContentStream, "of", (dict, operators, encode2 = true) => new _PDFContentStream(dict, operators, encode2));
     SimpleRNG = class {
       constructor(seed) {
         _defineProperty(this, "seed", void 0);
@@ -31861,8 +32260,8 @@ var init_dist = __esm({
       }
       removeAnnot(annotRef) {
         const { Annots } = this.normalizedEntries();
-        const index = Annots.indexOf(annotRef);
-        if (index !== void 0) Annots.remove(index);
+        const index2 = Annots.indexOf(annotRef);
+        if (index2 !== void 0) Annots.remove(index2);
       }
       setFontDictionary(name, fontDictRef) {
         const { Font: Font2 } = this.normalizedEntries();
@@ -32217,8 +32616,8 @@ ${this.dict.toString()}`;
     _PDFTrailerDict = PDFTrailerDict;
     _defineProperty(PDFTrailerDict, "of", (dict) => new _PDFTrailerDict(dict));
     PDFObjectStream = class PDFObjectStream2 extends PDFFlateStream {
-      constructor(context, objects, encode = true) {
-        super(context.obj({}), encode);
+      constructor(context, objects, encode2 = true) {
+        super(context.obj({}), encode2);
         _defineProperty(this, "objects", void 0);
         _defineProperty(this, "offsets", void 0);
         _defineProperty(this, "offsetsString", void 0);
@@ -32277,7 +32676,7 @@ ${this.dict.toString()}`;
       }
     };
     _PDFObjectStream = PDFObjectStream;
-    _defineProperty(PDFObjectStream, "withContextAndObjects", (context, objects, encode = true) => new _PDFObjectStream(context, objects, encode));
+    _defineProperty(PDFObjectStream, "withContextAndObjects", (context, objects, encode2 = true) => new _PDFObjectStream(context, objects, encode2));
     PDFWriter = class {
       constructor(context, objectsPerTick) {
         _defineProperty(this, "context", void 0);
@@ -32400,8 +32799,8 @@ ${this.dict.toString()}`;
     _PDFInvalidObject = PDFInvalidObject;
     _defineProperty(PDFInvalidObject, "of", (data) => new _PDFInvalidObject(data));
     PDFCrossRefStream = class PDFCrossRefStream2 extends PDFFlateStream {
-      constructor(dict, entries, encode = true) {
-        super(dict, encode);
+      constructor(dict, entries, encode2 = true) {
+        super(dict, encode2);
         _defineProperty(this, "entries", void 0);
         _defineProperty(this, "entryTuplesCache", void 0);
         _defineProperty(this, "maxByteWidthsCache", void 0);
@@ -32444,11 +32843,11 @@ ${this.dict.toString()}`;
               ];
             }
             if (entry.type === 2) {
-              const { type, objectStreamRef, index } = entry;
+              const { type, objectStreamRef, index: index2 } = entry;
               entryTuples[idx] = [
                 type,
                 objectStreamRef.objectNumber,
-                index
+                index2
               ];
             }
           }
@@ -32500,12 +32899,12 @@ ${this.dict.toString()}`;
         this.indexCache.invalidate();
         this.contentsCache.invalidate();
       }
-      addCompressedEntry(ref2, objectStreamRef, index) {
+      addCompressedEntry(ref2, objectStreamRef, index2) {
         this.entries.push({
           type: 2,
           ref: ref2,
           objectStreamRef,
-          index
+          index: index2
         });
         this.entryTuplesCache.invalidate();
         this.maxByteWidthsCache.invalidate();
@@ -32513,8 +32912,8 @@ ${this.dict.toString()}`;
         this.contentsCache.invalidate();
       }
       clone(context) {
-        const { dict, entries, encode } = this;
-        return PDFCrossRefStream2.of(dict.clone(context), entries.slice(), encode);
+        const { dict, entries, encode: encode2 } = this;
+        return PDFCrossRefStream2.of(dict.clone(context), entries.slice(), encode2);
       }
       getContentsString() {
         const entryTuples = this.entryTuplesCache.access();
@@ -32553,19 +32952,19 @@ ${this.dict.toString()}`;
       updateDict() {
         super.updateDict();
         const byteWidths = this.maxByteWidthsCache.access();
-        const index = this.indexCache.access();
+        const index2 = this.indexCache.access();
         const { context } = this.dict;
         this.dict.set(PDFName.of("W"), context.obj(byteWidths));
-        this.dict.set(PDFName.of("Index"), context.obj(index));
+        this.dict.set(PDFName.of("Index"), context.obj(index2));
       }
     };
     _PDFCrossRefStream = PDFCrossRefStream;
-    _defineProperty(PDFCrossRefStream, "create", (dict, encode = true) => {
-      const stream2 = new _PDFCrossRefStream(dict, [], encode);
+    _defineProperty(PDFCrossRefStream, "create", (dict, encode2 = true) => {
+      const stream2 = new _PDFCrossRefStream(dict, [], encode2);
       stream2.addDeletedEntry(PDFRef.of(0, 65535), 0);
       return stream2;
     });
-    _defineProperty(PDFCrossRefStream, "of", (dict, entries, encode = true) => new _PDFCrossRefStream(dict, entries, encode));
+    _defineProperty(PDFCrossRefStream, "of", (dict, entries, encode2 = true) => new _PDFCrossRefStream(dict, entries, encode2));
     PDFStreamWriter = class extends PDFWriter {
       constructor(context, objectsPerTick, encodeStreams, objectsPerStream) {
         super(context, objectsPerTick);
@@ -36098,25 +36497,25 @@ end`;
         this.dict = dict;
       }
       Fields() {
-        const fields = this.dict.lookup(PDFName.of("Fields"));
-        if (fields instanceof PDFArray) return fields;
+        const fields2 = this.dict.lookup(PDFName.of("Fields"));
+        if (fields2 instanceof PDFArray) return fields2;
       }
       getFields() {
         const { Fields } = this.normalizedEntries();
-        const fields = Array(Fields.size());
+        const fields2 = Array(Fields.size());
         for (let idx = 0, len = Fields.size(); idx < len; idx++) {
           const ref2 = Fields.get(idx);
           const dict = Fields.lookup(idx, PDFDict);
-          fields[idx] = [createPDFAcroField(dict, ref2), ref2];
+          fields2[idx] = [createPDFAcroField(dict, ref2), ref2];
         }
-        return fields;
+        return fields2;
       }
       getAllFields() {
         const allFields = [];
-        const pushFields = (fields) => {
-          if (!fields) return;
-          for (let idx = 0, len = fields.length; idx < len; idx++) {
-            const field = fields[idx];
+        const pushFields = (fields2) => {
+          if (!fields2) return;
+          for (let idx = 0, len = fields2.length; idx < len; idx++) {
+            const field = fields2[idx];
             allFields.push(field);
             const [fieldModel] = field;
             if (fieldModel instanceof PDFAcroNonTerminal) pushFields(createPDFAcroFields(fieldModel.Kids()));
@@ -36131,11 +36530,11 @@ end`;
       }
       removeField(field) {
         const parent = field.getParent();
-        const fields = parent === void 0 ? this.normalizedEntries().Fields : parent.Kids();
-        const index = fields?.indexOf(field.ref);
-        if (fields === void 0 || index === void 0) throw new Error(`Tried to remove inexistent field ${field.getFullyQualifiedName()}`);
-        fields.remove(index);
-        if (parent !== void 0 && fields.size() === 0) this.removeField(parent);
+        const fields2 = parent === void 0 ? this.normalizedEntries().Fields : parent.Kids();
+        const index2 = fields2?.indexOf(field.ref);
+        if (fields2 === void 0 || index2 === void 0) throw new Error(`Tried to remove inexistent field ${field.getFullyQualifiedName()}`);
+        fields2.remove(index2);
+        if (parent !== void 0 && fields2.size() === 0) this.removeField(parent);
       }
       normalizedEntries() {
         let Fields = this.Fields();
@@ -36197,12 +36596,12 @@ end`;
       *
       * Returns the ref of the PDFPageTree node into which `leafRef` was inserted.
       */
-      insertLeafNode(leafRef, index) {
+      insertLeafNode(leafRef, index2) {
         const pagesRef = this.get(PDFName.of("Pages"));
-        return this.Pages().insertLeafNode(leafRef, index) || pagesRef;
+        return this.Pages().insertLeafNode(leafRef, index2) || pagesRef;
       }
-      removeLeafNode(index) {
-        this.Pages().removeLeafNode(index);
+      removeLeafNode(index2) {
+        this.Pages().removeLeafNode(index2);
       }
     };
     _PDFCatalog = PDFCatalog;
@@ -41641,13 +42040,13 @@ end`;
       */
       getFields() {
         const allFields = this.acroForm.getAllFields();
-        const fields = [];
+        const fields2 = [];
         for (let idx = 0, len = allFields.length; idx < len; idx++) {
           const [acroField, ref2] = allFields[idx];
           const field = convertToPDFField(acroField, ref2, this.doc);
-          if (field) fields.push(field);
+          if (field) fields2.push(field);
         }
-        return fields;
+        return fields2;
       }
       /**
       * Get the field in this [[PDFForm]] with the given name. For example:
@@ -41661,9 +42060,9 @@ end`;
       */
       getFieldMaybe(name) {
         assertIs(name, "name", ["string"]);
-        const fields = this.getFields();
-        for (let idx = 0, len = fields.length; idx < len; idx++) {
-          const field = fields[idx];
+        const fields2 = this.getFields();
+        for (let idx = 0, len = fields2.length; idx < len; idx++) {
+          const field = fields2[idx];
           if (field.getName() === name) return field;
         }
       }
@@ -41990,9 +42389,9 @@ end`;
       */
       flatten(options = { updateFieldAppearances: true }) {
         if (options.updateFieldAppearances) this.updateFieldAppearances();
-        const fields = this.getFields();
-        for (let i2 = 0, lenFields = fields.length; i2 < lenFields; i2++) {
-          const field = fields[i2];
+        const fields2 = this.getFields();
+        for (let i2 = 0, lenFields = fields2.length; i2 < lenFields; i2++) {
+          const field = fields2[i2];
           const widgets = field.acroField.getWidgets();
           for (let j = 0, lenWidgets = widgets.length; j < lenWidgets; j++) try {
             const widget = widgets[j];
@@ -42081,9 +42480,9 @@ end`;
       updateFieldAppearances(font) {
         assertOrUndefined(font, "font", [[PDFFont, "PDFFont"]]);
         font = font ?? this.getDefaultFont();
-        const fields = this.getFields();
-        for (let idx = 0, len = fields.length; idx < len; idx++) {
-          const field = fields[idx];
+        const fields2 = this.getFields();
+        for (let idx = 0, len = fields2.length; idx < len; idx++) {
+          const field = fields2[idx];
           if (field.needsAppearancesUpdate()) field.defaultUpdateAppearances(font);
         }
       }
@@ -42176,9 +42575,9 @@ end`;
         return nonTerminal;
       }
       findNonTerminal(partialName, parent) {
-        const fields = parent instanceof PDFAcroForm ? this.acroForm.getFields() : createPDFAcroFields(parent.Kids());
-        for (let idx = 0, len = fields.length; idx < len; idx++) {
-          const [field, ref2] = fields[idx];
+        const fields2 = parent instanceof PDFAcroForm ? this.acroForm.getFields() : createPDFAcroFields(parent.Kids());
+        for (let idx = 0, len = fields2.length; idx < len; idx++) {
+          const [field, ref2] = fields2[idx];
           if (field.getPartialName() === partialName) {
             if (field instanceof PDFAcroNonTerminal) return [field, ref2];
             throw new FieldAlreadyExistsError(partialName);
@@ -42212,8 +42611,8 @@ end`;
     };
     addFieldToParent = ([parent, parentRef], [field, fieldRef], partialName) => {
       const entries = parent.normalizedEntries();
-      const fields = createPDFAcroFields("Kids" in entries ? entries.Kids : entries.Fields);
-      for (let idx = 0, len = fields.length; idx < len; idx++) if (fields[idx][0].getPartialName() === partialName) throw new FieldAlreadyExistsError(partialName);
+      const fields2 = createPDFAcroFields("Kids" in entries ? entries.Kids : entries.Fields);
+      for (let idx = 0, len = fields2.length; idx < len; idx++) if (fields2[idx][0].getPartialName() === partialName) throw new FieldAlreadyExistsError(partialName);
       parent.addField(fieldRef);
       field.setParent(parentRef);
     };
@@ -44125,10 +44524,10 @@ end`;
           buffer[bufferLength] = data[i2];
           ++bufferLength;
           if (bufferLength < 16) continue;
-          const plain = this._decrypt(buffer, this._key);
-          for (let j = 0; j < 16; ++j) plain[j] ^= iv[j];
+          const plain2 = this._decrypt(buffer, this._key);
+          for (let j = 0; j < 16; ++j) plain2[j] ^= iv[j];
           iv = buffer;
-          result.push(plain);
+          result.push(plain2);
           buffer = /* @__PURE__ */ new Uint8Array(16);
           bufferLength = 0;
         }
@@ -45377,10 +45776,10 @@ end`;
       * ```
       * @returns The [[PDFPage]] rendered at the given `index` of the document.
       */
-      getPage(index) {
+      getPage(index2) {
         const pages = this.getPages();
-        assertRange(index, "index", 0, pages.length - 1);
-        return pages[index];
+        assertRange(index2, "index", 0, pages.length - 1);
+        return pages[index2];
       }
       /**
       * Get an array of indices for all the pages contained in this document. The
@@ -45411,11 +45810,11 @@ end`;
       * in the document.
       * @param index The index of the page to be removed.
       */
-      removePage(index) {
+      removePage(index2) {
         const pageCount = this.getPageCount();
         if (this.pageCount === 0) throw new RemovePageFromEmptyDocumentError();
-        assertRange(index, "index", 0, pageCount - 1);
-        this.catalog.removeLeafNode(index);
+        assertRange(index2, "index", 0, pageCount - 1);
+        this.catalog.removeLeafNode(index2);
         this.pageCount = pageCount - 1;
       }
       /**
@@ -45489,9 +45888,9 @@ end`;
       * @param page Optionally, the desired dimensions or existing page.
       * @returns The newly created (or existing) page.
       */
-      insertPage(index, page) {
+      insertPage(index2, page) {
         const pageCount = this.getPageCount();
-        assertRange(index, "index", 0, pageCount);
+        assertRange(index2, "index", 0, pageCount);
         assertIs(page, "page", [
           "undefined",
           [PDFPage, "PDFPage"],
@@ -45502,7 +45901,7 @@ end`;
           page = PDFPage.create(this);
           page.setSize(...dims);
         } else if (page.doc !== this) throw new ForeignPageError();
-        const parentRef = this.catalog.insertLeafNode(page.ref, index);
+        const parentRef = this.catalog.insertLeafNode(page.ref, index2);
         page.node.setParent(parentRef);
         this.pageMap.set(page.node, page);
         this.pageCache.invalidate();
@@ -49002,7 +49401,7 @@ async function inspectPdf(bytes, options = {}) {
 }
 function takeDrawings(doc) {
   const found = [];
-  doc.getPages().forEach((page, index) => {
+  doc.getPages().forEach((page, index2) => {
     const annots = page.node.Annots();
     if (!annots) return;
     for (let i2 = annots.size() - 1; i2 >= 0; i2--) {
@@ -49013,7 +49412,7 @@ function takeDrawings(doc) {
       try {
         const drawing = JSON.parse(json);
         if (!Array.isArray(drawing.shapes)) continue;
-        found.unshift({ page: index, drawing });
+        found.unshift({ page: index2, drawing });
         annots.remove(i2);
       } catch {
       }
@@ -49449,7 +49848,7 @@ function editDrawing(host, initial, options = {}) {
     let editing;
     const undo = [];
     const redo = [];
-    const snapshot = () => {
+    const snapshot2 = () => {
       undo.push(JSON.stringify(d));
       if (undo.length > 200) undo.shift();
       redo.length = 0;
@@ -49502,7 +49901,7 @@ function editDrawing(host, initial, options = {}) {
     arrowStart.addEventListener("change", () => {
       const l = oneLine();
       if (!l) return;
-      snapshot();
+      snapshot2();
       if (arrowStart.checked) l.start = "arrow";
       else delete l.start;
       render();
@@ -49510,7 +49909,7 @@ function editDrawing(host, initial, options = {}) {
     arrowEnd.addEventListener("change", () => {
       const l = oneLine();
       if (!l) return;
-      snapshot();
+      snapshot2();
       if (arrowEnd.checked) l.end = "arrow";
       else delete l.end;
       render();
@@ -49518,7 +49917,7 @@ function editDrawing(host, initial, options = {}) {
     orthoInput.addEventListener("change", () => {
       const l = oneLine();
       if (!l) return;
-      snapshot();
+      snapshot2();
       const a = l.points[0];
       const b = l.points[l.points.length - 1];
       if (orthoInput.checked) {
@@ -49530,7 +49929,7 @@ function editDrawing(host, initial, options = {}) {
     const sel = () => selected.map((id) => shapeById(d, id)).filter((s) => !!s);
     const applyStyle = (patch) => {
       if (!selected.length) return;
-      snapshot();
+      snapshot2();
       for (const s of sel()) if (s.kind !== "raw" && s.kind !== "image") Object.assign(s, patch);
       render();
     };
@@ -49558,14 +49957,14 @@ function editDrawing(host, initial, options = {}) {
     refInput.addEventListener("change", () => {
       const s = sel()[0];
       if (s?.kind !== "symbol") return;
-      snapshot();
+      snapshot2();
       s.ref = refInput.value.trim() || void 0;
       render();
     });
     valueInput.addEventListener("change", () => {
       const s = sel()[0];
       if (s?.kind !== "symbol") return;
-      snapshot();
+      snapshot2();
       s.value = formatValue(valueInput.value, symbolDef(s.sym)?.unit) || void 0;
       valueInput.value = s.value ?? "";
       render();
@@ -49575,14 +49974,14 @@ function editDrawing(host, initial, options = {}) {
       if (editing && wrapSelection({ size: style.size })) return;
       const texts = sel().filter((x) => x.kind === "text");
       if (!texts.length) return;
-      snapshot();
+      snapshot2();
       for (const x of texts) x.size = style.size;
       render();
     });
     textInput.addEventListener("change", () => {
       const s = sel()[0];
       if (!s) return;
-      snapshot();
+      snapshot2();
       if (s.kind === "text" && textInput.value && textInput.value !== s.text) {
         s.text = textInput.value;
         delete s.runs;
@@ -49755,7 +50154,7 @@ function editDrawing(host, initial, options = {}) {
       const box = svg2.getBoundingClientRect();
       const ids = strokesHit(d, a, b, box.width ? ERASER * d.width / box.width : ERASER);
       if (!ids.length) return;
-      if (!dr.erased) snapshot();
+      if (!dr.erased) snapshot2();
       dr.erased = true;
       remove(d, ids);
       selected = selected.filter((id) => !ids.includes(id));
@@ -49801,7 +50200,7 @@ function editDrawing(host, initial, options = {}) {
         const p2 = point(e);
         const box = selectionBox();
         if (box && p2[0] >= box[0] - 3 && p2[0] <= box[2] + 3 && p2[1] >= box[1] - 3 && p2[1] <= box[3] + 3) {
-          snapshot();
+          snapshot2();
           drag = { kind: "move", from: snapPt(p2), last: snapPt(p2), moved: false };
           return;
         }
@@ -49821,9 +50220,9 @@ function editDrawing(host, initial, options = {}) {
       const target = e.target;
       const handle = target.closest("[data-handle]")?.dataset.handle;
       if (handle && selected.length === 1) {
-        snapshot();
-        const index = Number(target.closest("[data-handle]")?.dataset.index);
-        drag = handle === "resize" ? { kind: "resize", id: selected[0], from: p } : handle === "bend" ? { kind: "bend", id: selected[0], index } : { kind: "end", id: selected[0], which: handle };
+        snapshot2();
+        const index2 = Number(target.closest("[data-handle]")?.dataset.index);
+        drag = handle === "resize" ? { kind: "resize", id: selected[0], from: p } : handle === "bend" ? { kind: "bend", id: selected[0], index: index2 } : { kind: "end", id: selected[0], which: handle };
         return;
       }
       if (tool === "select") {
@@ -49831,7 +50230,7 @@ function editDrawing(host, initial, options = {}) {
         if (id2) {
           if (e.shiftKey) selected = toggle(id2);
           else if (!selected.includes(id2)) selected = [id2];
-          snapshot();
+          snapshot2();
           drag = { kind: "move", from: snapPt(p), last: snapPt(p), moved: false };
           render();
         } else {
@@ -49841,7 +50240,7 @@ function editDrawing(host, initial, options = {}) {
         }
         return;
       }
-      snapshot();
+      snapshot2();
       const st = { stroke: style.stroke, width: style.width, ...style.dash ? { dash: style.dash } : {} };
       const at = snapPt(p, e.altKey);
       const id = newId(d);
@@ -50058,7 +50457,7 @@ function editDrawing(host, initial, options = {}) {
       const handle = target.closest("[data-handle]");
       const line = oneLine();
       if (line && handle?.dataset.handle === "bend") {
-        snapshot();
+        snapshot2();
         delete line.ortho;
         line.points.splice(Number(handle.dataset.index), 1);
         return render();
@@ -50073,7 +50472,7 @@ function editDrawing(host, initial, options = {}) {
         }
       }
       if (near && (tool === "select" || line)) {
-        snapshot();
+        snapshot2();
         delete near.line.ortho;
         near.line.points.splice(near.index + 1, 0, snapPt(raw, e.altKey));
         return select([near.line.id]);
@@ -50149,7 +50548,7 @@ function editDrawing(host, initial, options = {}) {
           if (rich) next.runs = rich;
           else delete next.runs;
           if (look(next) !== ed.before) {
-            if (!ed.created) snapshot();
+            if (!ed.created) snapshot2();
             s.text = text;
             if (rich) s.runs = rich;
             else delete s.runs;
@@ -50201,7 +50600,7 @@ function editDrawing(host, initial, options = {}) {
       }
       const texts = sel().filter((x) => x.kind === "text");
       if (!texts.length) return;
-      snapshot();
+      snapshot2();
       const on = !texts.every((x) => runsOf(x).every((r) => r[which]));
       for (const x of texts) {
         const rich = normalizeRuns(styleRuns(runsOf(x), { [which]: on }));
@@ -50215,7 +50614,7 @@ function editDrawing(host, initial, options = {}) {
       style.stroke = textColor.value;
       const texts = sel().filter((x) => x.kind === "text");
       if (!texts.length) return;
-      snapshot();
+      snapshot2();
       for (const x of texts) {
         x.fill = textColor.value;
         const rich = x.runs && normalizeRuns(styleRuns(runsOf(x), { fill: void 0 }));
@@ -50266,7 +50665,7 @@ function editDrawing(host, initial, options = {}) {
     const doRedo = () => restore(redo, undo);
     const del = () => {
       if (!selected.length) return;
-      snapshot();
+      snapshot2();
       remove(d, selected);
       select([]);
     };
@@ -50274,7 +50673,7 @@ function editDrawing(host, initial, options = {}) {
       const sig = await askSignature(dialog, options.storage);
       if (!sig) return;
       const size = fitSize(sig.width, sig.height, d.width * 0.4, d.height * 0.3);
-      snapshot();
+      snapshot2();
       const id = newId(d);
       d.shapes.push({ id, kind: "image", x: Math.round((d.originX ?? 0) + (d.width - size.w) / 2), y: Math.round((d.originY ?? 0) + (d.height - size.h) / 2), w: size.w, h: size.h, href: pngDataUrl(sig.png), alt: t("pdf.signature") });
       setTool("select");
@@ -50282,24 +50681,24 @@ function editDrawing(host, initial, options = {}) {
     };
     const dup = () => {
       if (!selected.length) return;
-      snapshot();
+      snapshot2();
       select(duplicate(d, selected, d.grid * 2 || 10, d.grid * 2 || 10).map((s) => s.id));
     };
     const turn = (quarters = 1) => {
       if (!sel().some((s) => s.kind === "symbol")) return;
-      snapshot();
+      snapshot2();
       rotate(d, selected, quarters);
       render();
     };
     const flip = (axis = "leftRight") => {
       if (!sel().some((s) => s.kind === "symbol")) return;
-      snapshot();
+      snapshot2();
       mirror(d, selected, axis);
       render();
     };
     const order = (front) => {
       if (!selected.length) return;
-      snapshot();
+      snapshot2();
       const picked = d.shapes.filter((s) => selected.includes(s.id));
       const rest = d.shapes.filter((s) => !selected.includes(s.id));
       d.shapes = front ? [...rest, ...picked] : [...picked, ...rest];
@@ -50308,7 +50707,7 @@ function editDrawing(host, initial, options = {}) {
     const align = (how) => {
       const boxes = sel().map((s) => [s, bbox(s) ?? domBox(s.id)]).filter((x) => !!x[1]);
       if (boxes.length < 2) return;
-      snapshot();
+      snapshot2();
       const all = boxes.map((x) => x[1]);
       const target = {
         left: Math.min(...all.map((b) => b[0])),
@@ -50383,7 +50782,7 @@ function editDrawing(host, initial, options = {}) {
     stage.addEventListener("pointercancel", lift, true);
     attachZoomPan(stage, zoomPan);
     const addSymbol = (def) => {
-      snapshot();
+      snapshot2();
       const r = stage.getBoundingClientRect();
       const s = svg2.getBoundingClientRect();
       const ox = d.originX ?? 0, oy = d.originY ?? 0;
@@ -50449,7 +50848,7 @@ function editDrawing(host, initial, options = {}) {
       const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
       if (moves[e.key] && selected.length) {
         e.preventDefault();
-        snapshot();
+        snapshot2();
         moveShapes(d, selected, ...moves[e.key]);
         return render();
       }
@@ -50560,7 +50959,7 @@ function editDrawing(host, initial, options = {}) {
       input.addEventListener("change", () => {
         const v = Number(input.value);
         if (v >= 50 && v <= 5e3) {
-          snapshot();
+          snapshot2();
           set(v);
           render();
         }
@@ -50574,7 +50973,7 @@ function editDrawing(host, initial, options = {}) {
     const fit = () => {
       const boxes = d.shapes.map((s) => bbox(s) ?? domBox(s.id)).filter((b) => !!b);
       if (!boxes.length) return;
-      snapshot();
+      snapshot2();
       const [x0, y0] = [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1]))];
       const [x1, y1] = [Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];
       const m = 20;
@@ -50601,7 +51000,7 @@ function editDrawing(host, initial, options = {}) {
     const exportAsPng = async () => save(await exportPng(d, 2), "drawing.png");
     const exportInk = async () => {
       const { toInkml: toInkml2, INKML_TYPE: INKML_TYPE2 } = await Promise.resolve().then(() => (init_inkml(), inkml_exports));
-      save(new Blob([toInkml2(d)], { type: INKML_TYPE2 }), "drawing.inkml");
+      save(new Blob([toInkml2(d, { original: initial })], { type: INKML_TYPE2 }), "drawing.inkml");
     };
     const exportAsPdf = async () => {
       if (editing) closeText();
@@ -50665,7 +51064,7 @@ function editDrawing(host, initial, options = {}) {
           message.textContent = "Mermaid source is too large.";
           return;
         }
-        snapshot();
+        snapshot2();
         if (original) original.draft = input.value;
         else {
           const created = { kind: "mermaid", version: 1, id: newId(d), x: (d.originX ?? 0) + 40, y: (d.originY ?? 0) + 40, w: 240, h: 60, source: "", draft: input.value, preview: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 60"><rect x="0" y="0" width="240" height="60" fill="white" stroke="black"/><text x="12" y="35" font-family="sans-serif" font-size="14">Mermaid draft \u2014 no preview</text></svg>' };
@@ -50707,7 +51106,7 @@ function editDrawing(host, initial, options = {}) {
             }
             if (!Number.isFinite(result.width) || !Number.isFinite(result.height) || result.width <= 0 || result.height <= 0 || result.width > 1e4 || result.height > 1e4) throw new Error("Unsupported dimensions");
             const preview = passiveMermaidSvg(result.svg);
-            snapshot();
+            snapshot2();
             if (original) {
               original.source = source;
               original.preview = preview;
@@ -50751,7 +51150,7 @@ function editDrawing(host, initial, options = {}) {
           if (toSvg(d).length + image.href.length * 2 + 2048 > 39e5) throw new Error("Drawing is too large");
           const size = fitSize(image.width, image.height, d.width * 0.7, d.height * 0.7);
           if (!size.w || !size.h) throw new Error("Image is too small");
-          snapshot();
+          snapshot2();
           const id = newId(d);
           d.shapes.push({ id, kind: "image", x: Math.round((d.originX ?? 0) + (d.width - size.w) / 2), y: Math.round((d.originY ?? 0) + (d.height - size.h) / 2), w: size.w, h: size.h, href: image.href, alt: t("draw.picture") });
           setTool("select");
@@ -50922,7 +51321,7 @@ function editDrawing(host, initial, options = {}) {
     };
     const clearAll = () => {
       if (!d.shapes.length) return;
-      snapshot();
+      snapshot2();
       d.shapes = [];
       select([]);
     };
@@ -51034,15 +51433,15 @@ function editDrawing(host, initial, options = {}) {
 function simplify(points, tolerance) {
   if (points.length < 3) return points;
   const [a, b] = [points[0], points[points.length - 1]];
-  let [index, max] = [0, 0];
+  let [index2, max] = [0, 0];
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
   for (let i2 = 1; i2 < points.length - 1; i2++) {
     const p = points[i2];
     const dist = len ? Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / len : Math.hypot(p[0] - a[0], p[1] - a[1]);
-    if (dist > max) [index, max] = [i2, dist];
+    if (dist > max) [index2, max] = [i2, dist];
   }
   if (max <= tolerance) return [a, b];
-  return [...simplify(points.slice(0, index + 1), tolerance).slice(0, -1), ...simplify(points.slice(index), tolerance)];
+  return [...simplify(points.slice(0, index2 + 1), tolerance).slice(0, -1), ...simplify(points.slice(index2), tolerance)];
 }
 var TEXT_SIZES, SVG_NS2, svgEl, CATEGORIES, ATTACH, ERASER, isPenEraser, tiltOf, pressureOf, movesOf;
 var init_editor = __esm({
@@ -51089,6 +51488,8 @@ var init_editor = __esm({
 // src/editor/draw/embed-api.ts
 init_i18n();
 init_digest();
+init_inkml_profile();
+init_profiled_drawing();
 init_inkml();
 init_ink_timeline();
 
@@ -51112,29 +51513,42 @@ function drawingFormat(text) {
   const root = doc.documentElement;
   if (!root || doc.getElementsByTagName("parsererror").length) return null;
   if (root.localName === "svg") return "svg";
-  if (root.localName === "ink" && root.namespaceURI === INKML_NS2) return "inkml";
+  if (root.localName === "ink" && root.namespaceURI === INKML_NS3) return "inkml";
   return null;
+}
+function writerFormat(d, source) {
+  const bare = writerSource(d, source);
+  if (encodeInkml(d, { compact: true }) === bare) return "compact";
+  return encodeInkml(d) === bare ? "full" : null;
 }
 async function editDrawing2(host, text, options = {}) {
   const ink = !!text?.trim() && drawingFormat(text) === "inkml";
+  let initial;
+  let compact = options.ink === "compact";
   if (ink) {
     const xml = new DOMParser().parseFromString(text, "application/xml");
     const ns = "http://www.w3.org/XML/1998/namespace";
-    const protectedInk = xml.getElementsByTagNameNS(INKML_NS2, "annotation").length > 0 || xml.getElementsByTagNameNS(INKML_NS2, "annotationXML").length > 0 || [...xml.getElementsByTagNameNS(INKML_NS2, "trace")].some((trace) => trace.hasAttributeNS(ns, "id"));
-    if (protectedInk || options.timeline) {
+    const protectedInk = xml.getElementsByTagNameNS(INKML_NS3, "annotation").length > 0 || xml.getElementsByTagNameNS(INKML_NS3, "annotationXML").length > 0 || [...xml.getElementsByTagNameNS(INKML_NS3, "trace")].some((trace) => trace.hasAttributeNS(ns, "id"));
+    if (!options.timeline && (!protectedInk || hasInkmlProfile(xml.documentElement))) {
+      initial = fromInkml(text, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
+      if (protectedInk) {
+        const format = writerFormat(initial, text);
+        if (!format) initial = void 0;
+        else compact = format === "compact";
+      }
+    }
+    if (!initial) {
       const { editInkTimeline: editInkTimeline2 } = await Promise.resolve().then(() => (init_ink_timeline_editor(), ink_timeline_editor_exports));
       return editInkTimeline2(host, text, options.title, false, options.signal);
     }
-  } else if (options.timeline) {
-    throw new Error(t("ink.unsupported"));
+  } else {
+    if (options.timeline) throw new Error(t("ink.unsupported"));
+    initial = text?.trim() ? await drawingFromSvg(text) : void 0;
   }
-  let initial;
-  if (ink) initial = fromInkml(text, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
-  else initial = text?.trim() ? await drawingFromSvg(text) : void 0;
   if (initial === null) return null;
   const drawing = await editModel(host, initial, ink, options);
   if (!drawing) return null;
-  return ink && drawing.shapes.every((s) => s.kind === "free") ? toInkml(drawing, { compact: options.ink === "compact" }) : toSvg(drawing);
+  return ink && drawing.shapes.every((s) => s.kind === "free") ? toInkml(drawing, { compact, original: initial }) : toSvg(drawing);
 }
 async function editModel(host, initial, ink, options) {
   const { full, title } = options;
@@ -51150,21 +51564,21 @@ function drawingContent(source) {
   if (doc.doctype || [...doc.childNodes].some((n4) => n4.nodeType === Node.PROCESSING_INSTRUCTION_NODE)) return "unsupported";
   const root = doc.documentElement;
   try {
-    if (root.namespaceURI === INKML_NS2 && root.localName === "ink") {
+    if (root.namespaceURI === INKML_NS3 && root.localName === "ink") {
       if (canEditInkTimeline(source)) {
         if ([...root.childNodes].some((n4) => (n4.nodeType === 3 || n4.nodeType === 4) && n4.textContent?.trim())) return "unsupported";
         return new InkTimeline(source).traces.length ? "present" : "empty";
       }
       const model = fromInkml(source);
-      if (toInkml(model) !== source && toInkml(model, { compact: true }) !== source) return "unsupported";
+      if (!writerFormat(model, source)) return "unsupported";
       return model.shapes.length ? "present" : "empty";
     }
     if (root.namespaceURI === SVG_NS3 && root.localName === "svg") {
-      const children = [...root.children];
-      const plain = [...root.attributes].every((a) => ["xmlns", "width", "height", "viewBox", "version"].includes(a.name)) && [...root.childNodes].every((n4) => n4.nodeType === 1 || n4.nodeType === 8 || n4.nodeType === 3 && !n4.textContent?.trim());
+      const children2 = [...root.children];
+      const plain2 = [...root.attributes].every((a) => ["xmlns", "width", "height", "viewBox", "version"].includes(a.name)) && [...root.childNodes].every((n4) => n4.nodeType === 1 || n4.nodeType === 8 || n4.nodeType === 3 && !n4.textContent?.trim());
       const descriptions = (el2) => el2.localName === "title" || el2.localName === "desc";
-      if (plain && children.every((el2) => el2.namespaceURI === SVG_NS3 && !el2.children.length && (descriptions(el2) || ["rect", "circle", "ellipse", "line", "polygon", "polyline", "path", "text", "image"].includes(el2.localName)))) {
-        return children.some((el2) => !descriptions(el2)) ? "present" : "empty";
+      if (plain2 && children2.every((el2) => el2.namespaceURI === SVG_NS3 && !el2.children.length && (descriptions(el2) || ["rect", "circle", "ellipse", "line", "polygon", "polyline", "path", "text", "image"].includes(el2.localName)))) {
+        return children2.some((el2) => !descriptions(el2)) ? "present" : "empty";
       }
       const model = fromSvg(source);
       if (toSvg(model) === source) return model.shapes.length ? "present" : "empty";
@@ -51196,8 +51610,9 @@ async function editDrawingResult(host, source, options = {}) {
       }
       if (options.timeline) throw unsupported2();
       initial = fromInkml(source, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
-      compact = toInkml(initial, { compact: true }) === source;
-      if (!compact && toInkml(initial) !== source) throw unsupported2();
+      const capture = writerFormat(initial, source);
+      if (!capture) throw unsupported2();
+      compact = capture === "compact";
     } else throw unsupported2();
   }
   const count2 = initial?.shapes.length ?? 0;
@@ -51207,7 +51622,7 @@ async function editDrawingResult(host, source, options = {}) {
   if (!drawing.shapes.length) return { status: count2 ? "emptied" : "unchanged" };
   if (JSON.stringify(drawing) === before) return { status: "unchanged" };
   const onlyInk = format === "inkml" && drawing.shapes.every((s) => s.kind === "free" && s.points.length > 0);
-  return { status: "saved", text: onlyInk ? toInkml(drawing, { compact }) : toSvg(drawing) };
+  return { status: "saved", text: onlyInk ? toInkml(drawing, { compact, original: initial }) : toSvg(drawing) };
 }
 var SVG_NS3 = "http://www.w3.org/2000/svg";
 function harmless(root) {
@@ -51245,6 +51660,7 @@ async function drawingSvg(text) {
 }
 
 // src/editor/draw/flatten-ink.ts
+init_inkml_profile();
 init_digest();
 init_inkml();
 var XML2 = "http://www.w3.org/XML/1998/namespace";
@@ -51277,11 +51693,12 @@ var attributes2 = {
   traceGroup: ["contextRef", "brushRef", "timeOffset", "duration", "offset"]
 };
 function flattenInk(root) {
-  if (root.namespaceURI !== INKML_NS2 || root.localName !== "ink") unsupported();
+  if (root.namespaceURI !== INKML_NS3 || root.localName !== "ink") unsupported();
+  const profile = profileBeforeEdit(root);
   const ids = /* @__PURE__ */ new Map();
   const nodes = [];
   function visit(el2) {
-    if (el2.namespaceURI !== INKML_NS2 || el2.hasAttributeNS(XML2, "base")) unsupported();
+    if (el2.namespaceURI !== INKML_NS3 || el2.hasAttributeNS(XML2, "base")) unsupported();
     const id = el2.getAttributeNS(XML2, "id");
     if (id) {
       if (ids.has(id)) unsupported();
@@ -51289,7 +51706,7 @@ function flattenInk(root) {
     }
     nodes.push(el2);
     if (el2.localName === "annotation" || el2.localName === "annotationXML") {
-      if (el2.getElementsByTagNameNS(INKML_NS2, "*").length) unsupported();
+      if (el2.getElementsByTagNameNS(INKML_NS3, "*").length) unsupported();
       return;
     }
     if (el2.localName !== "timestamp" && [...el2.attributes].some((a) => a.namespaceURI !== "http://www.w3.org/2000/xmlns/" && !(a.namespaceURI === XML2 && (a.localName === "id" || a.localName === "lang")) && (a.namespaceURI !== null || !attributes2[el2.localName]?.includes(a.name)))) unsupported();
@@ -51391,6 +51808,7 @@ function flattenInk(root) {
       changed = true;
     }
   }
+  if (changed && profile) invalidateProfile(root, profile);
   return changed;
 }
 var geometry = /* @__PURE__ */ new Set(["svg", "g", "path", "rect", "ellipse", "circle", "line", "polygon", "polyline", "text", "tspan", "title", "desc"]);
@@ -51403,8 +51821,11 @@ async function flattenInkTiming(source) {
     const doc = new DOMParser().parseFromString(source, "application/xml");
     const root = doc.documentElement;
     if (doc.doctype || doc.querySelector("parsererror")) return null;
-    const write = () => new XMLSerializer().serializeToString(doc);
-    if (root.namespaceURI === INKML_NS2 && root.localName === "ink") return flattenInk(root) ? write() : source;
+    const write = () => {
+      const xml = new XMLSerializer().serializeToString(doc);
+      return hasInkmlProfile(root) ? xml.replaceAll("\r", "&#13;") : xml;
+    };
+    if (root.namespaceURI === INKML_NS3 && root.localName === "ink") return flattenInk(root) ? write() : source;
     if (root.namespaceURI !== SVG || root.localName !== "svg") return null;
     const metadata = [...root.getElementsByTagNameNS(SVG, "metadata")];
     const byId = new Map(metadata.map((el2) => [el2.id, el2]));
@@ -51429,7 +51850,7 @@ async function flattenInkTiming(source) {
     }
     if (changed) model.textContent = JSON.stringify(drawing);
     const embedded = byId.get("pwo-ink");
-    const inks = root.getElementsByTagNameNS(INKML_NS2, "ink");
+    const inks = root.getElementsByTagNameNS(INKML_NS3, "ink");
     if (inks.length !== (embedded ? 1 : 0)) return null;
     if (embedded) {
       if (embedded.children.length !== 1) return null;
@@ -51448,6 +51869,11 @@ init_svg();
 init_inkml();
 init_model();
 init_mermaid();
+
+// src/recognition-api.ts
+init_recognition();
+init_recognition_ink();
+init_inkml_profile();
 export {
   drawingContent,
   drawingFormat,
@@ -51459,8 +51885,12 @@ export {
   flattenInkTiming,
   fromInkml,
   fromSvg,
+  isRecognitionResult,
   passiveMermaidSvg,
   pictureSvg,
+  readInkmlAnnotations,
+  readRecognitionInk,
   toInkml,
-  toSvg
+  toSvg,
+  updateInkmlProfile
 };

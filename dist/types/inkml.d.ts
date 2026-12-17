@@ -16,6 +16,8 @@ export declare const INKML_TYPE = "application/inkml+xml";
 /** How the ink is written: in full (all the channels, two decimals), or compact (EMBED-024). */
 export interface InkOptions {
     compact?: boolean;
+    /** Pass the original fromInkml result when saving an edited copy. */
+    original?: Drawing;
 }
 /** The ink element of the freehand strokes of a drawing; empty when it has none. */
 export declare function inkElement(d: Drawing, { compact }?: InkOptions): string;

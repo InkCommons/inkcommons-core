@@ -7,6 +7,7 @@ export declare class InkTimeline {
     private readonly doc;
     private readonly baseline;
     private readonly root;
+    private readonly profile?;
     constructor(source: string);
     get traces(): Element[];
     move(index: number, step: -1 | 1): void;
