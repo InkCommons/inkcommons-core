@@ -11,6 +11,7 @@
  * whitespace between the elements.
  */
 import { INKML_START } from '../core/format';
+import { rememberProfile, saveProfiledDrawing } from '../../profiled-drawing';
 import { emptyDrawing, newId, type Drawing, type FreeShape, type Pt } from './model';
 
 export const INKML_NS = 'http://www.w3.org/2003/InkML';
@@ -25,6 +26,8 @@ const n1 = (v: number): string => String(Math.round(v * 10) / 10);
 /** How the ink is written: in full (all the channels, two decimals), or compact (EMBED-024). */
 export interface InkOptions {
   compact?: boolean;
+  /** Pass the original fromInkml result when saving an edited copy. */
+  original?: Drawing;
 }
 
 /** The channels a stroke has: its pressure, time and tilt only when there is one value for each point. */
@@ -117,6 +120,10 @@ export function inkElement(d: Drawing, { compact = false }: InkOptions = {}): st
 
 /** An InkML file of the freehand strokes of a drawing; compact, a single ink element without declaration nor whitespace. */
 export function toInkml(d: Drawing, options: InkOptions = {}): string {
+  return saveProfiledDrawing(d, options.original ?? d, options.compact, () => encodeInkml(d, options));
+}
+
+export function encodeInkml(d: Drawing, options: InkOptions = {}): string {
   const ink = inkElement(d, options) || `<ink xmlns="${INKML_NS}"/>`;
   return options.compact ? ink : `<?xml version="1.0" encoding="UTF-8"?>\n${ink}\n`;
 }
@@ -304,6 +311,7 @@ export function fromInkml(text: string, options: InkReadOptions = {}): Drawing {
     if (originY) d.originY = originY;
     d.showGrid = false;
     for (const s of strokes) d.shapes.push({ id: newId(d), ...s } as FreeShape);
+    rememberProfile(d, root, text);
     return d;
   }
   const extent = Math.max(x1 - x0, y1 - y0);
@@ -314,5 +322,6 @@ export function fromInkml(text: string, options: InkReadOptions = {}): Drawing {
   const d = strokes.length ? emptyDrawing(Math.max(50, Math.ceil(x1 * scale + dx + 20)), Math.max(50, Math.ceil(y1 * scale + dy + 20))) : emptyDrawing();
   d.showGrid = false;
   for (const s of strokes) d.shapes.push({ id: newId(d), ...s } as FreeShape);
+  rememberProfile(d, root, text);
   return d;
 }

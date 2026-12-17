@@ -56,8 +56,8 @@ export declare function drawingFormat(text: string): 'svg' | 'inkml' | null;
  * its editable drawing in its metadata (`drawingFormat` tells which), or
  * `null` when the user cancels. Rejects what is neither an SVG picture nor
  * InkML.
- * Ink with annotations or trace IDs uses the source-preserving timeline;
- * unsupported protected sources reject before opening an editor.
+ * Protected sources use the timeline or, for profiled editor output,
+ * the original capture format. Unsupported sources reject before editing.
  */
 export declare function editDrawing(host: HTMLElement, text: string | null, options?: HostDrawOptions): Promise<string | null>;
 /**

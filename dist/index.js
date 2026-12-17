@@ -12,9 +12,361 @@ function newId(d) {
   return id;
 }
 
+// src/recognition.ts
+var grandfathered = new Set("en-gb-oed i-ami i-bnn i-default i-enochian i-hak i-klingon i-lux i-mingo i-navajo i-pwn i-tao i-tay i-tsu sgn-be-fr sgn-be-nl sgn-ch-de art-lojban cel-gaulish no-bok no-nyn zh-guoyu zh-hakka zh-min zh-min-nan zh-xiang".split(" "));
+function languageTag(value) {
+  if (typeof value !== "string" || !/^[a-zA-Z0-9-]+$/.test(value)) return false;
+  const tag = value.toLowerCase();
+  if (grandfathered.has(tag)) return true;
+  const parts = tag.split("-");
+  if (parts.some((p) => !p.length || p.length > 8)) return false;
+  if (parts[0] === "x") return parts.length > 1;
+  if (!/^[a-z]{2,8}$/.test(parts[0])) return false;
+  let i = 1;
+  if (parts[0].length <= 3) while (i <= 3 && /^[a-z]{3}$/.test(parts[i] ?? "")) i++;
+  if (/^[a-z]{4}$/.test(parts[i] ?? "")) i++;
+  if (/^([a-z]{2}|\d{3})$/.test(parts[i] ?? "")) i++;
+  const seen = /* @__PURE__ */ new Set();
+  while (i < parts.length && (parts[i].length >= 5 || /^\d...$/.test(parts[i]))) {
+    if (seen.has(parts[i])) return false;
+    seen.add(parts[i++]);
+  }
+  while (i < parts.length && parts[i].length === 1) {
+    if (parts[i] === "x") return i + 1 < parts.length;
+    if (seen.has(parts[i])) return false;
+    seen.add(parts[i++]);
+    if (i === parts.length || parts[i].length < 2) return false;
+    while (i < parts.length && parts[i].length >= 2) i++;
+  }
+  return i === parts.length;
+}
+function fields(value, ...keys) {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && Object.keys(value).length === keys.length && keys.every((k) => Object.hasOwn(value, k));
+}
+var scalarText = (value) => typeof value === "string" && !/[\ud800-\udfff]/u.test(value);
+var index = (n2) => typeof n2 === "number" && Number.isInteger(n2) && n2 >= 0 && n2 <= 4294967295;
+function validSpans(spans, text, counts) {
+  if (!Array.isArray(spans)) return false;
+  if (!spans.length) return true;
+  const length = Array.from(text).length;
+  for (const span of spans) {
+    if (!fields(span, "kind", "chars", "ink")) return false;
+    const { kind, chars, ink } = span;
+    if (kind !== "character" && kind !== "word" || !fields(chars, "start", "end") || !index(chars.start) || !index(chars.end) || chars.start >= chars.end || chars.end > length || kind === "character" && chars.end !== chars.start + 1 || !Array.isArray(ink) || !ink.length) return false;
+    for (const range of ink) {
+      if (!fields(range, "stroke", "start", "end") || !index(range.stroke) || range.stroke >= counts.length || !index(range.start) || !index(range.end) || range.start >= range.end || !(range.end <= counts[range.stroke])) return false;
+    }
+  }
+  return true;
+}
+function isRecognitionResult(value, pointCounts) {
+  if (!fields(value, "version", "partial", "language", "model", "candidates")) return false;
+  const { model, candidates } = value;
+  if (value.version !== 1 || typeof value.partial !== "boolean" || !languageTag(value.language) || !fields(model, "id", "version") || !scalarText(model.id) || !/\S/.test(model.id) || !scalarText(model.version) || !/\S/.test(model.version) || !Array.isArray(candidates)) return false;
+  let previous = 1;
+  for (const candidate of candidates) {
+    if (!fields(candidate, "text", "score", "spans") || !scalarText(candidate.text) || !candidate.text.length || typeof candidate.score !== "number" || !Number.isFinite(candidate.score) || candidate.score < 0 || candidate.score > previous || !validSpans(candidate.spans, candidate.text, pointCounts)) return false;
+    previous = candidate.score;
+  }
+  return true;
+}
+
+// src/recognition-ink.ts
+var INKML_NS = "http://www.w3.org/2003/InkML";
+var xmlId = (el) => el.getAttributeNS("http://www.w3.org/XML/1998/namespace", "id");
+var numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+var children = (el) => [...el.children].filter((c) => c.namespaceURI === INKML_NS);
+function inkRoot(source) {
+  const doc = new DOMParser().parseFromString(source, "application/xml");
+  const root = doc.documentElement;
+  if (doc.doctype || root.namespaceURI !== INKML_NS || root.localName !== "ink" || doc.querySelector("parsererror")) {
+    throw new Error("Unsupported InkML document");
+  }
+  return root;
+}
+function sourceTraces(root, { samples, allowEmpty } = {}) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const el of [root, ...root.getElementsByTagName("*")]) {
+    const id = xmlId(el);
+    if (id === null) continue;
+    if (!id || /[\s#]/.test(id) || ids.has(id)) throw new Error("Invalid or duplicate xml:id");
+    ids.add(id);
+  }
+  const formats = /* @__PURE__ */ new Map();
+  const contexts = /* @__PURE__ */ new Map();
+  const traceIds = [];
+  const counts = [];
+  function resolve(map, ref2) {
+    const channels = ref2.startsWith("#") && map.get(ref2.slice(1));
+    if (!channels) throw new Error("Unresolved InkML format or context");
+    return channels;
+  }
+  function format(el) {
+    const parts = children(el);
+    const names = parts.map((c) => c.getAttribute("name") ?? "");
+    if (parts.some((c) => c.localName !== "channel") || !names.includes("X") || !names.includes("Y") || new Set(names).size !== names.length) throw new Error("Unsupported InkML channels");
+    return names;
+  }
+  function context(el, current2) {
+    const inline = children(el).filter((c) => c.localName === "traceFormat");
+    const ref2 = el.getAttribute("traceFormatRef");
+    if (inline.length > 1 || inline.length && ref2 !== null) throw new Error("Ambiguous InkML format");
+    if (inline.length) return format(inline[0]);
+    if (ref2 !== null) return resolve(formats, ref2);
+    return el.hasAttribute("contextRef") ? resolve(contexts, el.getAttribute("contextRef")) : current2;
+  }
+  function visit(el, current2) {
+    const ref2 = el.getAttribute("contextRef");
+    const channels = ref2 === null ? current2 : resolve(contexts, ref2);
+    if (el.localName === "traceGroup") {
+      for (const child of children(el)) {
+        if (child.localName === "trace" || child.localName === "traceGroup") visit(child, channels);
+      }
+      return;
+    }
+    if (el.children.length) throw new Error("Expected trace data");
+    const points = (el.textContent ?? "").trimEnd().replace(/,$/, "").split(",");
+    const stroke = [];
+    const [x, y, t, f] = ["X", "Y", "T", "F"].map((name) => channels.indexOf(name));
+    for (const point of points) {
+      const row = point.trim().split(/\s+/);
+      if (row.length !== channels.length || row.some((v) => !numeric.test(v) || !Number.isFinite(Number(v)))) {
+        throw new Error("Expected explicit numeric InkML samples");
+      }
+      if (samples) stroke.push({
+        x: Number(row[x]),
+        y: Number(row[y]),
+        ...t < 0 ? {} : { t: Number(row[t]) },
+        ...f < 0 ? {} : { pressure: Number(row[f]) }
+      });
+    }
+    samples?.push(stroke);
+    counts.push(points.length);
+    traceIds.push(xmlId(el));
+  }
+  const xy = ["X", "Y"];
+  let current = xy;
+  for (const el of children(root)) {
+    if (el.localName === "definitions") {
+      for (const def of children(el)) {
+        const id = xmlId(def);
+        if (!id) continue;
+        if (def.localName === "traceFormat") formats.set(id, format(def));
+        if (def.localName === "context") contexts.set(id, context(def, xy));
+      }
+    } else if (el.localName === "traceFormat") {
+      current = format(el);
+      if (xmlId(el)) formats.set(xmlId(el), current);
+    } else if (el.localName === "context") {
+      current = context(el, current);
+      if (xmlId(el)) contexts.set(xmlId(el), current);
+    } else if (el.localName === "trace" || el.localName === "traceGroup") visit(el, current);
+  }
+  if (!allowEmpty && !counts.length) throw new Error("Expected a physical trace");
+  return { counts, traceIds };
+}
+function readRecognitionInk(source) {
+  const strokes = [];
+  sourceTraces(inkRoot(source), { samples: strokes });
+  return strokes;
+}
+
+// src/inkml-profile.ts
+var plain = ["truth", "source", "hand", "seed", "language"];
+var PROFILE = "inkcommons-profile";
+function validPlain(key, value) {
+  if (typeof value !== "string" || /[^\t\n\r\x20-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u.test(value)) return false;
+  if (key === "seed") return /^(0|[1-9]\d{0,19})$/.test(value) && BigInt(value) <= 0xffffffffffffffffn;
+  return key !== "language" || languageTag(value);
+}
+function parsePayload(json) {
+  let members = 0;
+  for (const token of json.matchAll(/"(?:[^"\\]|\\.)*"|:/g)) if (token[0] === ":") members++;
+  const result = JSON.parse(json, function(_key, value) {
+    if (value && typeof value === "object" && !Array.isArray(value)) members -= Object.keys(value).length;
+    return value;
+  });
+  if (members) throw new Error("Duplicate profile member");
+  return result;
+}
+function validProfile(value, truth, { counts, traceIds }) {
+  if (!fields(value, "version", "traceIds", "truthSpans", "recognition") || value.version !== 1) return false;
+  const ids = value.traceIds;
+  return Array.isArray(ids) && (!ids.length || ids.length === traceIds.length && traceIds.every((id, i) => ids[i] === id)) && validSpans(value.truthSpans, truth ?? "", counts) && (value.recognition === null || isRecognitionResult(value.recognition, counts));
+}
+function hasInkmlProfile(root) {
+  return root.namespaceURI === INKML_NS && [...root.children].some((el) => el.namespaceURI === INKML_NS && el.localName === "annotation" && el.getAttribute("type") === PROFILE);
+}
+function annotations(root) {
+  const values = {};
+  const elements = /* @__PURE__ */ new Map();
+  let invalid = false;
+  for (const el of root.children) {
+    if (el.namespaceURI !== INKML_NS || el.localName !== "annotation") continue;
+    const type = el.getAttribute("type") ?? "";
+    if (type !== PROFILE && !plain.some((key) => key === type)) continue;
+    const duplicate = elements.has(type);
+    elements.set(type, el);
+    if (duplicate || el.children.length) {
+      invalid = true;
+      if (type !== PROFILE) delete values[type];
+    } else if (type !== PROFILE) {
+      const key = type;
+      const text = el.textContent ?? "";
+      if (validPlain(key, text)) values[key] = text;
+      else invalid = true;
+    }
+  }
+  const node = elements.get(PROFILE);
+  let traces;
+  if (!invalid && node) {
+    try {
+      if (node.getAttribute("encoding") !== "application/json") throw new Error("Missing profile encoding");
+      const payload = parsePayload(node.textContent ?? "");
+      traces = sourceTraces(root);
+      if (validProfile(payload, values.truth, traces)) values.profile = payload;
+      else invalid = true;
+    } catch {
+      invalid = true;
+    }
+  }
+  return { values, elements, invalid, traces };
+}
+function readInkmlAnnotations(source) {
+  return annotations(inkRoot(source)).values;
+}
+function childRanges(source, root) {
+  const ranges = /* @__PURE__ */ new Map();
+  const tags = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<(?:[^<>"']|"[^"]*"|'[^']*')*>/g;
+  let depth = 0, start = 0, content = 0;
+  for (const { 0: tag, index: index2 } of source.matchAll(tags)) {
+    if (tag.startsWith("<!") || tag.startsWith("<?")) continue;
+    if (tag.startsWith("</")) depth--;
+    else {
+      if (depth === 1) {
+        start = index2;
+        content = index2 + tag.length;
+      }
+      if (!tag.endsWith("/>")) {
+        depth++;
+        continue;
+      }
+    }
+    if (depth === 1) ranges.set(root.children[ranges.size], { start, content, end: index2 + tag.length });
+  }
+  if (depth || ranges.size !== root.children.length) throw new Error("Cannot locate InkML annotations");
+  return ranges;
+}
+var escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\r", "&#13;");
+var encode = (profile) => JSON.stringify(profile).replaceAll("\uFFFE", "\\ufffe").replaceAll("\uFFFF", "\\uffff");
+var idTable = (ids) => ids.some((id) => id !== null) ? ids : [];
+function updateInkmlProfile(source, update) {
+  const root = inkRoot(source);
+  const { values, elements, invalid, traces } = annotations(root);
+  if (invalid) throw new Error("Invalid or unsupported InkML annotations");
+  const input = traces ?? sourceTraces(root);
+  const previous = values.profile;
+  const keys = [...plain, "truthSpans", "recognition"];
+  if (Object.keys(update).some((key) => !keys.includes(key))) throw new Error("Unknown InkML profile field");
+  const changes = /* @__PURE__ */ new Map();
+  for (const key of plain) {
+    const next = update[key];
+    if (next === void 0 || next === (values[key] ?? null)) continue;
+    if (next !== null && !validPlain(key, next)) throw new Error(`Invalid InkML ${key}`);
+    changes.set(key, next);
+  }
+  const profile = previous ? { ...previous } : {
+    version: 1,
+    traceIds: idTable(input.traceIds),
+    truthSpans: [],
+    recognition: null
+  };
+  if (changes.has("truth")) profile.truthSpans = [];
+  if (update.truthSpans !== void 0) profile.truthSpans = update.truthSpans;
+  if (update.recognition !== void 0) profile.recognition = update.recognition;
+  const truth = changes.has("truth") ? update.truth ?? void 0 : values.truth;
+  if (!validProfile(profile, truth, input)) throw new Error("Invalid recognition or alignment for this ink");
+  const payload = encode(profile);
+  if (!previous || encode(previous) !== payload) changes.set(PROFILE, payload);
+  if (!changes.size) return source;
+  const ranges = childRanges(source, root);
+  const name = root.prefix ? root.prefix + ":annotation" : "annotation";
+  const edits = [];
+  let added = "";
+  for (const [type, value] of changes) {
+    const el = elements.get(type);
+    if (el) {
+      const { start, content, end } = ranges.get(el);
+      const open = source.slice(start, content).replace(/\/>$/, ">");
+      edits.push([start, end, value === null ? "" : open + escape(value) + `</${el.tagName}>`]);
+    } else if (value !== null) {
+      const encoding = type === PROFILE ? ' encoding="application/json"' : "";
+      added += `<${name} type="${type}"${encoding}>${escape(value)}</${name}>`;
+    }
+  }
+  const first = ranges.get(root.firstElementChild).start;
+  if (added) edits.push([first, first, added]);
+  for (const [start, end, xml] of edits.sort((a, b) => b[0] - a[0])) {
+    source = source.slice(0, start) + xml + source.slice(end);
+  }
+  return source;
+}
+function profileBeforeEdit(root) {
+  if (!hasInkmlProfile(root)) return;
+  const { values, elements } = annotations(root);
+  return values.profile ? elements.get(PROFILE) : void 0;
+}
+function invalidateProfile(root, profile) {
+  const { traceIds } = sourceTraces(root, { allowEmpty: true });
+  if (!traceIds.length) profile.remove();
+  else profile.textContent = encode({ version: 1, traceIds: idTable(traceIds), truthSpans: [], recognition: null });
+}
+function withoutAnnotations(source, root) {
+  const ranges = childRanges(source, root);
+  let bare = "", offset = 0;
+  for (const [el, { start, end }] of ranges) {
+    if (el.namespaceURI === INKML_NS && el.localName === "annotation") {
+      bare += source.slice(offset, start);
+      offset = end;
+    }
+  }
+  return bare + source.slice(offset);
+}
+
+// src/profiled-drawing.ts
+var imports = /* @__PURE__ */ new WeakMap();
+function snapshot(d) {
+  return JSON.stringify(d.shapes.filter((s) => s.kind === "free" && s.points?.length));
+}
+function rememberProfile(d, root, source) {
+  if (hasInkmlProfile(root)) imports.set(d, { source, baseline: snapshot(d) });
+}
+function saveProfiledDrawing(d, original, compact, generate) {
+  const imported = imports.get(original);
+  if (!imported) return generate();
+  const unchanged = snapshot(d) === imported.baseline;
+  if (unchanged && !compact) return imported.source;
+  const root = inkRoot(imported.source);
+  const xml = generate();
+  if (unchanged && withoutAnnotations(imported.source, root) === xml) return imported.source;
+  const profile = profileBeforeEdit(root);
+  const target = inkRoot(xml);
+  const first = target.firstChild;
+  for (const el of [...root.children]) {
+    if (el.localName === "annotation" || el.localName === "annotationXML") {
+      target.insertBefore(el, first);
+    } else if (el.getElementsByTagNameNS(INKML_NS, "annotation").length || el.getElementsByTagNameNS(INKML_NS, "annotationXML").length) {
+      throw new Error("Cannot transfer local annotations to regenerated strokes");
+    }
+  }
+  if (profile) invalidateProfile(target, profile);
+  const serialized = new XMLSerializer().serializeToString(target).replaceAll("\r", "&#13;");
+  return xml.slice(0, xml.indexOf("<ink")) + serialized + (xml.endsWith("\n") ? "\n" : "");
+}
+
 // src/inkml.ts
 var INKML_START = /^\s*(?:<\?xml[^>]*>\s*)?<ink(?:\s|>)/i;
-var INKML_NS = "http://www.w3.org/2003/InkML";
+var INKML_NS2 = "http://www.w3.org/2003/InkML";
 var INKML_TYPE = "application/inkml+xml";
 var esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var n = (v) => String(Math.round(v * 100) / 100);
@@ -92,10 +444,13 @@ function inkElement(d, { compact = false } = {}) {
   }).join("");
   const definitions = [...brushes].map(([props, id]) => `<brush xml:id="${id}">${props}</brush>`).join("") + [...sessions].map((id) => `<timestamp xml:id="pwo-session-${id}"/>`).join("") + (explicitContext ? [...formats].map(([id, c]) => traceFormat(c, compact, id)).join("") : "") + [...contexts.values()].join("");
   const defaultFormat = explicitContext ? "" : traceFormat([...formats.values()][0], compact);
-  return `<ink xmlns="${INKML_NS}"><definitions>${definitions}</definitions>${defaultFormat}${traces}</ink>`;
+  return `<ink xmlns="${INKML_NS2}"><definitions>${definitions}</definitions>${defaultFormat}${traces}</ink>`;
 }
 function toInkml(d, options = {}) {
-  const ink = inkElement(d, options) || `<ink xmlns="${INKML_NS}"/>`;
+  return saveProfiledDrawing(d, options.original ?? d, options.compact, () => encodeInkml(d, options));
+}
+function encodeInkml(d, options = {}) {
+  const ink = inkElement(d, options) || `<ink xmlns="${INKML_NS2}"/>`;
   return options.compact ? ink : `<?xml version="1.0" encoding="UTF-8"?>
 ${ink}
 `;
@@ -258,6 +613,7 @@ function fromInkml(text, options = {}) {
     if (originY) d2.originY = originY;
     d2.showGrid = false;
     for (const s of strokes) d2.shapes.push({ id: newId(d2), ...s });
+    rememberProfile(d2, root, text);
     return d2;
   }
   const extent = Math.max(x1 - x0, y1 - y0);
@@ -267,6 +623,7 @@ function fromInkml(text, options = {}) {
   const d = strokes.length ? emptyDrawing(Math.max(50, Math.ceil(x1 * scale + dx + 20)), Math.max(50, Math.ceil(y1 * scale + dy + 20))) : emptyDrawing();
   d.showGrid = false;
   for (const s of strokes) d.shapes.push({ id: newId(d), ...s });
+  rememberProfile(d, root, text);
   return d;
 }
 
@@ -295,14 +652,18 @@ function mmToDrawingUnits(mm) {
   return mm * 96 / 25.4;
 }
 export {
-  INKML_NS,
+  INKML_NS2 as INKML_NS,
   INKML_TYPE,
   emptyDrawing,
   fromInkml,
   growCanvas,
   inkElement,
   isInkml,
+  isRecognitionResult,
   mmToDrawingUnits,
   newId,
-  toInkml
+  readInkmlAnnotations,
+  readRecognitionInk,
+  toInkml,
+  updateInkmlProfile
 };

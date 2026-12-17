@@ -7,7 +7,9 @@ import type { EditorStorage } from '../app/storage';
 import type { MermaidRenderer } from './mermaid';
 import type { Tool } from './editor';
 import { drawingStatus } from './digest';
-import { fromInkml, INKML_NS, toInkml } from './inkml';
+import { hasInkmlProfile } from '../../inkml-profile';
+import { writerSource } from '../../profiled-drawing';
+import { encodeInkml, fromInkml, INKML_NS, toInkml } from './inkml';
 import type { Drawing } from './model';
 import { canEditInkTimeline, InkTimeline } from './ink-timeline';
 import { drawingFromSvg } from './open';
@@ -66,6 +68,13 @@ export function drawingFormat(text: string): 'svg' | 'inkml' | null {
   return null;
 }
 
+// Check the writer without the source-preserving shortcut in toInkml.
+function writerFormat(d: Drawing, source: string): 'compact' | 'full' | null {
+  const bare = writerSource(d, source);
+  if (encodeInkml(d, { compact: true }) === bare) return 'compact';
+  return encodeInkml(d) === bare ? 'full' : null;
+}
+
 /**
  * Opens the drawing editor on the text of a file: an SVG drawing made here as
  * it was saved, another SVG with its simple shapes editable, InkML ink as
@@ -77,33 +86,41 @@ export function drawingFormat(text: string): 'svg' | 'inkml' | null {
  * its editable drawing in its metadata (`drawingFormat` tells which), or
  * `null` when the user cancels. Rejects what is neither an SVG picture nor
  * InkML.
- * Ink with annotations or trace IDs uses the source-preserving timeline;
- * unsupported protected sources reject before opening an editor.
+ * Protected sources use the timeline or, for profiled editor output,
+ * the original capture format. Unsupported sources reject before editing.
  */
 export async function editDrawing(host: HTMLElement, text: string | null, options: HostDrawOptions = {}): Promise<string | null> {
   const ink = !!text?.trim() && drawingFormat(text!) === 'inkml';
+  let initial: Drawing | null | undefined;
+  let compact = options.ink === 'compact';
   if (ink) {
     const xml = new DOMParser().parseFromString(text!, 'application/xml');
     const ns = 'http://www.w3.org/XML/1998/namespace';
     const protectedInk = xml.getElementsByTagNameNS(INKML_NS, 'annotation').length > 0 ||
       xml.getElementsByTagNameNS(INKML_NS, 'annotationXML').length > 0 ||
       [...xml.getElementsByTagNameNS(INKML_NS, 'trace')].some(trace => trace.hasAttributeNS(ns, 'id'));
-    if (protectedInk || options.timeline) {
+    if (!options.timeline && (!protectedInk || hasInkmlProfile(xml.documentElement))) {
+      initial = fromInkml(text!, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
+      if (protectedInk) {
+        const format = writerFormat(initial, text!);
+        if (!format) initial = undefined;
+        else compact = format === 'compact';
+      }
+    }
+    if (!initial) {
       const { editInkTimeline } = await import('./ink-timeline-editor');
       return editInkTimeline(host, text!, options.title, false, options.signal);
     }
-  } else if (options.timeline) {
-    throw new Error(t('ink.unsupported'));
+  } else {
+    if (options.timeline) throw new Error(t('ink.unsupported'));
+    // DRAW-026: a drawing changed elsewhere asks which one to edit; cancelled, nothing is edited.
+    initial = text?.trim() ? await drawingFromSvg(text) : undefined;
   }
-  let initial: Drawing | null | undefined;
-  if (ink) initial = fromInkml(text!, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
-  // DRAW-026: a drawing changed elsewhere asks which one to edit; cancelled, nothing is edited.
-  else initial = text?.trim() ? await drawingFromSvg(text) : undefined;
   if (initial === null) return null;
   const drawing = await editModel(host, initial, ink, options);
   if (!drawing) return null;
   // As the application saves an .inkml file: ink while it is only strokes.
-  return ink && drawing.shapes.every((s) => s.kind === 'free') ? toInkml(drawing, { compact: options.ink === 'compact' }) : toSvg(drawing);
+  return ink && drawing.shapes.every((s) => s.kind === 'free') ? toInkml(drawing, { compact, original: initial }) : toSvg(drawing);
 }
 
 async function editModel(host: HTMLElement, initial: Drawing | undefined, ink: boolean, options: HostDrawOptions): Promise<Drawing | null> {
@@ -136,7 +153,7 @@ export function drawingContent(source: string): 'empty' | 'present' | 'unsupport
         return new InkTimeline(source).traces.length ? 'present' : 'empty';
       }
       const model = fromInkml(source);
-      if (toInkml(model) !== source && toInkml(model, { compact: true }) !== source) return 'unsupported';
+      if (!writerFormat(model, source)) return 'unsupported';
       return model.shapes.length ? 'present' : 'empty';
     }
     if (root.namespaceURI === SVG_NS && root.localName === 'svg') {
@@ -189,8 +206,9 @@ export async function editDrawingResult(host: HTMLElement, source: string | null
       }
       if (options.timeline) throw unsupported();
       initial = fromInkml(source, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
-      compact = toInkml(initial, { compact: true }) === source;
-      if (!compact && toInkml(initial) !== source) throw unsupported();
+      const capture = writerFormat(initial, source);
+      if (!capture) throw unsupported();
+      compact = capture === 'compact';
       // Keep the existing capture format, including its time and pressure channels.
     } else throw unsupported();
   }
@@ -201,7 +219,7 @@ export async function editDrawingResult(host: HTMLElement, source: string | null
   if (!drawing.shapes.length) return { status: count ? 'emptied' : 'unchanged' };
   if (JSON.stringify(drawing) === before) return { status: 'unchanged' };
   const onlyInk = format === 'inkml' && drawing.shapes.every(s => s.kind === 'free' && s.points.length > 0);
-  return { status: 'saved', text: onlyInk ? toInkml(drawing, { compact }) : toSvg(drawing) };
+  return { status: 'saved', text: onlyInk ? toInkml(drawing, { compact, original: initial }) : toSvg(drawing) };
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

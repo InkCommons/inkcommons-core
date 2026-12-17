@@ -1,3 +1,4 @@
+import { invalidateProfile, profileBeforeEdit } from '../../inkml-profile';
 import { INKML_NS } from './inkml';
 import type { Pt } from './model';
 
@@ -18,6 +19,7 @@ export class InkTimeline {
   private readonly doc: XMLDocument;
   private readonly baseline: string;
   private readonly root: Element;
+  private readonly profile?: Element;
 
   constructor(private readonly source: string) {
     this.doc = new DOMParser().parseFromString(source, 'application/xml');
@@ -61,6 +63,7 @@ export class InkTimeline {
       timelinePoints(child.textContent ?? '');
       seenTrace = true;
     }
+    this.profile = profileBeforeEdit(this.root);
     this.baseline = this.serialize();
   }
 
@@ -107,7 +110,14 @@ export class InkTimeline {
 
   write(): string {
     const xml = this.serialize();
-    return xml === this.baseline ? this.source : xml;
+    if (xml === this.baseline) return this.source;
+    if (!this.profile) return xml;
+    // Keep write() a snapshot so reverting an edit restores the exact source.
+    const doc = this.doc.cloneNode(true) as XMLDocument;
+    const copy = doc.documentElement;
+    const index = [...this.root.children].indexOf(this.profile);
+    invalidateProfile(copy, copy.children[index]);
+    return new XMLSerializer().serializeToString(doc).replaceAll('\r', '&#13;');
   }
 }
 
