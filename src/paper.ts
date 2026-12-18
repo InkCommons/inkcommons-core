@@ -129,7 +129,8 @@ export function paperSvg(paper: Paper | undefined, box: PaperBox, options: { id?
     }
     case 'dots': {
       const r = n(Math.min(1.2, Math.max(0.6, s / 20)));
-      tile = [[0, 0], [s, 0], [0, s], [s, s]].map(([x, y]) => `<circle class="ic-paper-dot" cx="${n(x!)}" cy="${n(y!)}" r="${r}" fill="${PAPER_COLOURS.dot}"/>`).join('');
+      const corners: [number, number][] = [[0, 0], [s, 0], [0, s], [s, s]];
+      tile = corners.map(([x, y]) => `<circle class="ic-paper-dot" cx="${n(x)}" cy="${n(y)}" r="${r}" fill="${PAPER_COLOURS.dot}"/>`).join('');
       break;
     }
   }
