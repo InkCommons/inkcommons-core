@@ -3258,6 +3258,15 @@ export declare const en: {
     readonly 'draw.snap': 'Snap';
     readonly 'draw.gridShow': 'Show the grid';
     readonly 'draw.snapToGrid': 'Snap to the grid';
+    readonly 'draw.paper': 'Paper';
+    readonly 'draw.paperTitle': 'Paper behind the drawing, not part of it; the key shows or hides it';
+    readonly 'draw.paper.blank': 'Blank';
+    readonly 'draw.paper.squares': 'Squares';
+    readonly 'draw.paper.ruled': 'Ruled lines';
+    readonly 'draw.paper.seyes': 'Seyès';
+    readonly 'draw.paper.dots': 'Dot grid';
+    readonly 'draw.paper.size': '{name} {mm} mm';
+    readonly 'draw.paper.sizeMargin': '{name} {mm} mm, margin';
     readonly 'draw.props': 'Properties';
     readonly 'draw.stroke': 'Line colour';
     readonly 'draw.fill': 'Fill';

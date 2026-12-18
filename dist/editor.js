@@ -3527,6 +3527,15 @@ var init_en = __esm({
       "draw.snap": "Snap",
       "draw.gridShow": "Show the grid",
       "draw.snapToGrid": "Snap to the grid",
+      "draw.paper": "Paper",
+      "draw.paperTitle": "Paper behind the drawing, not part of it; the key shows or hides it",
+      "draw.paper.blank": "Blank",
+      "draw.paper.squares": "Squares",
+      "draw.paper.ruled": "Ruled lines",
+      "draw.paper.seyes": "Sey\xE8s",
+      "draw.paper.dots": "Dot grid",
+      "draw.paper.size": "{name} {mm} mm",
+      "draw.paper.sizeMargin": "{name} {mm} mm, margin",
       "draw.props": "Properties",
       "draw.stroke": "Line colour",
       "draw.fill": "Fill",
@@ -7591,6 +7600,15 @@ var init_fr = __esm({
       "draw.snap": "Aimanter",
       "draw.gridShow": "Afficher la grille",
       "draw.snapToGrid": "Aimanter \xE0 la grille",
+      "draw.paper": "Papier",
+      "draw.paperTitle": "Papier derri\xE8re le dessin, qui n\u2019en fait pas partie ; la touche l\u2019affiche ou le masque",
+      "draw.paper.blank": "Uni",
+      "draw.paper.squares": "Petits carreaux",
+      "draw.paper.ruled": "Lignes",
+      "draw.paper.seyes": "Sey\xE8s (grands carreaux)",
+      "draw.paper.dots": "Pointill\xE9s",
+      "draw.paper.size": "{name} {mm} mm",
+      "draw.paper.sizeMargin": "{name} {mm} mm, marge",
       "draw.props": "Propri\xE9t\xE9s",
       "draw.stroke": "Couleur du trait",
       "draw.fill": "Remplissage",
@@ -11655,6 +11673,15 @@ var init_zh = __esm({
       "draw.snap": "\u5438\u9644",
       "draw.gridShow": "\u663E\u793A\u7F51\u683C",
       "draw.snapToGrid": "\u5438\u9644\u5230\u7F51\u683C",
+      "draw.paper": "\u7EB8\u5F20",
+      "draw.paperTitle": "\u7ED8\u56FE\u4E0B\u65B9\u7684\u7EB8\u5F20\uFF0C\u4E0D\u5C5E\u4E8E\u7ED8\u56FE\uFF1B\u6309\u952E\u53EF\u663E\u793A\u6216\u9690\u85CF",
+      "draw.paper.blank": "\u7A7A\u767D",
+      "draw.paper.squares": "\u65B9\u683C",
+      "draw.paper.ruled": "\u6A2A\u7EBF",
+      "draw.paper.seyes": "Sey\xE8s \u683C",
+      "draw.paper.dots": "\u70B9\u9635",
+      "draw.paper.size": "{name} {mm} \u6BEB\u7C73",
+      "draw.paper.sizeMargin": "{name} {mm} \u6BEB\u7C73\uFF0C\u5E26\u9875\u8FB9\u7EBF",
       "draw.props": "\u5C5E\u6027",
       "draw.stroke": "\u7EBF\u6761\u989C\u8272",
       "draw.fill": "\u586B\u5145",
@@ -12480,6 +12507,9 @@ var init_shortcut_keys = __esm({
 });
 
 // src/editor/i18n/index.ts
+function getLocale() {
+  return current;
+}
 function t(key2, params = {}) {
   const template = CATALOGS[current][key2] ?? en[key2] ?? key2;
   return shortcuts(template.replace(/\{(\w+)\}/g, (m, name) => name in params ? String(params[name]) : m));
@@ -12510,7 +12540,7 @@ function sha256(text) {
   view.setUint32(bytes.length - 4, bits >>> 0);
   const h2 = new Uint32Array([1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]);
   const w = new Uint32Array(64);
-  const rotr = (x, n4) => x >>> n4 | x << 32 - n4;
+  const rotr = (x, n5) => x >>> n5 | x << 32 - n5;
   for (let b = 0; b < blocks; b++) {
     for (let i2 = 0; i2 < 16; i2++) w[i2] = view.getUint32(b * 64 + i2 * 4);
     for (let i2 = 16; i2 < 64; i2++) {
@@ -12637,7 +12667,7 @@ var init_digest = __esm({
       3329325298
     ]);
     esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    qname = (n4) => n4.namespaceURI ? `{${n4.namespaceURI}}${n4.localName}` : n4.localName;
+    qname = (n5) => n5.namespaceURI ? `{${n5.namespaceURI}}${n5.localName}` : n5.localName;
   }
 });
 
@@ -12702,7 +12732,7 @@ var init_recognition = __esm({
     "use strict";
     grandfathered = new Set("en-gb-oed i-ami i-bnn i-default i-enochian i-hak i-klingon i-lux i-mingo i-navajo i-pwn i-tao i-tay i-tsu sgn-be-fr sgn-be-nl sgn-ch-de art-lojban cel-gaulish no-bok no-nyn zh-guoyu zh-hakka zh-min zh-min-nan zh-xiang".split(" "));
     scalarText = (value) => typeof value === "string" && !/[\ud800-\udfff]/u.test(value);
-    index = (n4) => typeof n4 === "number" && Number.isInteger(n4) && n4 >= 0 && n4 <= 4294967295;
+    index = (n5) => typeof n5 === "number" && Number.isInteger(n5) && n5 >= 0 && n5 <= 4294967295;
   }
 });
 
@@ -13338,10 +13368,10 @@ function pressureRadius(width, p) {
   return width / 2 * (0.2 + 1.6 * clamp(p));
 }
 function direction(points, i2) {
-  const n4 = points.length;
-  for (let k = 1; k < n4; k++) {
+  const n5 = points.length;
+  for (let k = 1; k < n5; k++) {
     const a = points[Math.max(0, i2 - k)];
-    const b = points[Math.min(n4 - 1, i2 + k)];
+    const b = points[Math.min(n5 - 1, i2 + k)];
     const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
     const len = Math.hypot(dx, dy);
     if (len > 1e-9) return [dx / len, dy / len];
@@ -13553,10 +13583,10 @@ var init_symbols = __esm({
       return `<path d="${d}"/>`;
     };
     spring = (x0, x1, h2 = 6) => {
-      const n4 = 6;
-      const step = (x1 - x0) / n4;
+      const n5 = 6;
+      const step = (x1 - x0) / n5;
       let d = `M${x0} 0`;
-      for (let i2 = 1; i2 <= n4; i2++) d += `L${x0 + i2 * step} ${i2 === n4 ? 0 : i2 % 2 ? -h2 : h2}`;
+      for (let i2 = 1; i2 <= n5; i2++) d += `L${x0 + i2 * step} ${i2 === n5 ? 0 : i2 % 2 ? -h2 : h2}`;
       return `<path d="${d}"/>`;
     };
     ELECTRICAL = [
@@ -13763,8 +13793,8 @@ var init_symbols = __esm({
       coil("ld-coil-n", "Coil (falling edge, N)", T(0, 0, "N", 10), "negative transition")
     ];
     fb = (type, inputs, outputs, name = type, keywords = "", prefix = type) => {
-      const n4 = Math.max(inputs.length, outputs.length, 1);
-      const top = -(n4 - 1) * 10;
+      const n5 = Math.max(inputs.length, outputs.length, 1);
+      const top = -(n5 - 1) * 10;
       const h0 = top - 20;
       const h1 = -top + 20;
       const pin = (i2) => top + i2 * 20;
@@ -13887,8 +13917,8 @@ function nextRef(d, prefix) {
   let max = 0;
   for (const s of d.shapes) {
     if (s.kind !== "symbol" || !s.ref?.startsWith(prefix)) continue;
-    const n4 = Number(s.ref.slice(prefix.length));
-    if (Number.isInteger(n4)) max = Math.max(max, n4);
+    const n5 = Number(s.ref.slice(prefix.length));
+    if (Number.isInteger(n5)) max = Math.max(max, n5);
   }
   return `${prefix}${max + 1}`;
 }
@@ -14029,16 +14059,16 @@ function junctions(d) {
   const pins = new Set(d.shapes.flatMap((s) => s.kind === "symbol" ? pinsOf(s).map((p) => p.join()) : []));
   const out2 = [];
   for (const [key2, p] of candidates) {
-    let n4 = pins.has(key2) ? 1 : 0;
+    let n5 = pins.has(key2) ? 1 : 0;
     for (const w of wires) {
       const pts = w.points;
       for (let i2 = 0; i2 < pts.length; i2++) {
         if (!same2(pts[i2], p)) continue;
-        n4 += i2 === 0 || i2 === pts.length - 1 ? 1 : 2;
+        n5 += i2 === 0 || i2 === pts.length - 1 ? 1 : 2;
       }
-      for (let i2 = 1; i2 < pts.length; i2++) if (onSegment(p, pts[i2 - 1], pts[i2])) n4 += 2;
+      for (let i2 = 1; i2 < pts.length; i2++) if (onSegment(p, pts[i2 - 1], pts[i2])) n5 += 2;
     }
-    if (n4 >= 3) out2.push(p);
+    if (n5 >= 3) out2.push(p);
   }
   return out2.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 }
@@ -14423,7 +14453,7 @@ var init_ink_timeline = __esm({
             seenFormat = true;
             continue;
           }
-          if (child.localName !== "trace" || [...child.childNodes].some((n4) => n4.nodeType !== Node.TEXT_NODE && n4.nodeType !== Node.CDATA_SECTION_NODE) || [...child.attributes].some((a) => a.namespaceURI !== XML || a.localName !== "id"))
+          if (child.localName !== "trace" || [...child.childNodes].some((n5) => n5.nodeType !== Node.TEXT_NODE && n5.nodeType !== Node.CDATA_SECTION_NODE) || [...child.attributes].some((a) => a.namespaceURI !== XML || a.localName !== "id"))
             unsupported2();
           timelinePoints(child.textContent ?? "");
           seenTrace = true;
@@ -14946,7 +14976,7 @@ async function editInkTimeline(host, text, title, allowRemove = false, signal) {
   let current2 = 0;
   let pendingNew = false;
   const strip = h("div", { class: "ink-strip", role: "group", "aria-label": t("ink.thumbnails") });
-  const pace = h("select", {}, ...[1, 2, 4].map((n4) => h("option", { value: n4 }, String(n4))));
+  const pace = h("select", {}, ...[1, 2, 4].map((n5) => h("option", { value: n5 }, String(n5))));
   let timer;
   let preview = false;
   let zoom = 1;
@@ -15646,6 +15676,88 @@ var init_canvas = __esm({
   }
 });
 
+// src/paper.ts
+function standardPaper(kind, options = {}) {
+  if (kind === "blank") return { kind };
+  const mm = Number.isFinite(options.spacingMm) && options.spacingMm > 0 ? options.spacingMm : PAPER_SPACING_MM[kind];
+  const spacing = Math.round(mm * UNITS_PER_MM * 1e3) / 1e3;
+  const margin = options.margin && (kind === "ruled" || kind === "seyes") ? Math.round(PAPER_MARGIN_STEPS * spacing * 1e3) / 1e3 : void 0;
+  return margin === void 0 ? { kind, spacing } : { kind, spacing, margin };
+}
+function standardPapers(options = {}) {
+  return PAPER_KINDS.map((kind) => standardPaper(kind, { margin: options.margin ?? true }));
+}
+function normalizePaper(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
+  const { kind, spacing, margin } = value;
+  if (typeof kind !== "string" || !PAPER_KINDS.includes(kind)) return void 0;
+  const paper = { kind };
+  if (kind === "blank") return paper;
+  paper.spacing = typeof spacing === "number" && Number.isFinite(spacing) && spacing >= MIN_SPACING && spacing <= MAX_SPACING ? spacing : standardPaper(paper.kind).spacing;
+  if (typeof margin === "number" && Number.isFinite(margin) && Math.abs(margin) <= MAX_COORDINATE) paper.margin = margin;
+  return paper;
+}
+function samePaper(a, b) {
+  const x = normalizePaper(a), y = normalizePaper(b);
+  if (!x || !y) return !x && !y;
+  return x.kind === y.kind && x.spacing === y.spacing && x.margin === y.margin;
+}
+function paperSpacingMm(paper) {
+  const p = normalizePaper(paper);
+  return p?.spacing === void 0 ? void 0 : Math.round(p.spacing / UNITS_PER_MM * 10) / 10;
+}
+function paperSvg(paper, box, options = {}) {
+  const p = normalizePaper(paper);
+  if (!p || p.kind === "blank" || ![box.x, box.y, box.width, box.height].every(Number.isFinite) || box.width <= 0 || box.height <= 0) return "";
+  const id = options.id && /^[A-Za-z][\w-]*$/.test(options.id) ? options.id : "ic-paper";
+  const s = p.spacing;
+  const line = (d, colour, width2, cls) => `<path class="${cls}" d="${d}" fill="none" stroke="${colour}" stroke-width="${n3(width2)}"/>`;
+  let tile;
+  switch (p.kind) {
+    case "squares":
+      tile = line(`M${n3(s)} 0H0V${n3(s)}`, PAPER_COLOURS.squares, 0.5, "ic-paper-line");
+      break;
+    case "ruled":
+      tile = line(`M0 0H${n3(s)}M0 ${n3(s)}H${n3(s)}`, PAPER_COLOURS.ruled, 0.6, "ic-paper-line");
+      break;
+    case "seyes": {
+      const q = s / 4;
+      tile = line(`M0 ${n3(q)}H${n3(s)}M0 ${n3(2 * q)}H${n3(s)}M0 ${n3(3 * q)}H${n3(s)}`, PAPER_COLOURS.seyesMinor, 0.4, "ic-paper-line") + line(`M0 0H${n3(s)}M0 ${n3(s)}H${n3(s)}M0 0V${n3(s)}M${n3(s)} 0V${n3(s)}`, PAPER_COLOURS.seyesMajor, 0.6, "ic-paper-major");
+      break;
+    }
+    case "dots": {
+      const r = n3(Math.min(1.2, Math.max(0.6, s / 20)));
+      tile = [[0, 0], [s, 0], [0, s], [s, s]].map(([x2, y2]) => `<circle class="ic-paper-dot" cx="${n3(x2)}" cy="${n3(y2)}" r="${r}" fill="${PAPER_COLOURS.dot}"/>`).join("");
+      break;
+    }
+  }
+  const { x, y, width, height } = box;
+  const margin = p.margin !== void 0 && p.margin >= x && p.margin <= x + width ? line(`M${n3(p.margin)} ${n3(y)}V${n3(y + height)}`, PAPER_COLOURS.margin, 0.8, "ic-paper-margin") : "";
+  return `<g class="ic-paper" data-paper="${p.kind}" pointer-events="none"><defs><pattern id="${id}" x="0" y="0" width="${n3(s)}" height="${n3(s)}" patternUnits="userSpaceOnUse">${tile}</pattern></defs><rect x="${n3(x)}" y="${n3(y)}" width="${n3(width)}" height="${n3(height)}" fill="url(#${id})"/>${margin}</g>`;
+}
+var PAPER_KINDS, PAPER_SPACING_MM, PAPER_MARGIN_STEPS, UNITS_PER_MM, MIN_SPACING, MAX_SPACING, MAX_COORDINATE, PAPER_COLOURS, n3;
+var init_paper = __esm({
+  "src/paper.ts"() {
+    "use strict";
+    PAPER_KINDS = ["blank", "squares", "ruled", "seyes", "dots"];
+    PAPER_SPACING_MM = { squares: 5, ruled: 8, seyes: 8, dots: 5 };
+    PAPER_MARGIN_STEPS = 4;
+    UNITS_PER_MM = 96 / 25.4;
+    MIN_SPACING = 2;
+    MAX_SPACING = 1e3;
+    MAX_COORDINATE = 1e5;
+    PAPER_COLOURS = {
+      squares: "#c8d0da",
+      ruled: "#a9bedb",
+      seyesMinor: "#c5d2ec",
+      seyesMajor: "#8f9bd3",
+      dot: "#98a4b3",
+      margin: "#e0848c"
+    };
+    n3 = (v) => String(Math.round(v * 1e3) / 1e3);
+  }
+});
+
 // node_modules/@pdf-lib/standard-fonts/node_modules/pako/lib/utils/common.js
 var require_common = __commonJS({
   "node_modules/@pdf-lib/standard-fonts/node_modules/pako/lib/utils/common.js"(exports) {
@@ -15867,7 +15979,7 @@ var require_trees = __commonJS({
       var base = desc.stat_desc.extra_base;
       var max_length = desc.stat_desc.max_length;
       var h2;
-      var n4, m;
+      var n5, m;
       var bits;
       var xbits;
       var f;
@@ -15877,25 +15989,25 @@ var require_trees = __commonJS({
       }
       tree[s.heap[s.heap_max] * 2 + 1] = 0;
       for (h2 = s.heap_max + 1; h2 < HEAP_SIZE2; h2++) {
-        n4 = s.heap[h2];
-        bits = tree[tree[n4 * 2 + 1] * 2 + 1] + 1;
+        n5 = s.heap[h2];
+        bits = tree[tree[n5 * 2 + 1] * 2 + 1] + 1;
         if (bits > max_length) {
           bits = max_length;
           overflow++;
         }
-        tree[n4 * 2 + 1] = bits;
-        if (n4 > max_code) {
+        tree[n5 * 2 + 1] = bits;
+        if (n5 > max_code) {
           continue;
         }
         s.bl_count[bits]++;
         xbits = 0;
-        if (n4 >= base) {
-          xbits = extra[n4 - base];
+        if (n5 >= base) {
+          xbits = extra[n5 - base];
         }
-        f = tree[n4 * 2];
+        f = tree[n5 * 2];
         s.opt_len += f * (bits + xbits);
         if (has_stree) {
-          s.static_len += f * (stree[n4 * 2 + 1] + xbits);
+          s.static_len += f * (stree[n5 * 2 + 1] + xbits);
         }
       }
       if (overflow === 0) {
@@ -15912,8 +16024,8 @@ var require_trees = __commonJS({
         overflow -= 2;
       } while (overflow > 0);
       for (bits = max_length; bits !== 0; bits--) {
-        n4 = s.bl_count[bits];
-        while (n4 !== 0) {
+        n5 = s.bl_count[bits];
+        while (n5 !== 0) {
           m = s.heap[--h2];
           if (m > max_code) {
             continue;
@@ -15922,7 +16034,7 @@ var require_trees = __commonJS({
             s.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
             tree[m * 2 + 1] = bits;
           }
-          n4--;
+          n5--;
         }
       }
     }
@@ -15930,20 +16042,20 @@ var require_trees = __commonJS({
       var next_code = new Array(MAX_BITS2 + 1);
       var code = 0;
       var bits;
-      var n4;
+      var n5;
       for (bits = 1; bits <= MAX_BITS2; bits++) {
         next_code[bits] = code = code + bl_count[bits - 1] << 1;
       }
-      for (n4 = 0; n4 <= max_code; n4++) {
-        var len = tree[n4 * 2 + 1];
+      for (n5 = 0; n5 <= max_code; n5++) {
+        var len = tree[n5 * 2 + 1];
         if (len === 0) {
           continue;
         }
-        tree[n4 * 2] = bi_reverse2(next_code[len]++, len);
+        tree[n5 * 2] = bi_reverse2(next_code[len]++, len);
       }
     }
     function tr_static_init2() {
-      var n4;
+      var n5;
       var bits;
       var length;
       var code;
@@ -15952,7 +16064,7 @@ var require_trees = __commonJS({
       length = 0;
       for (code = 0; code < LENGTH_CODES2 - 1; code++) {
         base_length2[code] = length;
-        for (n4 = 0; n4 < 1 << extra_lbits2[code]; n4++) {
+        for (n5 = 0; n5 < 1 << extra_lbits2[code]; n5++) {
           _length_code2[length++] = code;
         }
       }
@@ -15960,60 +16072,60 @@ var require_trees = __commonJS({
       dist = 0;
       for (code = 0; code < 16; code++) {
         base_dist2[code] = dist;
-        for (n4 = 0; n4 < 1 << extra_dbits2[code]; n4++) {
+        for (n5 = 0; n5 < 1 << extra_dbits2[code]; n5++) {
           _dist_code2[dist++] = code;
         }
       }
       dist >>= 7;
       for (; code < D_CODES2; code++) {
         base_dist2[code] = dist << 7;
-        for (n4 = 0; n4 < 1 << extra_dbits2[code] - 7; n4++) {
+        for (n5 = 0; n5 < 1 << extra_dbits2[code] - 7; n5++) {
           _dist_code2[256 + dist++] = code;
         }
       }
       for (bits = 0; bits <= MAX_BITS2; bits++) {
         bl_count[bits] = 0;
       }
-      n4 = 0;
-      while (n4 <= 143) {
-        static_ltree2[n4 * 2 + 1] = 8;
-        n4++;
+      n5 = 0;
+      while (n5 <= 143) {
+        static_ltree2[n5 * 2 + 1] = 8;
+        n5++;
         bl_count[8]++;
       }
-      while (n4 <= 255) {
-        static_ltree2[n4 * 2 + 1] = 9;
-        n4++;
+      while (n5 <= 255) {
+        static_ltree2[n5 * 2 + 1] = 9;
+        n5++;
         bl_count[9]++;
       }
-      while (n4 <= 279) {
-        static_ltree2[n4 * 2 + 1] = 7;
-        n4++;
+      while (n5 <= 279) {
+        static_ltree2[n5 * 2 + 1] = 7;
+        n5++;
         bl_count[7]++;
       }
-      while (n4 <= 287) {
-        static_ltree2[n4 * 2 + 1] = 8;
-        n4++;
+      while (n5 <= 287) {
+        static_ltree2[n5 * 2 + 1] = 8;
+        n5++;
         bl_count[8]++;
       }
       gen_codes2(static_ltree2, L_CODES2 + 1, bl_count);
-      for (n4 = 0; n4 < D_CODES2; n4++) {
-        static_dtree2[n4 * 2 + 1] = 5;
-        static_dtree2[n4 * 2] = bi_reverse2(n4, 5);
+      for (n5 = 0; n5 < D_CODES2; n5++) {
+        static_dtree2[n5 * 2 + 1] = 5;
+        static_dtree2[n5 * 2] = bi_reverse2(n5, 5);
       }
       static_l_desc2 = new StaticTreeDesc2(static_ltree2, extra_lbits2, LITERALS2 + 1, L_CODES2, MAX_BITS2);
       static_d_desc2 = new StaticTreeDesc2(static_dtree2, extra_dbits2, 0, D_CODES2, MAX_BITS2);
       static_bl_desc2 = new StaticTreeDesc2(new Array(0), extra_blbits2, 0, BL_CODES2, MAX_BL_BITS2);
     }
     function init_block2(s) {
-      var n4;
-      for (n4 = 0; n4 < L_CODES2; n4++) {
-        s.dyn_ltree[n4 * 2] = 0;
+      var n5;
+      for (n5 = 0; n5 < L_CODES2; n5++) {
+        s.dyn_ltree[n5 * 2] = 0;
       }
-      for (n4 = 0; n4 < D_CODES2; n4++) {
-        s.dyn_dtree[n4 * 2] = 0;
+      for (n5 = 0; n5 < D_CODES2; n5++) {
+        s.dyn_dtree[n5 * 2] = 0;
       }
-      for (n4 = 0; n4 < BL_CODES2; n4++) {
-        s.bl_tree[n4 * 2] = 0;
+      for (n5 = 0; n5 < BL_CODES2; n5++) {
+        s.bl_tree[n5 * 2] = 0;
       }
       s.dyn_ltree[END_BLOCK2 * 2] = 1;
       s.opt_len = s.static_len = 0;
@@ -16037,10 +16149,10 @@ var require_trees = __commonJS({
       utils.arraySet(s.pending_buf, s.window, buf, len, s.pending);
       s.pending += len;
     }
-    function smaller2(tree, n4, m, depth) {
-      var _n2 = n4 * 2;
+    function smaller2(tree, n5, m, depth) {
+      var _n2 = n5 * 2;
       var _m2 = m * 2;
-      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n4] <= depth[m];
+      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n5] <= depth[m];
     }
     function pqdownheap2(s, tree, k) {
       var v = s.heap[k];
@@ -16097,17 +16209,17 @@ var require_trees = __commonJS({
       var stree = desc.stat_desc.static_tree;
       var has_stree = desc.stat_desc.has_stree;
       var elems = desc.stat_desc.elems;
-      var n4, m;
+      var n5, m;
       var max_code = -1;
       var node;
       s.heap_len = 0;
       s.heap_max = HEAP_SIZE2;
-      for (n4 = 0; n4 < elems; n4++) {
-        if (tree[n4 * 2] !== 0) {
-          s.heap[++s.heap_len] = max_code = n4;
-          s.depth[n4] = 0;
+      for (n5 = 0; n5 < elems; n5++) {
+        if (tree[n5 * 2] !== 0) {
+          s.heap[++s.heap_len] = max_code = n5;
+          s.depth[n5] = 0;
         } else {
-          tree[n4 * 2 + 1] = 0;
+          tree[n5 * 2 + 1] = 0;
         }
       }
       while (s.heap_len < 2) {
@@ -16120,12 +16232,12 @@ var require_trees = __commonJS({
         }
       }
       desc.max_code = max_code;
-      for (n4 = s.heap_len >> 1; n4 >= 1; n4--) {
-        pqdownheap2(s, tree, n4);
+      for (n5 = s.heap_len >> 1; n5 >= 1; n5--) {
+        pqdownheap2(s, tree, n5);
       }
       node = elems;
       do {
-        n4 = s.heap[
+        n5 = s.heap[
           1
           /*SMALLEST*/
         ];
@@ -16143,11 +16255,11 @@ var require_trees = __commonJS({
           1
           /*SMALLEST*/
         ];
-        s.heap[--s.heap_max] = n4;
+        s.heap[--s.heap_max] = n5;
         s.heap[--s.heap_max] = m;
-        tree[node * 2] = tree[n4 * 2] + tree[m * 2];
-        s.depth[node] = (s.depth[n4] >= s.depth[m] ? s.depth[n4] : s.depth[m]) + 1;
-        tree[n4 * 2 + 1] = tree[m * 2 + 1] = node;
+        tree[node * 2] = tree[n5 * 2] + tree[m * 2];
+        s.depth[node] = (s.depth[n5] >= s.depth[m] ? s.depth[n5] : s.depth[m]) + 1;
+        tree[n5 * 2 + 1] = tree[m * 2 + 1] = node;
         s.heap[
           1
           /*SMALLEST*/
@@ -16167,7 +16279,7 @@ var require_trees = __commonJS({
       gen_codes2(tree, max_code, s.bl_count);
     }
     function scan_tree2(s, tree, max_code) {
-      var n4;
+      var n5;
       var prevlen = -1;
       var curlen;
       var nextlen = tree[0 * 2 + 1];
@@ -16179,9 +16291,9 @@ var require_trees = __commonJS({
         min_count = 3;
       }
       tree[(max_code + 1) * 2 + 1] = 65535;
-      for (n4 = 0; n4 <= max_code; n4++) {
+      for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n4 + 1) * 2 + 1];
+        nextlen = tree[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) {
           continue;
         } else if (count2 < min_count) {
@@ -16211,7 +16323,7 @@ var require_trees = __commonJS({
       }
     }
     function send_tree2(s, tree, max_code) {
-      var n4;
+      var n5;
       var prevlen = -1;
       var curlen;
       var nextlen = tree[0 * 2 + 1];
@@ -16222,9 +16334,9 @@ var require_trees = __commonJS({
         max_count = 138;
         min_count = 3;
       }
-      for (n4 = 0; n4 <= max_code; n4++) {
+      for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n4 + 1) * 2 + 1];
+        nextlen = tree[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) {
           continue;
         } else if (count2 < min_count) {
@@ -16285,17 +16397,17 @@ var require_trees = __commonJS({
     }
     function detect_data_type2(s) {
       var black_mask = 4093624447;
-      var n4;
-      for (n4 = 0; n4 <= 31; n4++, black_mask >>>= 1) {
-        if (black_mask & 1 && s.dyn_ltree[n4 * 2] !== 0) {
+      var n5;
+      for (n5 = 0; n5 <= 31; n5++, black_mask >>>= 1) {
+        if (black_mask & 1 && s.dyn_ltree[n5 * 2] !== 0) {
           return Z_BINARY2;
         }
       }
       if (s.dyn_ltree[9 * 2] !== 0 || s.dyn_ltree[10 * 2] !== 0 || s.dyn_ltree[13 * 2] !== 0) {
         return Z_TEXT2;
       }
-      for (n4 = 32; n4 < LITERALS2; n4++) {
-        if (s.dyn_ltree[n4 * 2] !== 0) {
+      for (n5 = 32; n5 < LITERALS2; n5++) {
+        if (s.dyn_ltree[n5 * 2] !== 0) {
           return Z_TEXT2;
         }
       }
@@ -16384,14 +16496,14 @@ var require_adler32 = __commonJS({
   "node_modules/@pdf-lib/standard-fonts/node_modules/pako/lib/zlib/adler32.js"(exports, module) {
     "use strict";
     function adler322(adler, buf, len, pos) {
-      var s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n4 = 0;
+      var s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n5 = 0;
       while (len !== 0) {
-        n4 = len > 2e3 ? 2e3 : len;
-        len -= n4;
+        n5 = len > 2e3 ? 2e3 : len;
+        len -= n5;
         do {
           s1 = s1 + buf[pos++] | 0;
           s2 = s2 + s1 | 0;
-        } while (--n4);
+        } while (--n5);
         s1 %= 65521;
         s2 %= 65521;
       }
@@ -16407,12 +16519,12 @@ var require_crc32 = __commonJS({
     "use strict";
     function makeTable2() {
       var c, table = [];
-      for (var n4 = 0; n4 < 256; n4++) {
-        c = n4;
+      for (var n5 = 0; n5 < 256; n5++) {
+        c = n5;
         for (var k = 0; k < 8; k++) {
           c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
         }
-        table[n4] = c;
+        table[n5] = c;
       }
       return table;
     }
@@ -16620,7 +16732,7 @@ var require_deflate = __commonJS({
     }
     function fill_window2(s) {
       var _w_size = s.w_size;
-      var p, n4, m, more, str;
+      var p, n5, m, more, str;
       do {
         more = s.window_size - s.lookahead - s.strstart;
         if (s.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD2)) {
@@ -16628,25 +16740,25 @@ var require_deflate = __commonJS({
           s.match_start -= _w_size;
           s.strstart -= _w_size;
           s.block_start -= _w_size;
-          n4 = s.hash_size;
-          p = n4;
+          n5 = s.hash_size;
+          p = n5;
           do {
             m = s.head[--p];
             s.head[p] = m >= _w_size ? m - _w_size : 0;
-          } while (--n4);
-          n4 = _w_size;
-          p = n4;
+          } while (--n5);
+          n5 = _w_size;
+          p = n5;
           do {
             m = s.prev[--p];
             s.prev[p] = m >= _w_size ? m - _w_size : 0;
-          } while (--n4);
+          } while (--n5);
           more += _w_size;
         }
         if (s.strm.avail_in === 0) {
           break;
         }
-        n4 = read_buf2(s.strm, s.window, s.strstart + s.lookahead, more);
-        s.lookahead += n4;
+        n5 = read_buf2(s.strm, s.window, s.strstart + s.lookahead, more);
+        s.lookahead += n5;
         if (s.lookahead + s.insert >= MIN_MATCH2) {
           str = s.strstart - s.insert;
           s.ins_h = s.window[str];
@@ -17431,7 +17543,7 @@ var require_deflate = __commonJS({
     function deflateSetDictionary2(strm, dictionary) {
       var dictLength = dictionary.length;
       var s;
-      var str, n4;
+      var str, n5;
       var wrap;
       var avail;
       var next;
@@ -17470,13 +17582,13 @@ var require_deflate = __commonJS({
       fill_window2(s);
       while (s.lookahead >= MIN_MATCH2) {
         str = s.strstart;
-        n4 = s.lookahead - (MIN_MATCH2 - 1);
+        n5 = s.lookahead - (MIN_MATCH2 - 1);
         do {
           s.ins_h = (s.ins_h << s.hash_shift ^ s.window[str + MIN_MATCH2 - 1]) & s.hash_mask;
           s.prev[str & s.w_mask] = s.head[s.ins_h];
           s.head[s.ins_h] = str;
           str++;
-        } while (--n4);
+        } while (--n5);
         s.strstart = str;
         s.lookahead = MIN_MATCH2 - 1;
         fill_window2(s);
@@ -18642,7 +18754,7 @@ var require_inflate = __commonJS({
       var ret;
       var hbuf = new utils.Buf8(4);
       var opts;
-      var n4;
+      var n5;
       var order = (
         /* permutation of code lengths */
         [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
@@ -19139,8 +19251,8 @@ var require_inflate = __commonJS({
                   state.lens[state.have++] = here_val;
                 } else {
                   if (here_val === 16) {
-                    n4 = here_bits + 2;
-                    while (bits < n4) {
+                    n5 = here_bits + 2;
+                    while (bits < n5) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -19160,8 +19272,8 @@ var require_inflate = __commonJS({
                     hold >>>= 2;
                     bits -= 2;
                   } else if (here_val === 17) {
-                    n4 = here_bits + 3;
-                    while (bits < n4) {
+                    n5 = here_bits + 3;
+                    while (bits < n5) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -19176,8 +19288,8 @@ var require_inflate = __commonJS({
                     hold >>>= 3;
                     bits -= 3;
                   } else {
-                    n4 = here_bits + 7;
-                    while (bits < n4) {
+                    n5 = here_bits + 7;
+                    while (bits < n5) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -19321,8 +19433,8 @@ var require_inflate = __commonJS({
             /* falls through */
             case LENEXT:
               if (state.extra) {
-                n4 = state.extra;
-                while (bits < n4) {
+                n5 = state.extra;
+                while (bits < n5) {
                   if (have === 0) {
                     break inf_leave;
                   }
@@ -19391,8 +19503,8 @@ var require_inflate = __commonJS({
             /* falls through */
             case DISTEXT:
               if (state.extra) {
-                n4 = state.extra;
-                while (bits < n4) {
+                n5 = state.extra;
+                while (bits < n5) {
                   if (have === 0) {
                     break inf_leave;
                   }
@@ -20402,7 +20514,7 @@ var init_pako = __esm({
       const base = desc.stat_desc.extra_base;
       const max_length = desc.stat_desc.max_length;
       let h2;
-      let n4, m;
+      let n5, m;
       let bits;
       let xbits;
       let f;
@@ -20410,20 +20522,20 @@ var init_pako = __esm({
       for (bits = 0; bits <= MAX_BITS; bits++) s.bl_count[bits] = 0;
       tree[s.heap[s.heap_max] * 2 + 1] = 0;
       for (h2 = s.heap_max + 1; h2 < HEAP_SIZE$1; h2++) {
-        n4 = s.heap[h2];
-        bits = tree[tree[n4 * 2 + 1] * 2 + 1] + 1;
+        n5 = s.heap[h2];
+        bits = tree[tree[n5 * 2 + 1] * 2 + 1] + 1;
         if (bits > max_length) {
           bits = max_length;
           overflow++;
         }
-        tree[n4 * 2 + 1] = bits;
-        if (n4 > max_code) continue;
+        tree[n5 * 2 + 1] = bits;
+        if (n5 > max_code) continue;
         s.bl_count[bits]++;
         xbits = 0;
-        if (n4 >= base) xbits = extra[n4 - base];
-        f = tree[n4 * 2];
+        if (n5 >= base) xbits = extra[n5 - base];
+        f = tree[n5 * 2];
         s.opt_len += f * (bits + xbits);
-        if (has_stree) s.static_len += f * (stree[n4 * 2 + 1] + xbits);
+        if (has_stree) s.static_len += f * (stree[n5 * 2 + 1] + xbits);
       }
       if (overflow === 0) return;
       do {
@@ -20435,15 +20547,15 @@ var init_pako = __esm({
         overflow -= 2;
       } while (overflow > 0);
       for (bits = max_length; bits !== 0; bits--) {
-        n4 = s.bl_count[bits];
-        while (n4 !== 0) {
+        n5 = s.bl_count[bits];
+        while (n5 !== 0) {
           m = s.heap[--h2];
           if (m > max_code) continue;
           if (tree[m * 2 + 1] !== bits) {
             s.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
             tree[m * 2 + 1] = bits;
           }
-          n4--;
+          n5--;
         }
       }
     };
@@ -20451,19 +20563,19 @@ var init_pako = __esm({
       const next_code = new Array(16);
       let code = 0;
       let bits;
-      let n4;
+      let n5;
       for (bits = 1; bits <= MAX_BITS; bits++) {
         code = code + bl_count[bits - 1] << 1;
         next_code[bits] = code;
       }
-      for (n4 = 0; n4 <= max_code; n4++) {
-        let len = tree[n4 * 2 + 1];
+      for (n5 = 0; n5 <= max_code; n5++) {
+        let len = tree[n5 * 2 + 1];
         if (len === 0) continue;
-        tree[n4 * 2] = bi_reverse(next_code[len]++, len);
+        tree[n5 * 2] = bi_reverse(next_code[len]++, len);
       }
     };
     tr_static_init = () => {
-      let n4;
+      let n5;
       let bits;
       let length;
       let code;
@@ -20472,55 +20584,55 @@ var init_pako = __esm({
       length = 0;
       for (code = 0; code < LENGTH_CODES - 1; code++) {
         base_length[code] = length;
-        for (n4 = 0; n4 < 1 << extra_lbits[code]; n4++) _length_code[length++] = code;
+        for (n5 = 0; n5 < 1 << extra_lbits[code]; n5++) _length_code[length++] = code;
       }
       _length_code[length - 1] = code;
       dist = 0;
       for (code = 0; code < 16; code++) {
         base_dist[code] = dist;
-        for (n4 = 0; n4 < 1 << extra_dbits[code]; n4++) _dist_code[dist++] = code;
+        for (n5 = 0; n5 < 1 << extra_dbits[code]; n5++) _dist_code[dist++] = code;
       }
       dist >>= 7;
       for (; code < D_CODES; code++) {
         base_dist[code] = dist << 7;
-        for (n4 = 0; n4 < 1 << extra_dbits[code] - 7; n4++) _dist_code[256 + dist++] = code;
+        for (n5 = 0; n5 < 1 << extra_dbits[code] - 7; n5++) _dist_code[256 + dist++] = code;
       }
       for (bits = 0; bits <= MAX_BITS; bits++) bl_count[bits] = 0;
-      n4 = 0;
-      while (n4 <= 143) {
-        static_ltree[n4 * 2 + 1] = 8;
-        n4++;
+      n5 = 0;
+      while (n5 <= 143) {
+        static_ltree[n5 * 2 + 1] = 8;
+        n5++;
         bl_count[8]++;
       }
-      while (n4 <= 255) {
-        static_ltree[n4 * 2 + 1] = 9;
-        n4++;
+      while (n5 <= 255) {
+        static_ltree[n5 * 2 + 1] = 9;
+        n5++;
         bl_count[9]++;
       }
-      while (n4 <= 279) {
-        static_ltree[n4 * 2 + 1] = 7;
-        n4++;
+      while (n5 <= 279) {
+        static_ltree[n5 * 2 + 1] = 7;
+        n5++;
         bl_count[7]++;
       }
-      while (n4 <= 287) {
-        static_ltree[n4 * 2 + 1] = 8;
-        n4++;
+      while (n5 <= 287) {
+        static_ltree[n5 * 2 + 1] = 8;
+        n5++;
         bl_count[8]++;
       }
       gen_codes(static_ltree, 287, bl_count);
-      for (n4 = 0; n4 < D_CODES; n4++) {
-        static_dtree[n4 * 2 + 1] = 5;
-        static_dtree[n4 * 2] = bi_reverse(n4, 5);
+      for (n5 = 0; n5 < D_CODES; n5++) {
+        static_dtree[n5 * 2 + 1] = 5;
+        static_dtree[n5 * 2] = bi_reverse(n5, 5);
       }
       static_l_desc = new StaticTreeDesc(static_ltree, extra_lbits, 257, L_CODES, MAX_BITS);
       static_d_desc = new StaticTreeDesc(static_dtree, extra_dbits, 0, D_CODES, MAX_BITS);
       static_bl_desc = new StaticTreeDesc(new Array(0), extra_blbits, 0, BL_CODES, MAX_BL_BITS);
     };
     init_block = (s) => {
-      let n4;
-      for (n4 = 0; n4 < L_CODES; n4++) s.dyn_ltree[n4 * 2] = 0;
-      for (n4 = 0; n4 < D_CODES; n4++) s.dyn_dtree[n4 * 2] = 0;
-      for (n4 = 0; n4 < BL_CODES; n4++) s.bl_tree[n4 * 2] = 0;
+      let n5;
+      for (n5 = 0; n5 < L_CODES; n5++) s.dyn_ltree[n5 * 2] = 0;
+      for (n5 = 0; n5 < D_CODES; n5++) s.dyn_dtree[n5 * 2] = 0;
+      for (n5 = 0; n5 < BL_CODES; n5++) s.bl_tree[n5 * 2] = 0;
       s.dyn_ltree[END_BLOCK * 2] = 1;
       s.opt_len = s.static_len = 0;
       s.sym_next = s.matches = 0;
@@ -20531,10 +20643,10 @@ var init_pako = __esm({
       s.bi_buf = 0;
       s.bi_valid = 0;
     };
-    smaller = (tree, n4, m, depth) => {
-      const _n2 = n4 * 2;
+    smaller = (tree, n5, m, depth) => {
+      const _n2 = n5 * 2;
       const _m2 = m * 2;
-      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n4] <= depth[m];
+      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n5] <= depth[m];
     };
     pqdownheap = (s, tree, k) => {
       const v = s.heap[k];
@@ -20584,15 +20696,15 @@ var init_pako = __esm({
       const stree = desc.stat_desc.static_tree;
       const has_stree = desc.stat_desc.has_stree;
       const elems = desc.stat_desc.elems;
-      let n4, m;
+      let n5, m;
       let max_code = -1;
       let node;
       s.heap_len = 0;
       s.heap_max = HEAP_SIZE$1;
-      for (n4 = 0; n4 < elems; n4++) if (tree[n4 * 2] !== 0) {
-        s.heap[++s.heap_len] = max_code = n4;
-        s.depth[n4] = 0;
-      } else tree[n4 * 2 + 1] = 0;
+      for (n5 = 0; n5 < elems; n5++) if (tree[n5 * 2] !== 0) {
+        s.heap[++s.heap_len] = max_code = n5;
+        s.depth[n5] = 0;
+      } else tree[n5 * 2 + 1] = 0;
       while (s.heap_len < 2) {
         node = s.heap[++s.heap_len] = max_code < 2 ? ++max_code : 0;
         tree[node * 2] = 1;
@@ -20601,18 +20713,18 @@ var init_pako = __esm({
         if (has_stree) s.static_len -= stree[node * 2 + 1];
       }
       desc.max_code = max_code;
-      for (n4 = s.heap_len >> 1; n4 >= 1; n4--) pqdownheap(s, tree, n4);
+      for (n5 = s.heap_len >> 1; n5 >= 1; n5--) pqdownheap(s, tree, n5);
       node = elems;
       do {
-        n4 = s.heap[1];
+        n5 = s.heap[1];
         s.heap[1] = s.heap[s.heap_len--];
         pqdownheap(s, tree, 1);
         m = s.heap[1];
-        s.heap[--s.heap_max] = n4;
+        s.heap[--s.heap_max] = n5;
         s.heap[--s.heap_max] = m;
-        tree[node * 2] = tree[n4 * 2] + tree[m * 2];
-        s.depth[node] = (s.depth[n4] >= s.depth[m] ? s.depth[n4] : s.depth[m]) + 1;
-        tree[n4 * 2 + 1] = tree[m * 2 + 1] = node;
+        tree[node * 2] = tree[n5 * 2] + tree[m * 2];
+        s.depth[node] = (s.depth[n5] >= s.depth[m] ? s.depth[n5] : s.depth[m]) + 1;
+        tree[n5 * 2 + 1] = tree[m * 2 + 1] = node;
         s.heap[1] = node++;
         pqdownheap(s, tree, 1);
       } while (s.heap_len >= 2);
@@ -20621,7 +20733,7 @@ var init_pako = __esm({
       gen_codes(tree, max_code, s.bl_count);
     };
     scan_tree = (s, tree, max_code) => {
-      let n4;
+      let n5;
       let prevlen = -1;
       let curlen;
       let nextlen = tree[1];
@@ -20633,9 +20745,9 @@ var init_pako = __esm({
         min_count = 3;
       }
       tree[(max_code + 1) * 2 + 1] = 65535;
-      for (n4 = 0; n4 <= max_code; n4++) {
+      for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n4 + 1) * 2 + 1];
+        nextlen = tree[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) continue;
         else if (count2 < min_count) s.bl_tree[curlen * 2] += count2;
         else if (curlen !== 0) {
@@ -20658,7 +20770,7 @@ var init_pako = __esm({
       }
     };
     send_tree = (s, tree, max_code) => {
-      let n4;
+      let n5;
       let prevlen = -1;
       let curlen;
       let nextlen = tree[1];
@@ -20669,9 +20781,9 @@ var init_pako = __esm({
         max_count = 138;
         min_count = 3;
       }
-      for (n4 = 0; n4 <= max_code; n4++) {
+      for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n4 + 1) * 2 + 1];
+        nextlen = tree[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) continue;
         else if (count2 < min_count) do
           send_code(s, curlen, s.bl_tree);
@@ -20724,10 +20836,10 @@ var init_pako = __esm({
     };
     detect_data_type = (s) => {
       let block_mask = 4093624447;
-      let n4;
-      for (n4 = 0; n4 <= 31; n4++, block_mask >>>= 1) if (block_mask & 1 && s.dyn_ltree[n4 * 2] !== 0) return Z_BINARY;
+      let n5;
+      for (n5 = 0; n5 <= 31; n5++, block_mask >>>= 1) if (block_mask & 1 && s.dyn_ltree[n5 * 2] !== 0) return Z_BINARY;
       if (s.dyn_ltree[18] !== 0 || s.dyn_ltree[20] !== 0 || s.dyn_ltree[26] !== 0) return Z_TEXT;
-      for (n4 = 32; n4 < LITERALS; n4++) if (s.dyn_ltree[n4 * 2] !== 0) return Z_TEXT;
+      for (n5 = 32; n5 < LITERALS; n5++) if (s.dyn_ltree[n5 * 2] !== 0) return Z_TEXT;
       return Z_BINARY;
     };
     static_init_done = false;
@@ -20794,14 +20906,14 @@ var init_pako = __esm({
       return s.sym_next === s.sym_end;
     };
     adler32 = (adler, buf, len, pos) => {
-      let s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n4 = 0;
+      let s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n5 = 0;
       while (len !== 0) {
-        n4 = len > 2e3 ? 2e3 : len;
-        len -= n4;
+        n5 = len > 2e3 ? 2e3 : len;
+        len -= n5;
         do {
           s1 = s1 + buf[pos++] | 0;
           s2 = s2 + s1 | 0;
-        } while (--n4);
+        } while (--n5);
         s1 %= 65521;
         s2 %= 65521;
       }
@@ -20810,16 +20922,16 @@ var init_pako = __esm({
     makeTable = () => {
       const table = new Uint32Array(256 * 8);
       let c;
-      for (let n4 = 0; n4 < 256; n4++) {
-        c = n4;
+      for (let n5 = 0; n5 < 256; n5++) {
+        c = n5;
         for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
-        table[n4] = c;
+        table[n5] = c;
       }
-      for (let n4 = 0; n4 < 256; n4++) {
-        c = table[n4];
+      for (let n5 = 0; n5 < 256; n5++) {
+        c = table[n5];
         for (let k = 256; k < 256 * 8; k += 256) {
           c = table[c & 255] ^ c >>> 8;
-          table[k + n4] = c;
+          table[k + n5] = c;
         }
       }
       return table;
@@ -20879,21 +20991,21 @@ var init_pako = __esm({
       while (--len >= 0) buf[len] = 0;
     };
     slide_hash = (s) => {
-      let n4, m;
+      let n5, m;
       let p;
       let wsize = s.w_size;
-      n4 = s.hash_size;
-      p = n4;
+      n5 = s.hash_size;
+      p = n5;
       do {
         m = s.head[--p];
         s.head[p] = m >= wsize ? m - wsize : 0;
-      } while (--n4);
-      n4 = wsize;
-      p = n4;
+      } while (--n5);
+      n5 = wsize;
+      p = n5;
       do {
         m = s.prev[--p];
         s.prev[p] = m >= wsize ? m - wsize : 0;
-      } while (--n4);
+      } while (--n5);
     };
     HASH = (s, prev, data) => (prev << s.hash_shift ^ data) & s.hash_mask;
     INSERT_STRING = (s, str) => {
@@ -20984,7 +21096,7 @@ var init_pako = __esm({
     };
     fill_window = (s) => {
       const _w_size = s.w_size;
-      let n4, more, str;
+      let n5, more, str;
       do {
         more = s.window_size - s.lookahead - s.strstart;
         if (s.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD)) {
@@ -20997,8 +21109,8 @@ var init_pako = __esm({
           more += _w_size;
         }
         if (s.strm.avail_in === 0) break;
-        n4 = read_buf(s.strm, s.window, s.strstart + s.lookahead, more);
-        s.lookahead += n4;
+        n5 = read_buf(s.strm, s.window, s.strstart + s.lookahead, more);
+        s.lookahead += n5;
         if (!s.legacy_hash) {
           if (s.lookahead + s.insert > MIN_MATCH) {
             str = s.strstart - s.insert;
@@ -21723,11 +21835,11 @@ var init_pako = __esm({
       fill_window(s);
       while (s.lookahead >= MIN_MATCH) {
         let str = s.strstart;
-        let n4 = s.lookahead - (MIN_MATCH - 1);
+        let n5 = s.lookahead - (MIN_MATCH - 1);
         do {
           INSERT_STRING(s, str);
           str++;
-        } while (--n4);
+        } while (--n5);
         s.strstart = str;
         s.lookahead = MIN_MATCH - 1;
         fill_window(s);
@@ -22310,7 +22422,7 @@ var require_trees2 = __commonJS({
       var base = desc.stat_desc.extra_base;
       var max_length = desc.stat_desc.max_length;
       var h2;
-      var n4, m;
+      var n5, m;
       var bits;
       var xbits;
       var f;
@@ -22320,25 +22432,25 @@ var require_trees2 = __commonJS({
       }
       tree[s.heap[s.heap_max] * 2 + 1] = 0;
       for (h2 = s.heap_max + 1; h2 < HEAP_SIZE2; h2++) {
-        n4 = s.heap[h2];
-        bits = tree[tree[n4 * 2 + 1] * 2 + 1] + 1;
+        n5 = s.heap[h2];
+        bits = tree[tree[n5 * 2 + 1] * 2 + 1] + 1;
         if (bits > max_length) {
           bits = max_length;
           overflow++;
         }
-        tree[n4 * 2 + 1] = bits;
-        if (n4 > max_code) {
+        tree[n5 * 2 + 1] = bits;
+        if (n5 > max_code) {
           continue;
         }
         s.bl_count[bits]++;
         xbits = 0;
-        if (n4 >= base) {
-          xbits = extra[n4 - base];
+        if (n5 >= base) {
+          xbits = extra[n5 - base];
         }
-        f = tree[n4 * 2];
+        f = tree[n5 * 2];
         s.opt_len += f * (bits + xbits);
         if (has_stree) {
-          s.static_len += f * (stree[n4 * 2 + 1] + xbits);
+          s.static_len += f * (stree[n5 * 2 + 1] + xbits);
         }
       }
       if (overflow === 0) {
@@ -22355,8 +22467,8 @@ var require_trees2 = __commonJS({
         overflow -= 2;
       } while (overflow > 0);
       for (bits = max_length; bits !== 0; bits--) {
-        n4 = s.bl_count[bits];
-        while (n4 !== 0) {
+        n5 = s.bl_count[bits];
+        while (n5 !== 0) {
           m = s.heap[--h2];
           if (m > max_code) {
             continue;
@@ -22365,7 +22477,7 @@ var require_trees2 = __commonJS({
             s.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
             tree[m * 2 + 1] = bits;
           }
-          n4--;
+          n5--;
         }
       }
     }
@@ -22373,20 +22485,20 @@ var require_trees2 = __commonJS({
       var next_code = new Array(MAX_BITS2 + 1);
       var code = 0;
       var bits;
-      var n4;
+      var n5;
       for (bits = 1; bits <= MAX_BITS2; bits++) {
         next_code[bits] = code = code + bl_count[bits - 1] << 1;
       }
-      for (n4 = 0; n4 <= max_code; n4++) {
-        var len = tree[n4 * 2 + 1];
+      for (n5 = 0; n5 <= max_code; n5++) {
+        var len = tree[n5 * 2 + 1];
         if (len === 0) {
           continue;
         }
-        tree[n4 * 2] = bi_reverse2(next_code[len]++, len);
+        tree[n5 * 2] = bi_reverse2(next_code[len]++, len);
       }
     }
     function tr_static_init2() {
-      var n4;
+      var n5;
       var bits;
       var length;
       var code;
@@ -22395,7 +22507,7 @@ var require_trees2 = __commonJS({
       length = 0;
       for (code = 0; code < LENGTH_CODES2 - 1; code++) {
         base_length2[code] = length;
-        for (n4 = 0; n4 < 1 << extra_lbits2[code]; n4++) {
+        for (n5 = 0; n5 < 1 << extra_lbits2[code]; n5++) {
           _length_code2[length++] = code;
         }
       }
@@ -22403,60 +22515,60 @@ var require_trees2 = __commonJS({
       dist = 0;
       for (code = 0; code < 16; code++) {
         base_dist2[code] = dist;
-        for (n4 = 0; n4 < 1 << extra_dbits2[code]; n4++) {
+        for (n5 = 0; n5 < 1 << extra_dbits2[code]; n5++) {
           _dist_code2[dist++] = code;
         }
       }
       dist >>= 7;
       for (; code < D_CODES2; code++) {
         base_dist2[code] = dist << 7;
-        for (n4 = 0; n4 < 1 << extra_dbits2[code] - 7; n4++) {
+        for (n5 = 0; n5 < 1 << extra_dbits2[code] - 7; n5++) {
           _dist_code2[256 + dist++] = code;
         }
       }
       for (bits = 0; bits <= MAX_BITS2; bits++) {
         bl_count[bits] = 0;
       }
-      n4 = 0;
-      while (n4 <= 143) {
-        static_ltree2[n4 * 2 + 1] = 8;
-        n4++;
+      n5 = 0;
+      while (n5 <= 143) {
+        static_ltree2[n5 * 2 + 1] = 8;
+        n5++;
         bl_count[8]++;
       }
-      while (n4 <= 255) {
-        static_ltree2[n4 * 2 + 1] = 9;
-        n4++;
+      while (n5 <= 255) {
+        static_ltree2[n5 * 2 + 1] = 9;
+        n5++;
         bl_count[9]++;
       }
-      while (n4 <= 279) {
-        static_ltree2[n4 * 2 + 1] = 7;
-        n4++;
+      while (n5 <= 279) {
+        static_ltree2[n5 * 2 + 1] = 7;
+        n5++;
         bl_count[7]++;
       }
-      while (n4 <= 287) {
-        static_ltree2[n4 * 2 + 1] = 8;
-        n4++;
+      while (n5 <= 287) {
+        static_ltree2[n5 * 2 + 1] = 8;
+        n5++;
         bl_count[8]++;
       }
       gen_codes2(static_ltree2, L_CODES2 + 1, bl_count);
-      for (n4 = 0; n4 < D_CODES2; n4++) {
-        static_dtree2[n4 * 2 + 1] = 5;
-        static_dtree2[n4 * 2] = bi_reverse2(n4, 5);
+      for (n5 = 0; n5 < D_CODES2; n5++) {
+        static_dtree2[n5 * 2 + 1] = 5;
+        static_dtree2[n5 * 2] = bi_reverse2(n5, 5);
       }
       static_l_desc2 = new StaticTreeDesc2(static_ltree2, extra_lbits2, LITERALS2 + 1, L_CODES2, MAX_BITS2);
       static_d_desc2 = new StaticTreeDesc2(static_dtree2, extra_dbits2, 0, D_CODES2, MAX_BITS2);
       static_bl_desc2 = new StaticTreeDesc2(new Array(0), extra_blbits2, 0, BL_CODES2, MAX_BL_BITS2);
     }
     function init_block2(s) {
-      var n4;
-      for (n4 = 0; n4 < L_CODES2; n4++) {
-        s.dyn_ltree[n4 * 2] = 0;
+      var n5;
+      for (n5 = 0; n5 < L_CODES2; n5++) {
+        s.dyn_ltree[n5 * 2] = 0;
       }
-      for (n4 = 0; n4 < D_CODES2; n4++) {
-        s.dyn_dtree[n4 * 2] = 0;
+      for (n5 = 0; n5 < D_CODES2; n5++) {
+        s.dyn_dtree[n5 * 2] = 0;
       }
-      for (n4 = 0; n4 < BL_CODES2; n4++) {
-        s.bl_tree[n4 * 2] = 0;
+      for (n5 = 0; n5 < BL_CODES2; n5++) {
+        s.bl_tree[n5 * 2] = 0;
       }
       s.dyn_ltree[END_BLOCK2 * 2] = 1;
       s.opt_len = s.static_len = 0;
@@ -22480,10 +22592,10 @@ var require_trees2 = __commonJS({
       utils.arraySet(s.pending_buf, s.window, buf, len, s.pending);
       s.pending += len;
     }
-    function smaller2(tree, n4, m, depth) {
-      var _n2 = n4 * 2;
+    function smaller2(tree, n5, m, depth) {
+      var _n2 = n5 * 2;
       var _m2 = m * 2;
-      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n4] <= depth[m];
+      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n5] <= depth[m];
     }
     function pqdownheap2(s, tree, k) {
       var v = s.heap[k];
@@ -22540,17 +22652,17 @@ var require_trees2 = __commonJS({
       var stree = desc.stat_desc.static_tree;
       var has_stree = desc.stat_desc.has_stree;
       var elems = desc.stat_desc.elems;
-      var n4, m;
+      var n5, m;
       var max_code = -1;
       var node;
       s.heap_len = 0;
       s.heap_max = HEAP_SIZE2;
-      for (n4 = 0; n4 < elems; n4++) {
-        if (tree[n4 * 2] !== 0) {
-          s.heap[++s.heap_len] = max_code = n4;
-          s.depth[n4] = 0;
+      for (n5 = 0; n5 < elems; n5++) {
+        if (tree[n5 * 2] !== 0) {
+          s.heap[++s.heap_len] = max_code = n5;
+          s.depth[n5] = 0;
         } else {
-          tree[n4 * 2 + 1] = 0;
+          tree[n5 * 2 + 1] = 0;
         }
       }
       while (s.heap_len < 2) {
@@ -22563,12 +22675,12 @@ var require_trees2 = __commonJS({
         }
       }
       desc.max_code = max_code;
-      for (n4 = s.heap_len >> 1; n4 >= 1; n4--) {
-        pqdownheap2(s, tree, n4);
+      for (n5 = s.heap_len >> 1; n5 >= 1; n5--) {
+        pqdownheap2(s, tree, n5);
       }
       node = elems;
       do {
-        n4 = s.heap[
+        n5 = s.heap[
           1
           /*SMALLEST*/
         ];
@@ -22586,11 +22698,11 @@ var require_trees2 = __commonJS({
           1
           /*SMALLEST*/
         ];
-        s.heap[--s.heap_max] = n4;
+        s.heap[--s.heap_max] = n5;
         s.heap[--s.heap_max] = m;
-        tree[node * 2] = tree[n4 * 2] + tree[m * 2];
-        s.depth[node] = (s.depth[n4] >= s.depth[m] ? s.depth[n4] : s.depth[m]) + 1;
-        tree[n4 * 2 + 1] = tree[m * 2 + 1] = node;
+        tree[node * 2] = tree[n5 * 2] + tree[m * 2];
+        s.depth[node] = (s.depth[n5] >= s.depth[m] ? s.depth[n5] : s.depth[m]) + 1;
+        tree[n5 * 2 + 1] = tree[m * 2 + 1] = node;
         s.heap[
           1
           /*SMALLEST*/
@@ -22610,7 +22722,7 @@ var require_trees2 = __commonJS({
       gen_codes2(tree, max_code, s.bl_count);
     }
     function scan_tree2(s, tree, max_code) {
-      var n4;
+      var n5;
       var prevlen = -1;
       var curlen;
       var nextlen = tree[0 * 2 + 1];
@@ -22622,9 +22734,9 @@ var require_trees2 = __commonJS({
         min_count = 3;
       }
       tree[(max_code + 1) * 2 + 1] = 65535;
-      for (n4 = 0; n4 <= max_code; n4++) {
+      for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n4 + 1) * 2 + 1];
+        nextlen = tree[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) {
           continue;
         } else if (count2 < min_count) {
@@ -22654,7 +22766,7 @@ var require_trees2 = __commonJS({
       }
     }
     function send_tree2(s, tree, max_code) {
-      var n4;
+      var n5;
       var prevlen = -1;
       var curlen;
       var nextlen = tree[0 * 2 + 1];
@@ -22665,9 +22777,9 @@ var require_trees2 = __commonJS({
         max_count = 138;
         min_count = 3;
       }
-      for (n4 = 0; n4 <= max_code; n4++) {
+      for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n4 + 1) * 2 + 1];
+        nextlen = tree[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) {
           continue;
         } else if (count2 < min_count) {
@@ -22728,17 +22840,17 @@ var require_trees2 = __commonJS({
     }
     function detect_data_type2(s) {
       var black_mask = 4093624447;
-      var n4;
-      for (n4 = 0; n4 <= 31; n4++, black_mask >>>= 1) {
-        if (black_mask & 1 && s.dyn_ltree[n4 * 2] !== 0) {
+      var n5;
+      for (n5 = 0; n5 <= 31; n5++, black_mask >>>= 1) {
+        if (black_mask & 1 && s.dyn_ltree[n5 * 2] !== 0) {
           return Z_BINARY2;
         }
       }
       if (s.dyn_ltree[9 * 2] !== 0 || s.dyn_ltree[10 * 2] !== 0 || s.dyn_ltree[13 * 2] !== 0) {
         return Z_TEXT2;
       }
-      for (n4 = 32; n4 < LITERALS2; n4++) {
-        if (s.dyn_ltree[n4 * 2] !== 0) {
+      for (n5 = 32; n5 < LITERALS2; n5++) {
+        if (s.dyn_ltree[n5 * 2] !== 0) {
           return Z_TEXT2;
         }
       }
@@ -22827,14 +22939,14 @@ var require_adler322 = __commonJS({
   "node_modules/@pdf-lib/upng/node_modules/pako/lib/zlib/adler32.js"(exports, module) {
     "use strict";
     function adler322(adler, buf, len, pos) {
-      var s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n4 = 0;
+      var s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n5 = 0;
       while (len !== 0) {
-        n4 = len > 2e3 ? 2e3 : len;
-        len -= n4;
+        n5 = len > 2e3 ? 2e3 : len;
+        len -= n5;
         do {
           s1 = s1 + buf[pos++] | 0;
           s2 = s2 + s1 | 0;
-        } while (--n4);
+        } while (--n5);
         s1 %= 65521;
         s2 %= 65521;
       }
@@ -22850,12 +22962,12 @@ var require_crc322 = __commonJS({
     "use strict";
     function makeTable2() {
       var c, table = [];
-      for (var n4 = 0; n4 < 256; n4++) {
-        c = n4;
+      for (var n5 = 0; n5 < 256; n5++) {
+        c = n5;
         for (var k = 0; k < 8; k++) {
           c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
         }
-        table[n4] = c;
+        table[n5] = c;
       }
       return table;
     }
@@ -23063,7 +23175,7 @@ var require_deflate3 = __commonJS({
     }
     function fill_window2(s) {
       var _w_size = s.w_size;
-      var p, n4, m, more, str;
+      var p, n5, m, more, str;
       do {
         more = s.window_size - s.lookahead - s.strstart;
         if (s.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD2)) {
@@ -23071,25 +23183,25 @@ var require_deflate3 = __commonJS({
           s.match_start -= _w_size;
           s.strstart -= _w_size;
           s.block_start -= _w_size;
-          n4 = s.hash_size;
-          p = n4;
+          n5 = s.hash_size;
+          p = n5;
           do {
             m = s.head[--p];
             s.head[p] = m >= _w_size ? m - _w_size : 0;
-          } while (--n4);
-          n4 = _w_size;
-          p = n4;
+          } while (--n5);
+          n5 = _w_size;
+          p = n5;
           do {
             m = s.prev[--p];
             s.prev[p] = m >= _w_size ? m - _w_size : 0;
-          } while (--n4);
+          } while (--n5);
           more += _w_size;
         }
         if (s.strm.avail_in === 0) {
           break;
         }
-        n4 = read_buf2(s.strm, s.window, s.strstart + s.lookahead, more);
-        s.lookahead += n4;
+        n5 = read_buf2(s.strm, s.window, s.strstart + s.lookahead, more);
+        s.lookahead += n5;
         if (s.lookahead + s.insert >= MIN_MATCH2) {
           str = s.strstart - s.insert;
           s.ins_h = s.window[str];
@@ -23874,7 +23986,7 @@ var require_deflate3 = __commonJS({
     function deflateSetDictionary2(strm, dictionary) {
       var dictLength = dictionary.length;
       var s;
-      var str, n4;
+      var str, n5;
       var wrap;
       var avail;
       var next;
@@ -23913,13 +24025,13 @@ var require_deflate3 = __commonJS({
       fill_window2(s);
       while (s.lookahead >= MIN_MATCH2) {
         str = s.strstart;
-        n4 = s.lookahead - (MIN_MATCH2 - 1);
+        n5 = s.lookahead - (MIN_MATCH2 - 1);
         do {
           s.ins_h = (s.ins_h << s.hash_shift ^ s.window[str + MIN_MATCH2 - 1]) & s.hash_mask;
           s.prev[str & s.w_mask] = s.head[s.ins_h];
           s.head[s.ins_h] = str;
           str++;
-        } while (--n4);
+        } while (--n5);
         s.strstart = str;
         s.lookahead = MIN_MATCH2 - 1;
         fill_window2(s);
@@ -25085,7 +25197,7 @@ var require_inflate3 = __commonJS({
       var ret;
       var hbuf = new utils.Buf8(4);
       var opts;
-      var n4;
+      var n5;
       var order = (
         /* permutation of code lengths */
         [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
@@ -25582,8 +25694,8 @@ var require_inflate3 = __commonJS({
                   state.lens[state.have++] = here_val;
                 } else {
                   if (here_val === 16) {
-                    n4 = here_bits + 2;
-                    while (bits < n4) {
+                    n5 = here_bits + 2;
+                    while (bits < n5) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -25603,8 +25715,8 @@ var require_inflate3 = __commonJS({
                     hold >>>= 2;
                     bits -= 2;
                   } else if (here_val === 17) {
-                    n4 = here_bits + 3;
-                    while (bits < n4) {
+                    n5 = here_bits + 3;
+                    while (bits < n5) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -25619,8 +25731,8 @@ var require_inflate3 = __commonJS({
                     hold >>>= 3;
                     bits -= 3;
                   } else {
-                    n4 = here_bits + 7;
-                    while (bits < n4) {
+                    n5 = here_bits + 7;
+                    while (bits < n5) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -25764,8 +25876,8 @@ var require_inflate3 = __commonJS({
             /* falls through */
             case LENEXT:
               if (state.extra) {
-                n4 = state.extra;
-                while (bits < n4) {
+                n5 = state.extra;
+                while (bits < n5) {
                   if (have === 0) {
                     break inf_leave;
                   }
@@ -25834,8 +25946,8 @@ var require_inflate3 = __commonJS({
             /* falls through */
             case DISTEXT:
               if (state.extra) {
-                n4 = state.extra;
-                while (bits < n4) {
+                n5 = state.extra;
+                while (bits < n5) {
                   if (have === 0) {
                     break inf_leave;
                   }
@@ -26576,11 +26688,11 @@ var init_UPNG = __esm({
       H.H.N = function(N, W) {
         var R = Uint8Array, i2 = 0, m = 0, J = 0, h2 = 0, Q = 0, X = 0, u = 0, w = 0, d = 0, v, C2;
         if (N[0] == 3 && N[1] == 0) return W ? W : new R(0);
-        var V = H.H, n4 = V.b, A = V.e, l = V.R, M = V.n, I = V.A, e = V.Z, b = V.m, Z = W == null;
+        var V = H.H, n5 = V.b, A = V.e, l = V.R, M = V.n, I = V.A, e = V.Z, b = V.m, Z = W == null;
         if (Z) W = new R(N.length >>> 2 << 3);
         while (i2 == 0) {
-          i2 = n4(N, d, 1);
-          m = n4(N, d + 1, 2);
+          i2 = n5(N, d, 1);
+          m = n5(N, d + 1, 2);
           d += 3;
           if (m == 0) {
             if ((d & 7) != 0) d += 8 - (d & 7);
@@ -26645,7 +26757,7 @@ var init_UPNG = __esm({
               }
               var $ = C2[e(N, d) & u];
               d += $ & 15;
-              var s = $ >>> 4, Y = b.c[s], a = (Y >>> 4) + n4(N, d, Y & 15);
+              var s = $ >>> 4, Y = b.c[s], a = (Y >>> 4) + n5(N, d, Y & 15);
               d += Y & 15;
               while (w < z) {
                 W[w] = W[w++ - a];
@@ -26666,11 +26778,11 @@ var init_UPNG = __esm({
         V.set(N, 0);
         return V;
       };
-      H.H.R = function(N, W, R, V, n4, A) {
+      H.H.R = function(N, W, R, V, n5, A) {
         var l = H.H.e, M = H.H.Z, I = 0;
         while (I < R) {
-          var e = N[M(V, n4) & W];
-          n4 += e & 15;
+          var e = N[M(V, n5) & W];
+          n5 += e & 15;
           var b = e >>> 4;
           if (b <= 15) {
             A[I] = b;
@@ -26678,15 +26790,15 @@ var init_UPNG = __esm({
           } else {
             var Z = 0, m = 0;
             if (b == 16) {
-              m = 3 + l(V, n4, 2);
-              n4 += 2;
+              m = 3 + l(V, n5, 2);
+              n5 += 2;
               Z = A[I - 1];
             } else if (b == 17) {
-              m = 3 + l(V, n4, 3);
-              n4 += 3;
+              m = 3 + l(V, n5, 3);
+              n5 += 3;
             } else if (b == 18) {
-              m = 11 + l(V, n4, 7);
-              n4 += 7;
+              m = 11 + l(V, n5, 7);
+              n5 += 7;
             }
             var J = I + m;
             while (I < J) {
@@ -26695,15 +26807,15 @@ var init_UPNG = __esm({
             }
           }
         }
-        return n4;
+        return n5;
       };
       H.H.V = function(N, W, R, V) {
-        var n4 = 0, A = 0, l = V.length >>> 1;
+        var n5 = 0, A = 0, l = V.length >>> 1;
         while (A < R) {
           var M = N[A + W];
           V[A << 1] = 0;
           V[(A << 1) + 1] = M;
-          if (M > n4) n4 = M;
+          if (M > n5) n5 = M;
           A++;
         }
         while (A < l) {
@@ -26711,18 +26823,18 @@ var init_UPNG = __esm({
           V[(A << 1) + 1] = 0;
           A++;
         }
-        return n4;
+        return n5;
       };
       H.H.n = function(N, W) {
-        var R = H.H.m, V = N.length, n4, A, l, M, I, e = R.j;
+        var R = H.H.m, V = N.length, n5, A, l, M, I, e = R.j;
         for (var M = 0; M <= W; M++) e[M] = 0;
         for (M = 1; M < V; M += 2) e[N[M]]++;
         var b = R.K;
-        n4 = 0;
+        n5 = 0;
         e[0] = 0;
         for (A = 1; A <= W; A++) {
-          n4 = n4 + e[A - 1] << 1;
-          b[A] = n4;
+          n5 = n5 + e[A - 1] << 1;
+          b[A] = n5;
         }
         for (l = 0; l < V; l += 2) {
           I = N[l + 1];
@@ -26733,7 +26845,7 @@ var init_UPNG = __esm({
         }
       };
       H.H.A = function(N, W, R) {
-        var V = N.length, n4 = H.H.m, A = n4.r;
+        var V = N.length, n5 = H.H.m, A = n5.r;
         for (var l = 0; l < V; l += 2) if (N[l + 1] != 0) {
           var M = l >> 1, I = N[l + 1], e = M << 4 | I, b = W - I, Z = N[l] << b, m = Z + (1 << b);
           while (Z != m) {
@@ -26745,9 +26857,9 @@ var init_UPNG = __esm({
       };
       H.H.l = function(N, W) {
         var R = H.H.m.r, V = 15 - W;
-        for (var n4 = 0; n4 < N.length; n4 += 2) {
-          var A = N[n4] << W - N[n4 + 1];
-          N[n4] = R[A] >>> V;
+        for (var n5 = 0; n5 < N.length; n5 += 2) {
+          var A = N[n5] << W - N[n5 + 1];
+          N[n5] = R[A] >>> V;
         }
       };
       H.H.M = function(N, W, R) {
@@ -26789,28 +26901,28 @@ var init_UPNG = __esm({
           V = (V & 4278255360) >>> 8 | (V & 16711935) << 8;
           N.r[R] = (V >>> 16 | V << 16) >>> 17;
         }
-        function n4(A, l, M) {
+        function n5(A, l, M) {
           while (l-- != 0) A.push(0, M);
         }
         for (var R = 0; R < 32; R++) {
           N.q[R] = N.S[R] << 3 | N.T[R];
           N.c[R] = N.p[R] << 4 | N.z[R];
         }
-        n4(N._, 144, 8);
-        n4(N._, 255 - 143, 9);
-        n4(N._, 279 - 255, 7);
-        n4(N._, 287 - 279, 8);
+        n5(N._, 144, 8);
+        n5(N._, 255 - 143, 9);
+        n5(N._, 279 - 255, 7);
+        n5(N._, 287 - 279, 8);
         H.H.n(N._, 9);
         H.H.A(N._, 9, N.J);
         H.H.l(N._, 9);
-        n4(N.$, 32, 5);
+        n5(N.$, 32, 5);
         H.H.n(N.$, 5);
         H.H.A(N.$, 5, N.h);
         H.H.l(N.$, 5);
-        n4(N.Q, 19, 0);
-        n4(N.C, 286, 0);
-        n4(N.D, 30, 0);
-        n4(N.v, 320, 0);
+        n5(N.Q, 19, 0);
+        n5(N.C, 286, 0);
+        n5(N.D, 30, 0);
+        n5(N.v, 320, 0);
       })();
       return H.H.N;
     })();
@@ -26936,18 +27048,18 @@ var init_UPNG = __esm({
       readUshort: function(buff, p) {
         return buff[p] << 8 | buff[p + 1];
       },
-      writeUshort: function(buff, p, n4) {
-        buff[p] = n4 >> 8 & 255;
-        buff[p + 1] = n4 & 255;
+      writeUshort: function(buff, p, n5) {
+        buff[p] = n5 >> 8 & 255;
+        buff[p + 1] = n5 & 255;
       },
       readUint: function(buff, p) {
         return buff[p] * (256 * 256 * 256) + (buff[p + 1] << 16 | buff[p + 2] << 8 | buff[p + 3]);
       },
-      writeUint: function(buff, p, n4) {
-        buff[p] = n4 >> 24 & 255;
-        buff[p + 1] = n4 >> 16 & 255;
-        buff[p + 2] = n4 >> 8 & 255;
-        buff[p + 3] = n4 & 255;
+      writeUint: function(buff, p, n5) {
+        buff[p] = n5 >> 24 & 255;
+        buff[p + 1] = n5 >> 16 & 255;
+        buff[p + 2] = n5 >> 8 & 255;
+        buff[p + 3] = n5 & 255;
       },
       readASCII: function(buff, p, l) {
         var s = "";
@@ -26962,8 +27074,8 @@ var init_UPNG = __esm({
         for (var i2 = 0; i2 < l; i2++) arr.push(buff[p + i2]);
         return arr;
       },
-      pad: function(n4) {
-        return n4.length < 2 ? "0" + n4 : n4;
+      pad: function(n5) {
+        return n5.length < 2 ? "0" + n5 : n5;
       },
       readUTF8: function(buff, p, l) {
         var s = "", ns;
@@ -27446,13 +27558,13 @@ var init_UPNG = __esm({
     UPNG.crc = {
       table: (function() {
         var tab = new Uint32Array(256);
-        for (var n4 = 0; n4 < 256; n4++) {
-          var c = n4;
+        for (var n5 = 0; n5 < 256; n5++) {
+          var c = n5;
           for (var k = 0; k < 8; k++) {
             if (c & 1) c = 3988292384 ^ c >>> 1;
             else c = c >>> 1;
           }
-          tab[n4] = c;
+          tab[n5] = c;
         }
         return tab;
       })(),
@@ -28336,7 +28448,7 @@ var init_conversions = __esm({
       if ((i2 & 1) !== 0) {
         f = 1 - f;
       }
-      const n4 = wh + f * (v - wh);
+      const n5 = wh + f * (v - wh);
       let r;
       let g;
       let b;
@@ -28345,12 +28457,12 @@ var init_conversions = __esm({
         case 6:
         case 0: {
           r = v;
-          g = n4;
+          g = n5;
           b = wh;
           break;
         }
         case 1: {
-          r = n4;
+          r = n5;
           g = v;
           b = wh;
           break;
@@ -28358,17 +28470,17 @@ var init_conversions = __esm({
         case 2: {
           r = wh;
           g = v;
-          b = n4;
+          b = n5;
           break;
         }
         case 3: {
           r = wh;
-          g = n4;
+          g = n5;
           b = v;
           break;
         }
         case 4: {
-          r = n4;
+          r = n5;
           g = wh;
           b = v;
           break;
@@ -28376,7 +28488,7 @@ var init_conversions = __esm({
         case 5: {
           r = v;
           g = wh;
-          b = n4;
+          b = n5;
           break;
         }
       }
@@ -29288,7 +29400,7 @@ var require_named_references = __commonJS({
     "use strict";
     var __assign = exports && exports.__assign || function() {
       __assign = Object.assign || function(t2) {
-        for (var s, i2 = 1, n4 = arguments.length; i2 < n4; i2++) {
+        for (var s, i2 = 1, n5 = arguments.length; i2 < n5; i2++) {
           s = arguments[i2];
           for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
             t2[p] = s[p];
@@ -29398,7 +29510,7 @@ var require_commonjs = __commonJS({
     "use strict";
     var __assign = exports && exports.__assign || function() {
       __assign = Object.assign || function(t2) {
-        for (var s, i2 = 1, n4 = arguments.length; i2 < n4; i2++) {
+        for (var s, i2 = 1, n5 = arguments.length; i2 < n5; i2++) {
           s = arguments[i2];
           for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
             t2[p] = s[p];
@@ -30810,10 +30922,10 @@ var init_dist = __esm({
       }
       return numStr;
     };
-    sizeInBytes = (n4) => Math.ceil(n4.toString(2).length / 8);
-    bytesFor = (n4) => {
-      const bytes = new Uint8Array(sizeInBytes(n4));
-      for (let i2 = 1; i2 <= bytes.length; i2++) bytes[i2 - 1] = n4 >> (bytes.length - i2) * 8;
+    sizeInBytes = (n5) => Math.ceil(n5.toString(2).length / 8);
+    bytesFor = (n5) => {
+      const bytes = new Uint8Array(sizeInBytes(n5));
+      for (let i2 = 1; i2 <= bytes.length; i2++) bytes[i2 - 1] = n5 >> (bytes.length - i2) * 8;
       return bytes;
     };
     error = (msg) => {
@@ -32682,8 +32794,8 @@ ${this.dict.toString()}`;
         _defineProperty(this, "context", void 0);
         _defineProperty(this, "objectsPerTick", void 0);
         _defineProperty(this, "parsedObjects", 0);
-        _defineProperty(this, "shouldWaitForTick", (n4) => {
-          this.parsedObjects += n4;
+        _defineProperty(this, "shouldWaitForTick", (n5) => {
+          this.parsedObjects += n5;
           return this.parsedObjects % this.objectsPerTick === 0;
         });
         this.context = context;
@@ -32718,8 +32830,8 @@ ${this.dict.toString()}`;
           buffer[offset++] = CharCodes.j;
           buffer[offset++] = CharCodes.Newline;
           buffer[offset++] = CharCodes.Newline;
-          const n4 = object instanceof PDFObjectStream ? object.getObjectsCount() : 1;
-          if (this.shouldWaitForTick(n4)) await waitForTick();
+          const n5 = object instanceof PDFObjectStream ? object.getObjectsCount() : 1;
+          if (this.shouldWaitForTick(n5)) await waitForTick();
         }
         if (xref) {
           offset += xref.copyBytesInto(buffer, offset);
@@ -33915,9 +34027,9 @@ end`;
         this.pos -= bytes.length;
         return bytes;
       }
-      skip(n4) {
-        if (!n4) n4 = 1;
-        this.pos += n4;
+      skip(n5) {
+        if (!n5) n5 = 1;
+        this.pos += n5;
       }
       reset() {
         this.pos = this.start;
@@ -34003,9 +34115,9 @@ end`;
         this.pos -= bytes.length;
         return bytes;
       }
-      skip(n4) {
-        if (!n4) n4 = 1;
-        this.pos += n4;
+      skip(n5) {
+        if (!n5) n5 = 1;
+        this.pos += n5;
       }
       reset() {
         this.pos = 0;
@@ -34807,12 +34919,12 @@ end`;
           this.bufferLength = end;
           if (blockLen === 0) {
             if (str.peekByte() === -1) this.eof = true;
-          } else for (let n4 = bufferLength; n4 < end; ++n4) {
+          } else for (let n5 = bufferLength; n5 < end; ++n5) {
             if ((b = str.getByte()) === -1) {
               this.eof = true;
               break;
             }
-            buffer[n4] = b;
+            buffer[n5] = b;
           }
           return;
         }
@@ -34931,13 +35043,13 @@ end`;
         return codeVal;
       }
       generateHuffmanTable(lengths) {
-        const n4 = lengths.length;
+        const n5 = lengths.length;
         let maxLen = 0;
         let i2 = 0;
-        for (; i2 < n4; ++i2) if (lengths[i2] > maxLen) maxLen = lengths[i2];
+        for (; i2 < n5; ++i2) if (lengths[i2] > maxLen) maxLen = lengths[i2];
         const size = 1 << maxLen;
         const codes = new Int32Array(size);
-        for (let len = 1, code = 0, skip = 2; len <= maxLen; ++len, code <<= 1, skip <<= 1) for (let val = 0; val < n4; ++val) if (lengths[val] === len) {
+        for (let len = 1, code = 0, skip = 2; len <= maxLen; ++len, code <<= 1, skip <<= 1) for (let val = 0; val < n5; ++val) if (lengths[val] === len) {
           let code2 = 0;
           let t2 = code;
           for (i2 = 0; i2 < len; ++i2) {
@@ -35045,10 +35157,10 @@ end`;
         lzwState.currentSequenceLength = currentSequenceLength;
         this.bufferLength = currentBufferLength;
       }
-      readBits(n4) {
+      readBits(n5) {
         let bitsCached = this.bitsCached;
         let cachedData = this.cachedData;
-        while (bitsCached < n4) {
+        while (bitsCached < n5) {
           const c = this.stream.getByte();
           if (c === -1) {
             this.eof = true;
@@ -35057,9 +35169,9 @@ end`;
           cachedData = cachedData << 8 | c;
           bitsCached += 8;
         }
-        this.bitsCached = bitsCached -= n4;
+        this.bitsCached = bitsCached -= n5;
         this.cachedData = cachedData;
-        return cachedData >>> bitsCached & (1 << n4) - 1;
+        return cachedData >>> bitsCached & (1 << n5) - 1;
       }
     };
     RunLengthStream = class extends DecodeStream {
@@ -35076,20 +35188,20 @@ end`;
         }
         let buffer;
         let bufferLength = this.bufferLength;
-        let n4 = repeatHeader[0];
-        if (n4 < 128) {
-          buffer = this.ensureBuffer(bufferLength + n4 + 1);
+        let n5 = repeatHeader[0];
+        if (n5 < 128) {
+          buffer = this.ensureBuffer(bufferLength + n5 + 1);
           buffer[bufferLength++] = repeatHeader[1];
-          if (n4 > 0) {
-            const source = this.stream.getBytes(n4);
+          if (n5 > 0) {
+            const source = this.stream.getBytes(n5);
             buffer.set(source, bufferLength);
-            bufferLength += n4;
+            bufferLength += n5;
           }
         } else {
-          n4 = 257 - n4;
+          n5 = 257 - n5;
           const b = repeatHeader[1];
-          buffer = this.ensureBuffer(bufferLength + n4 + 1);
-          for (let i2 = 0; i2 < n4; i2++) buffer[bufferLength++] = b;
+          buffer = this.ensureBuffer(bufferLength + n5 + 1);
+          for (let i2 = 0; i2 < n5; i2++) buffer[bufferLength++] = b;
         }
         this.bufferLength = bufferLength;
       }
@@ -42846,9 +42958,9 @@ end`;
       encryptBlock(data) {
         let a = this.a, b = this.b;
         const s = this.s;
-        const n4 = data.length;
-        const output = new Uint8Array(n4);
-        for (let i2 = 0; i2 < n4; ++i2) {
+        const n5 = data.length;
+        const output = new Uint8Array(n5);
+        for (let i2 = 0; i2 < n5; ++i2) {
           a = a + 1 & 255;
           const tmp = s[a];
           b = b + tmp & 255;
@@ -43008,8 +43120,8 @@ end`;
         let i2, j;
         for (i2 = 0; i2 < length; ++i2) padded[i2] = data[offset++];
         padded[i2++] = 128;
-        const n4 = paddedLength - 8;
-        while (i2 < n4) padded[i2++] = 0;
+        const n5 = paddedLength - 8;
+        while (i2 < n5) padded[i2++] = 0;
         padded[i2++] = length << 3 & 255;
         padded[i2++] = length >> 5 & 255;
         padded[i2++] = length >> 13 & 255;
@@ -43145,8 +43257,8 @@ end`;
       }
     };
     calculateSHA256 = /* @__PURE__ */ (function calculateSHA256Closure() {
-      function rotr(x, n4) {
-        return x >>> n4 | x << 32 - n4;
+      function rotr(x, n5) {
+        return x >>> n5 | x << 32 - n5;
       }
       function ch(x, y, z) {
         return x & y ^ ~x & z;
@@ -43239,8 +43351,8 @@ end`;
         let i2, j;
         for (i2 = 0; i2 < length; ++i2) padded[i2] = data[offset++];
         padded[i2++] = 128;
-        const n4 = paddedLength - 8;
-        while (i2 < n4) padded[i2++] = 0;
+        const n5 = paddedLength - 8;
+        while (i2 < n5) padded[i2++] = 0;
         padded[i2++] = 0;
         padded[i2++] = 0;
         padded[i2++] = 0;
@@ -43482,8 +43594,8 @@ end`;
         let i2, j;
         for (i2 = 0; i2 < length; ++i2) padded[i2] = data[offset++];
         padded[i2++] = 128;
-        const n4 = paddedLength - 16;
-        while (i2 < n4) padded[i2++] = 0;
+        const n5 = paddedLength - 16;
+        while (i2 < n5) padded[i2++] = 0;
         padded[i2++] = 0;
         padded[i2++] = 0;
         padded[i2++] = 0;
@@ -44879,7 +44991,7 @@ end`;
           t3 = s[t3];
           t4 = s[t4];
           t1 ^= rcon[i2];
-          for (let n4 = 0; n4 < 4; ++n4) {
+          for (let n5 = 0; n5 < 4; ++n5) {
             result[j] = t1 ^= result[j - 16];
             j++;
             result[j] = t2 ^= result[j - 16];
@@ -44925,7 +45037,7 @@ end`;
             t1 ^= r;
             if ((r <<= 1) >= 256) r = (r ^ 27) & 255;
           }
-          for (let n4 = 0; n4 < 4; ++n4) {
+          for (let n5 = 0; n5 < 4; ++n5) {
             result[j] = t1 ^= result[j - 32];
             j++;
             result[j] = t2 ^= result[j - 32];
@@ -45196,19 +45308,19 @@ end`;
       prepareKeyData(fileId, password, ownerPassword, userPassword, flags, revision, keyLength, encryptMetadata) {
         const hashDataSize = 40 + ownerPassword.length + fileId.length;
         const hashData = new Uint8Array(hashDataSize);
-        let i2 = 0, j, n4;
+        let i2 = 0, j, n5;
         if (password) {
-          n4 = Math.min(32, password.length);
-          for (; i2 < n4; ++i2) hashData[i2] = password[i2];
+          n5 = Math.min(32, password.length);
+          for (; i2 < n5; ++i2) hashData[i2] = password[i2];
         }
         j = 0;
         while (i2 < 32) hashData[i2++] = this.defaultPasswordBytes[j++];
-        for (j = 0, n4 = ownerPassword.length; j < n4; ++j) hashData[i2++] = ownerPassword[j];
+        for (j = 0, n5 = ownerPassword.length; j < n5; ++j) hashData[i2++] = ownerPassword[j];
         hashData[i2++] = flags & 255;
         hashData[i2++] = flags >> 8 & 255;
         hashData[i2++] = flags >> 16 & 255;
         hashData[i2++] = flags >>> 24 & 255;
-        for (j = 0, n4 = fileId.length; j < n4; ++j) hashData[i2++] = fileId[j];
+        for (j = 0, n5 = fileId.length; j < n5; ++j) hashData[i2++] = fileId[j];
         if (revision >= 4 && !encryptMetadata) {
           hashData[i2++] = 255;
           hashData[i2++] = 255;
@@ -45222,29 +45334,29 @@ end`;
         let cipher, checkData;
         if (revision >= 3) {
           for (i2 = 0; i2 < 32; ++i2) hashData[i2] = this.defaultPasswordBytes[i2];
-          for (j = 0, n4 = fileId.length; j < n4; ++j) hashData[i2++] = fileId[j];
+          for (j = 0, n5 = fileId.length; j < n5; ++j) hashData[i2++] = fileId[j];
           cipher = new ARCFourCipher(encryptionKey);
           checkData = cipher.encryptBlock(calculateMD5(hashData, 0, i2));
-          n4 = encryptionKey.length;
-          const derivedKey = new Uint8Array(n4);
+          n5 = encryptionKey.length;
+          const derivedKey = new Uint8Array(n5);
           for (j = 1; j <= 19; ++j) {
-            for (let k = 0; k < n4; ++k) derivedKey[k] = encryptionKey[k] ^ j;
+            for (let k = 0; k < n5; ++k) derivedKey[k] = encryptionKey[k] ^ j;
             cipher = new ARCFourCipher(derivedKey);
             checkData = cipher.encryptBlock(checkData);
           }
-          for (j = 0, n4 = checkData.length; j < n4; ++j) if (userPassword[j] !== checkData[j]) return null;
+          for (j = 0, n5 = checkData.length; j < n5; ++j) if (userPassword[j] !== checkData[j]) return null;
         } else {
           cipher = new ARCFourCipher(encryptionKey);
           checkData = cipher.encryptBlock(this.defaultPasswordBytes);
-          for (j = 0, n4 = checkData.length; j < n4; ++j) if (userPassword[j] !== checkData[j]) return null;
+          for (j = 0, n5 = checkData.length; j < n5; ++j) if (userPassword[j] !== checkData[j]) return null;
         }
         return encryptionKey;
       }
       decodeUserPassword(password, ownerPassword, revision, keyLength) {
         const hashData = /* @__PURE__ */ new Uint8Array(32);
         let i2 = 0;
-        const n4 = Math.min(32, password.length);
-        for (; i2 < n4; ++i2) hashData[i2] = password[i2];
+        const n5 = Math.min(32, password.length);
+        for (; i2 < n5; ++i2) hashData[i2] = password[i2];
         let j = 0;
         while (i2 < 32) hashData[i2++] = this.defaultPasswordBytes[j++];
         let hash = calculateMD5(hashData, 0, i2);
@@ -45267,9 +45379,9 @@ end`;
       }
       buildObjectKey(num3, gen, encryptionKey, isAes = false) {
         const key2 = new Uint8Array(encryptionKey.length + 9);
-        const n4 = encryptionKey.length;
+        const n5 = encryptionKey.length;
         let i2 = 0;
-        for (; i2 < n4; ++i2) key2[i2] = encryptionKey[i2];
+        for (; i2 < n5; ++i2) key2[i2] = encryptionKey[i2];
         key2[i2++] = num3 & 255;
         key2[i2++] = num3 >> 8 & 255;
         key2[i2++] = num3 >> 16 & 255;
@@ -48722,7 +48834,7 @@ end`;
 // src/editor/pdf/annotations.ts
 function pdfDate(iso) {
   const d = iso ? new Date(iso) : /* @__PURE__ */ new Date();
-  const p = (n4) => String(n4).padStart(2, "0");
+  const p = (n5) => String(n5).padStart(2, "0");
   return `D:${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z`;
 }
 function bounds(boxes) {
@@ -48786,7 +48898,7 @@ var init_annotations = __esm({
     init_dist();
     HIGHLIGHT2 = [1, 0.85, 0];
     NOTE_SIZE = 20;
-    num2 = (n4) => String(Math.round(n4 * 100) / 100);
+    num2 = (n5) => String(Math.round(n5 * 100) / 100);
   }
 });
 
@@ -48935,7 +49047,7 @@ function pathOps(d) {
   const numAt = () => Number(tokens[i2++]);
   const more = () => i2 < tokens.length && !/^[a-zA-Z]$/.test(tokens[i2]);
   const curve = (x1, y1, x2, y2, x3, y3) => {
-    out2.push(`${n3(x1)} ${n3(y1)} ${n3(x2)} ${n3(y2)} ${n3(x3)} ${n3(y3)} c`);
+    out2.push(`${n4(x1)} ${n4(y1)} ${n4(x2)} ${n4(y2)} ${n4(x3)} ${n4(y3)} c`);
   };
   while (i2 < tokens.length) {
     if (/^[a-zA-Z]$/.test(tokens[i2])) cmd = tokens[i2++];
@@ -48952,17 +49064,17 @@ function pathOps(d) {
     } else if (c === "M") {
       [x, y] = [ox + numAt(), oy + numAt()];
       [sx2, sy2] = [x, y];
-      out2.push(`${n3(x)} ${n3(y)} m`);
+      out2.push(`${n4(x)} ${n4(y)} m`);
       cmd = rel ? "l" : "L";
     } else if (c === "L") {
       [x, y] = [ox + numAt(), oy + numAt()];
-      out2.push(`${n3(x)} ${n3(y)} l`);
+      out2.push(`${n4(x)} ${n4(y)} l`);
     } else if (c === "H") {
       x = ox + numAt();
-      out2.push(`${n3(x)} ${n3(y)} l`);
+      out2.push(`${n4(x)} ${n4(y)} l`);
     } else if (c === "V") {
       y = oy + numAt();
-      out2.push(`${n3(x)} ${n3(y)} l`);
+      out2.push(`${n4(x)} ${n4(y)} l`);
     } else if (c === "C") {
       const v = [numAt(), numAt(), numAt(), numAt(), numAt(), numAt()];
       curve(ox + v[0], oy + v[1], ox + v[2], oy + v[3], ox + v[4], oy + v[5]);
@@ -49001,34 +49113,34 @@ function pathOps(d) {
 function ellipseOps(cx2, cy2, rx, ry) {
   const [ox, oy] = [rx * K2, ry * K2];
   return [
-    `${n3(cx2 + rx)} ${n3(cy2)} m`,
-    `${n3(cx2 + rx)} ${n3(cy2 + oy)} ${n3(cx2 + ox)} ${n3(cy2 + ry)} ${n3(cx2)} ${n3(cy2 + ry)} c`,
-    `${n3(cx2 - ox)} ${n3(cy2 + ry)} ${n3(cx2 - rx)} ${n3(cy2 + oy)} ${n3(cx2 - rx)} ${n3(cy2)} c`,
-    `${n3(cx2 - rx)} ${n3(cy2 - oy)} ${n3(cx2 - ox)} ${n3(cy2 - ry)} ${n3(cx2)} ${n3(cy2 - ry)} c`,
-    `${n3(cx2 + ox)} ${n3(cy2 - ry)} ${n3(cx2 + rx)} ${n3(cy2 - oy)} ${n3(cx2 + rx)} ${n3(cy2)} c`,
+    `${n4(cx2 + rx)} ${n4(cy2)} m`,
+    `${n4(cx2 + rx)} ${n4(cy2 + oy)} ${n4(cx2 + ox)} ${n4(cy2 + ry)} ${n4(cx2)} ${n4(cy2 + ry)} c`,
+    `${n4(cx2 - ox)} ${n4(cy2 + ry)} ${n4(cx2 - rx)} ${n4(cy2 + oy)} ${n4(cx2 - rx)} ${n4(cy2)} c`,
+    `${n4(cx2 - rx)} ${n4(cy2 - oy)} ${n4(cx2 - ox)} ${n4(cy2 - ry)} ${n4(cx2)} ${n4(cy2 - ry)} c`,
+    `${n4(cx2 + ox)} ${n4(cy2 - ry)} ${n4(cx2 + rx)} ${n4(cy2 - oy)} ${n4(cx2 + rx)} ${n4(cy2)} c`,
     "h"
   ].join("\n");
 }
 function rectOps(x, y, w, h2, r) {
-  if (r <= 0) return `${n3(x)} ${n3(y)} ${n3(w)} ${n3(h2)} re`;
+  if (r <= 0) return `${n4(x)} ${n4(y)} ${n4(w)} ${n4(h2)} re`;
   r = Math.min(r, w / 2, h2 / 2);
   const o = r * (1 - K2);
   return [
-    `${n3(x + r)} ${n3(y)} m`,
-    `${n3(x + w - r)} ${n3(y)} l`,
-    `${n3(x + w - o)} ${n3(y)} ${n3(x + w)} ${n3(y + o)} ${n3(x + w)} ${n3(y + r)} c`,
-    `${n3(x + w)} ${n3(y + h2 - r)} l`,
-    `${n3(x + w)} ${n3(y + h2 - o)} ${n3(x + w - o)} ${n3(y + h2)} ${n3(x + w - r)} ${n3(y + h2)} c`,
-    `${n3(x + r)} ${n3(y + h2)} l`,
-    `${n3(x + o)} ${n3(y + h2)} ${n3(x)} ${n3(y + h2 - o)} ${n3(x)} ${n3(y + h2 - r)} c`,
-    `${n3(x)} ${n3(y + r)} l`,
-    `${n3(x)} ${n3(y + o)} ${n3(x + o)} ${n3(y)} ${n3(x + r)} ${n3(y)} c`,
+    `${n4(x + r)} ${n4(y)} m`,
+    `${n4(x + w - r)} ${n4(y)} l`,
+    `${n4(x + w - o)} ${n4(y)} ${n4(x + w)} ${n4(y + o)} ${n4(x + w)} ${n4(y + r)} c`,
+    `${n4(x + w)} ${n4(y + h2 - r)} l`,
+    `${n4(x + w)} ${n4(y + h2 - o)} ${n4(x + w - o)} ${n4(y + h2)} ${n4(x + w - r)} ${n4(y + h2)} c`,
+    `${n4(x + r)} ${n4(y + h2)} l`,
+    `${n4(x + o)} ${n4(y + h2)} ${n4(x)} ${n4(y + h2 - o)} ${n4(x)} ${n4(y + h2 - r)} c`,
+    `${n4(x)} ${n4(y + r)} l`,
+    `${n4(x)} ${n4(y + o)} ${n4(x + o)} ${n4(y)} ${n4(x + r)} ${n4(y)} c`,
     "h"
   ].join("\n");
 }
 function polyOps(points, closed) {
   const out2 = [];
-  for (let i2 = 0; i2 + 1 < points.length; i2 += 2) out2.push(`${n3(points[i2])} ${n3(points[i2 + 1])} ${i2 ? "l" : "m"}`);
+  for (let i2 = 0; i2 + 1 < points.length; i2 += 2) out2.push(`${n4(points[i2])} ${n4(points[i2 + 1])} ${i2 ? "l" : "m"}`);
   if (closed && out2.length) out2.push("h");
   return out2.join("\n");
 }
@@ -49077,11 +49189,11 @@ function drawingOps(d, font) {
     if (!fill2 && !stroke2) return;
     const head = [];
     if (p.opacity < 1) head.push(state(p.opacity));
-    if (fill2) head.push(`${fill2.map(n3).join(" ")} rg`);
+    if (fill2) head.push(`${fill2.map(n4).join(" ")} rg`);
     if (stroke2) {
-      head.push(`${stroke2.map(n3).join(" ")} RG`, `${n3(p.width)} w`);
+      head.push(`${stroke2.map(n4).join(" ")} RG`, `${n4(p.width)} w`);
       const dash = p.dash === "none" ? [] : pointsOf(p.dash).filter((v) => Number.isFinite(v) && v >= 0);
-      if (dash.length && dash.some((v) => v > 0)) head.push(`[${dash.map(n3).join(" ")}] 0 d`);
+      if (dash.length && dash.some((v) => v > 0)) head.push(`[${dash.map(n4).join(" ")}] 0 d`);
       if (p.cap === "round") head.push("1 J");
       else if (p.cap === "square") head.push("2 J");
       if (p.join === "round") head.push("1 j");
@@ -49109,16 +49221,16 @@ function drawingOps(d, font) {
     if (!fill2) return w;
     text = true;
     const dx = !anchored ? 0 : p.anchor === "middle" ? -w / 2 : p.anchor === "end" ? -w : 0;
-    const color = `${fill2.map(n3).join(" ")}`;
+    const color = `${fill2.map(n4).join(" ")}`;
     out2.push("q", ...p.opacity < 1 ? [state(p.opacity)] : [], `${color} rg`, "BT");
     let at = x + dx;
     parts.forEach((part, i2) => {
       faces.add(part.face);
-      out2.push(`/${FACE_FONT[part.face]} ${n3(p.size)} Tf`, `1 0 0 -1 ${n3(at)} ${n3(y)} Tm`, `${font.encode(part.text, part.face)} Tj`);
+      out2.push(`/${FACE_FONT[part.face]} ${n4(p.size)} Tf`, `1 0 0 -1 ${n4(at)} ${n4(y)} Tm`, `${font.encode(part.text, part.face)} Tj`);
       at += widths[i2];
     });
     out2.push("ET");
-    if (p.decoration.includes("underline")) out2.push(`${color} RG`, `${n3(p.size / 14)} w`, `${n3(x + dx)} ${n3(y + p.size * 0.12)} m`, `${n3(x + dx + w)} ${n3(y + p.size * 0.12)} l`, "S");
+    if (p.decoration.includes("underline")) out2.push(`${color} RG`, `${n4(p.size / 14)} w`, `${n4(x + dx)} ${n4(y + p.size * 0.12)} m`, `${n4(x + dx + w)} ${n4(y + p.size * 0.12)} l`, "S");
     out2.push("Q");
     return w;
   };
@@ -49131,7 +49243,7 @@ function drawingOps(d, font) {
     const p = paintOf(el2, parent);
     const m = parseTransform(el2.getAttribute("transform"));
     const moved = m.join(",") !== "1,0,0,1,0,0";
-    if (moved) out2.push("q", `${m.map(n3).join(" ")} cm`);
+    if (moved) out2.push("q", `${m.map(n4).join(" ")} cm`);
     let ok = true;
     switch (el2.localName) {
       case "g":
@@ -49191,7 +49303,7 @@ function drawingOps(d, font) {
         const name = `Im${images.length + 1}`;
         images.push({ name, ...image });
         const [x, y, w, h2] = [num3(el2, "x"), num3(el2, "y"), num3(el2, "width"), num3(el2, "height")];
-        out2.push("q", ...p.opacity < 1 ? [state(p.opacity)] : [], `${n3(w)} 0 0 ${n3(-h2)} ${n3(x)} ${n3(y + h2)} cm`, `/${name} Do`, "Q");
+        out2.push("q", ...p.opacity < 1 ? [state(p.opacity)] : [], `${n4(w)} 0 0 ${n4(-h2)} ${n4(x)} ${n4(y + h2)} cm`, `/${name} Do`, "Q");
         break;
       }
       default:
@@ -49220,13 +49332,13 @@ function drawingFaces(d) {
 function drawingText(d) {
   return d.shapes.map((s) => s.kind === "text" ? s.text : s.kind === "line" ? s.label ?? "" : "").filter(Boolean).join("\n");
 }
-var FACE_FONT, n3, NAMED, K2, pointsOf, INHERITED, TEXTUAL, WIN_ANSI_EXTRA, winAnsi, SYMBOL2, WIN_ANSI;
+var FACE_FONT, n4, NAMED, K2, pointsOf, INHERITED, TEXTUAL, WIN_ANSI_EXTRA, winAnsi, SYMBOL2, WIN_ANSI;
 var init_vector = __esm({
   "src/editor/pdf/vector.ts"() {
     "use strict";
     init_svg();
     FACE_FONT = { R: "F1", B: "F2", I: "F3", BI: "F4", S: "F5" };
-    n3 = (v) => {
+    n4 = (v) => {
       const r = Math.round(v * 1e3) / 1e3;
       return Object.is(r, -0) ? "0" : String(r);
     };
@@ -49698,7 +49810,7 @@ function nets(d) {
       if (!names.has(root)) names.set(root, s.value.trim().replace(/\s+/g, "_"));
     }
   }
-  let n4 = 0;
+  let n5 = 0;
   const out2 = /* @__PURE__ */ new Map();
   const ordered = [...symbols].sort((a, b) => a.y - b.y || a.x - b.x);
   for (const s of ordered) {
@@ -49706,7 +49818,7 @@ function nets(d) {
       s.id,
       pinsOf(s).map((p) => {
         const root = find(key(p));
-        if (!names.has(root)) names.set(root, `N${++n4}`);
+        if (!names.has(root)) names.set(root, `N${++n5}`);
         return names.get(root);
       })
     );
@@ -49842,8 +49954,16 @@ function editDrawing(host, initial, options = {}) {
     let tool = options.tool ?? "select";
     let selected = [];
     let zoom = 1;
-    let gridVisible = options.gridVisible;
     const gridSpacing = Number.isFinite(options.gridSpacing) && options.gridSpacing > 0 ? options.gridSpacing : 10;
+    const squares = () => ({ kind: "squares", spacing: gridSpacing });
+    const hostPaper = normalizePaper(options.paper) ?? (options.gridVisible === void 0 ? void 0 : options.gridVisible ? squares() : { kind: "blank" });
+    const shownPaper = () => normalizePaper(d.paper) ?? hostPaper ?? (d.showGrid ? squares() : { kind: "blank" });
+    const openedPaper = shownPaper();
+    const givenPapers = (options.papers ?? []).map(normalizePaper).filter((p) => !!p);
+    const paperChoices = givenPapers.length ? givenPapers : standardPapers().map((p) => p.kind === "squares" && options.gridSpacing !== void 0 ? squares() : p);
+    let lastPaper = openedPaper.kind !== "blank" ? openedPaper : paperChoices.find((p) => p.kind !== "blank") ?? squares();
+    const paperId = `draw-paper-${++paperIds}`;
+    let paperKey = "";
     let highlighterOpacity = 0.4;
     let editing;
     const undo = [];
@@ -49858,14 +49978,12 @@ function editDrawing(host, initial, options = {}) {
     let pressure = sketch ? pressurePreferred(options.storage) : true;
     if (sketch) style.width = 2;
     const svg2 = svgEl("svg", { class: "draw-stage", tabindex: 0, role: "application", "aria-roledescription": t("draw.canvas"), "aria-label": t("draw.canvas") });
-    const defs = svgEl("defs");
-    defs.innerHTML = `<pattern id="draw-grid" width="${gridSpacing}" height="${gridSpacing}" patternUnits="userSpaceOnUse"><path d="M${gridSpacing} 0H0V${gridSpacing}" fill="none" stroke="#c8d0da" stroke-width="0.5"/></pattern>`;
     const paper = svgEl("rect", { x: 0, y: 0, fill: "#ffffff" });
-    const grid = svgEl("rect", { x: 0, y: 0, fill: "url(#draw-grid)", "pointer-events": "none" });
+    const ruling = svgEl("g", { class: "draw-paper", "pointer-events": "none" });
     const content = svgEl("g", { class: "draw-content" });
     const overlay = svgEl("g", { class: "draw-overlay" });
     const background = options.background ? svgEl("image", { href: options.background, x: 0, y: 0, preserveAspectRatio: "none", "pointer-events": "none", class: "draw-background" }) : void 0;
-    svg2.append(defs, paper, ...background ? [background] : [], grid, content, overlay);
+    svg2.append(paper, ...background ? [background] : [], ruling, content, overlay);
     const sheet = h("div", { class: "draw-sheet" }, svg2);
     const stage = h("div", { class: "draw-scroll" }, sheet);
     const status = h("p", { class: "draw-status", role: "status" });
@@ -49998,15 +50116,13 @@ function editDrawing(host, initial, options = {}) {
       svg2.setAttribute("viewBox", `${d.originX ?? 0} ${d.originY ?? 0} ${d.width} ${d.height}`);
       svg2.setAttribute("width", String(d.width * zoom));
       svg2.setAttribute("height", String(d.height * zoom));
-      for (const r of [paper, grid, ...background ? [background] : []]) {
+      for (const r of [paper, ...background ? [background] : []]) {
         r.setAttribute("x", String(d.originX ?? 0));
         r.setAttribute("y", String(d.originY ?? 0));
         r.setAttribute("width", String(d.width));
         r.setAttribute("height", String(d.height));
       }
-      const showGrid = gridVisible ?? !!d.showGrid;
-      grid.toggleAttribute("hidden", !showGrid);
-      grid.style.display = showGrid ? "" : "none";
+      renderPaper();
       content.innerHTML = drawingBody(d);
       if (editing) content.querySelector(`[data-id="${CSS.escape(editing.id)}"]`)?.setAttribute("visibility", "hidden");
       overlay.replaceChildren();
@@ -50063,7 +50179,6 @@ function editDrawing(host, initial, options = {}) {
       if (focused) objects.querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus();
       undoBtn.disabled = !undo.length;
       redoBtn.disabled = !redo.length;
-      gridBtn.setAttribute("aria-pressed", String(gridVisible ?? !!d.showGrid));
       snapBtn.setAttribute("aria-pressed", String(d.grid > 0));
       syncSketch();
       netlistBtn.hidden = bomBtn.hidden = !electrical();
@@ -50921,12 +51036,49 @@ function editDrawing(host, initial, options = {}) {
     const undoBtn = button(t("common.undo"), doUndo, { text: "\u21B6", title: t("common.undo") });
     const redoBtn = button(t("common.redo"), doRedo, { text: "\u21B7", title: t("common.redo") });
     const zoomLabel = h("span", { class: "draw-zoom" }, "100 %");
-    const gridBtn = button(t("draw.gridShow"), () => toggleGrid(), { text: t("draw.grid"), title: withKey(t("draw.gridShow"), "grid"), pressed: gridVisible ?? !!d.showGrid });
     const snapBtn = button(t("draw.snapToGrid"), () => toggleSnap(), { text: t("draw.snap"), title: withKey(t("draw.snapToGrid"), "snap"), pressed: d.grid > 0 });
-    function toggleGrid() {
-      if (gridVisible === void 0) d.showGrid = !d.showGrid;
-      else gridVisible = !gridVisible;
+    let paperOptions = [];
+    const mmFormat = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 });
+    const paperLabel = (p) => {
+      const mm = paperSpacingMm(p);
+      const name = t(`draw.paper.${p.kind}`);
+      if (mm === void 0) return name;
+      return t(p.margin === void 0 ? "draw.paper.size" : "draw.paper.sizeMargin", { name, mm: mmFormat.format(mm) });
+    };
+    const paperMenu = () => {
+      const menu = h("select", { class: "draw-paper-menu", "aria-label": t("draw.paper"), title: withKey(t("draw.paperTitle"), "grid") });
+      menu.addEventListener("change", () => {
+        const chosen = paperOptions[Number(menu.value)];
+        if (chosen) setPaper(chosen);
+      });
+      return menu;
+    };
+    const paperMenus = [paperMenu(), ...sketch ? [paperMenu()] : []];
+    function renderPaper() {
+      const shown = shownPaper();
+      const box = { x: d.originX ?? 0, y: d.originY ?? 0, width: d.width, height: d.height };
+      const key2 = JSON.stringify([shown, box]);
+      if (key2 === paperKey) return;
+      paperKey = key2;
+      ruling.innerHTML = paperSvg(shown, box, { id: paperId });
+      ruling.dataset.paper = shown.kind;
+      paperOptions = paperChoices.some((p) => samePaper(p, shown)) ? paperChoices : [...paperChoices, shown];
+      const index2 = paperOptions.findIndex((p) => samePaper(p, shown));
+      for (const menu of paperMenus) {
+        menu.replaceChildren(...paperOptions.map((p, i2) => h("option", { value: String(i2), selected: i2 === index2 }, paperLabel(p))));
+        menu.value = String(index2);
+      }
+    }
+    function setPaper(chosen) {
+      const p = normalizePaper(chosen);
+      if (!p) return;
+      d.paper = p;
+      d.showGrid = p.kind !== "blank";
+      if (p.kind !== "blank") lastPaper = p;
       render();
+    }
+    function toggleGrid() {
+      setPaper(shownPaper().kind === "blank" ? lastPaper : { kind: "blank" });
     }
     function toggleSnap() {
       d.grid = d.grid > 0 ? 0 : gridSpacing;
@@ -51167,6 +51319,12 @@ function editDrawing(host, initial, options = {}) {
     const finish = (value) => {
       if (finished) return;
       finished = true;
+      if (value && options.onPaperChange && !samePaper(shownPaper(), openedPaper)) {
+        try {
+          options.onPaperChange(shownPaper());
+        } catch {
+        }
+      }
       imageJob++;
       mermaidAbort?.abort();
       mermaidDialog?.remove();
@@ -51205,7 +51363,7 @@ function editDrawing(host, initial, options = {}) {
         button(t("draw.zoomIn"), () => setZoom(zoom * 1.25), { text: "+", title: withKey(t("draw.zoomIn"), "zoomIn") }),
         // DRAW-030: the fit to the view of the sketch bar (DRAW-027), in the full toolbar too.
         iconButton(button(t("draw.sketch.fitView"), () => fitView(), { text: "", title: withKey(t("draw.sketch.fitViewTitle"), "fitView") }), ICONS.fit),
-        gridBtn,
+        paperMenus[0],
         snapBtn
       ),
       ...panelButtons.length ? [h("span", { class: "draw-group" }, ...panelButtons)] : []
@@ -51341,7 +51499,8 @@ function editDrawing(host, initial, options = {}) {
         sketchButton(t("draw.zoomIn"), () => setZoom(zoom * 1.25), "+", { title: withKey(t("draw.zoomIn"), "zoomIn") }),
         sketchButton(t("draw.zoomOut"), () => setZoom(zoom / 1.25), "\u2212", { title: withKey(t("draw.zoomOut"), "zoomOut") }),
         sketchButton(t("draw.sketch.fitView"), fitView, ICONS.fit, { title: withKey(t("draw.sketch.fitViewTitle"), "fitView"), svg: true }),
-        sketchButton(t("draw.sketch.recentre"), recentre, ICONS.recentre, { title: t("draw.sketch.recentreTitle"), svg: true })
+        sketchButton(t("draw.sketch.recentre"), recentre, ICONS.recentre, { title: t("draw.sketch.recentreTitle"), svg: true }),
+        ...paperMenus.slice(1)
       ),
       group(
         t("draw.sketch.more"),
@@ -51443,7 +51602,7 @@ function simplify(points, tolerance) {
   if (max <= tolerance) return [a, b];
   return [...simplify(points.slice(0, index2 + 1), tolerance).slice(0, -1), ...simplify(points.slice(index2), tolerance)];
 }
-var TEXT_SIZES, SVG_NS2, svgEl, CATEGORIES, ATTACH, ERASER, isPenEraser, tiltOf, pressureOf, movesOf;
+var TEXT_SIZES, SVG_NS2, svgEl, CATEGORIES, ATTACH, ERASER, isPenEraser, tiltOf, pressureOf, movesOf, paperIds;
 var init_editor = __esm({
   "src/editor/draw/editor.ts"() {
     "use strict";
@@ -51464,6 +51623,7 @@ var init_editor = __esm({
     init_sketch();
     init_keys();
     init_canvas();
+    init_paper();
     init_mermaid();
     TEXT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64];
     SVG_NS2 = "http://www.w3.org/2000/svg";
@@ -51482,6 +51642,7 @@ var init_editor = __esm({
       const all = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
       return all.length ? all : [e];
     };
+    paperIds = 0;
   }
 });
 
@@ -51555,18 +51716,18 @@ async function editModel(host, initial, ink, options) {
   const tool = options.tool ?? (ink ? "free" : void 0);
   const sketch = options.sketch ?? ink;
   const { editDrawing: openEditor } = await Promise.resolve().then(() => (init_editor(), editor_exports));
-  return openEditor(host, initial, { ...tool ? { tool } : {}, ...full !== void 0 ? { full } : {}, ...title !== void 0 ? { title } : {}, ...sketch ? { sketch } : {}, ...options.signal ? { signal: options.signal } : {}, ...options.expandable ? { expandable: true } : {}, ...options.gridSpacing !== void 0 ? { gridSpacing: options.gridSpacing } : {}, ...options.gridVisible !== void 0 ? { gridVisible: options.gridVisible } : {}, ...options.storage ? { storage: options.storage } : {}, ...options.renderMermaid ? { renderMermaid: options.renderMermaid } : {} });
+  return openEditor(host, initial, { ...tool ? { tool } : {}, ...full !== void 0 ? { full } : {}, ...title !== void 0 ? { title } : {}, ...sketch ? { sketch } : {}, ...options.signal ? { signal: options.signal } : {}, ...options.expandable ? { expandable: true } : {}, ...options.gridSpacing !== void 0 ? { gridSpacing: options.gridSpacing } : {}, ...options.gridVisible !== void 0 ? { gridVisible: options.gridVisible } : {}, ...options.paper ? { paper: options.paper } : {}, ...options.papers ? { papers: options.papers } : {}, ...options.onPaperChange ? { onPaperChange: options.onPaperChange } : {}, ...options.storage ? { storage: options.storage } : {}, ...options.renderMermaid ? { renderMermaid: options.renderMermaid } : {} });
 }
 function drawingContent(source) {
   if (!source.trim()) return "invalid";
   const doc = new DOMParser().parseFromString(source, "application/xml");
   if ([...doc.getElementsByTagNameNS("*", "parsererror")].some((el2) => el2.namespaceURI === "http://www.w3.org/1999/xhtml" || el2.namespaceURI === "http://www.mozilla.org/newlayout/xml/parsererror.xml")) return "invalid";
-  if (doc.doctype || [...doc.childNodes].some((n4) => n4.nodeType === Node.PROCESSING_INSTRUCTION_NODE)) return "unsupported";
+  if (doc.doctype || [...doc.childNodes].some((n5) => n5.nodeType === Node.PROCESSING_INSTRUCTION_NODE)) return "unsupported";
   const root = doc.documentElement;
   try {
     if (root.namespaceURI === INKML_NS3 && root.localName === "ink") {
       if (canEditInkTimeline(source)) {
-        if ([...root.childNodes].some((n4) => (n4.nodeType === 3 || n4.nodeType === 4) && n4.textContent?.trim())) return "unsupported";
+        if ([...root.childNodes].some((n5) => (n5.nodeType === 3 || n5.nodeType === 4) && n5.textContent?.trim())) return "unsupported";
         return new InkTimeline(source).traces.length ? "present" : "empty";
       }
       const model = fromInkml(source);
@@ -51575,7 +51736,7 @@ function drawingContent(source) {
     }
     if (root.namespaceURI === SVG_NS3 && root.localName === "svg") {
       const children2 = [...root.children];
-      const plain2 = [...root.attributes].every((a) => ["xmlns", "width", "height", "viewBox", "version"].includes(a.name)) && [...root.childNodes].every((n4) => n4.nodeType === 1 || n4.nodeType === 8 || n4.nodeType === 3 && !n4.textContent?.trim());
+      const plain2 = [...root.attributes].every((a) => ["xmlns", "width", "height", "viewBox", "version"].includes(a.name)) && [...root.childNodes].every((n5) => n5.nodeType === 1 || n5.nodeType === 8 || n5.nodeType === 3 && !n5.textContent?.trim());
       const descriptions = (el2) => el2.localName === "title" || el2.localName === "desc";
       if (plain2 && children2.every((el2) => el2.namespaceURI === SVG_NS3 && !el2.children.length && (descriptions(el2) || ["rect", "circle", "ellipse", "line", "polygon", "polyline", "path", "text", "image"].includes(el2.localName)))) {
         return children2.some((el2) => !descriptions(el2)) ? "present" : "empty";
@@ -51754,7 +51915,7 @@ function flattenInk(root) {
         traces(el2, own);
         continue;
       }
-      if ([...el2.childNodes].some((n4) => n4.nodeType !== Node.TEXT_NODE && n4.nodeType !== Node.CDATA_SECTION_NODE)) unsupported();
+      if ([...el2.childNodes].some((n5) => n5.nodeType !== Node.TEXT_NODE && n5.nodeType !== Node.CDATA_SECTION_NODE)) unsupported();
       const channels = own ? formats.get(own) : ["X", "Y"];
       const time = channels.indexOf("T");
       const samples = (el2.textContent ?? "").split(",").map((point) => {
@@ -51868,6 +52029,7 @@ async function flattenInkTiming(source) {
 init_svg();
 init_inkml();
 init_model();
+init_paper();
 init_mermaid();
 
 // src/recognition-api.ts
@@ -51875,6 +52037,10 @@ init_recognition();
 init_recognition_ink();
 init_inkml_profile();
 export {
+  PAPER_COLOURS,
+  PAPER_KINDS,
+  PAPER_MARGIN_STEPS,
+  PAPER_SPACING_MM,
   drawingContent,
   drawingFormat,
   drawingStatus,
@@ -51886,10 +52052,16 @@ export {
   fromInkml,
   fromSvg,
   isRecognitionResult,
+  normalizePaper,
+  paperSpacingMm,
+  paperSvg,
   passiveMermaidSvg,
   pictureSvg,
   readInkmlAnnotations,
   readRecognitionInk,
+  samePaper,
+  standardPaper,
+  standardPapers,
   toInkml,
   toSvg,
   updateInkmlProfile

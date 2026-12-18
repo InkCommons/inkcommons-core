@@ -6,7 +6,7 @@ import { attachZoomPan, zoomAt } from '../app/zoom-pan';
 import { button, h } from '../app/dom';
 import { immersive } from '../app/immersive';
 import { askSignature, fitSize, pngDataUrl, signButton } from '../app/mark';
-import { t } from '../i18n';
+import { getLocale, t } from '../i18n';
 import { segmentDistance } from '../ink-geometry/distance';
 import {
   bbox, connectionPoints, duplicate, emptyDrawing, formatValue, highlightShape, mirror, moveShapes, newId, placeSymbol, reconnect, remove, rotate, route, shapeById, snap, strokesHit,
@@ -22,6 +22,7 @@ import { askConfirm } from '../app/dialogs';
 import { fitZoom, lassoPick, preferPressure, pressurePreferred, SKETCH_COLOURS, SKETCH_WIDTHS } from './sketch';
 import { keyCommand, withKey, type KeyCommand } from './keys';
 import { growCanvas } from '../../canvas';
+import { normalizePaper, paperSpacingMm, paperSvg, samePaper, standardPapers, type Paper } from '../../paper';
 import type { EditorStorage } from '../app/storage';
 import { passiveMermaidSvg, type MermaidRenderer } from './mermaid';
 
@@ -34,7 +35,21 @@ export interface DrawOptions {
   renderMermaid?: MermaidRenderer;
   expandable?: boolean;
   gridSpacing?: number;
+  /** Legacy: squares of `gridSpacing` (true) or blank paper (false) when `paper` is not given. */
   gridVisible?: boolean;
+  /**
+   * The host's paper, shown when the drawing has none of its own. The user may
+   * choose another one for the drawing; it is kept in `Drawing.paper`.
+   */
+  paper?: Paper;
+  /** The papers of the paper menu; by default `standardPapers()`, the squares at `gridSpacing` when given. */
+  papers?: Paper[];
+  /**
+   * Called once when the user keeps the drawing, before the editor resolves,
+   * if the paper shown then differs from the paper shown at opening. Lets a
+   * host remember the paper of a drawing whose format cannot hold it (InkML).
+   */
+  onPaperChange?: (paper: Paper) => void;
   /** Cancel an open editor when the host is unloaded or revoked. */
   signal?: AbortSignal;
   /** A picture under the drawing, the size of the drawing, not part of it. */
@@ -118,6 +133,9 @@ export function symbolPreview(def: SymbolDef): string {
   return `<svg xmlns="${SVG_NS}" viewBox="${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}" width="44" height="32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${def.body}</g></svg>`;
 }
 
+/** A pattern ID for each editor, as several may share a document. */
+let paperIds = 0;
+
 export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawOptions = {}): Promise<Drawing | null> {
   return new Promise((resolve) => {
     let d: Drawing = initial ? structuredClone(initial) : emptyDrawing();
@@ -127,8 +145,18 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     let tool: Tool = options.tool ?? 'select';
     let selected: string[] = [];
     let zoom = 1;
-    let gridVisible = options.gridVisible;
     const gridSpacing = Number.isFinite(options.gridSpacing) && options.gridSpacing! > 0 ? options.gridSpacing! : 10;
+    // The paper: the drawing's own, else the host's, else the legacy grid setting of the host or of the drawing.
+    const squares = (): Paper => ({ kind: 'squares', spacing: gridSpacing });
+    const hostPaper = normalizePaper(options.paper) ?? (options.gridVisible === undefined ? undefined : options.gridVisible ? squares() : { kind: 'blank' });
+    const shownPaper = (): Paper => normalizePaper(d.paper) ?? hostPaper ?? (d.showGrid ? squares() : { kind: 'blank' });
+    const openedPaper = shownPaper();
+    const givenPapers = (options.papers ?? []).map(normalizePaper).filter((p): p is Paper => !!p);
+    const paperChoices = givenPapers.length ? givenPapers : standardPapers().map((p) => (p.kind === 'squares' && options.gridSpacing !== undefined ? squares() : p));
+    /** The paper the grid key brings back. */
+    let lastPaper = openedPaper.kind !== 'blank' ? openedPaper : (paperChoices.find((p) => p.kind !== 'blank') ?? squares());
+    const paperId = `draw-paper-${++paperIds}`;
+    let paperKey = '';
     let highlighterOpacity = 0.4;
     /** The text typed in place (PDF-021). */
     let editing: { id: string; created: boolean; before: string } | undefined;
@@ -148,15 +176,14 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
 
     // --- stage ---------------------------------------------------------------
     const svg = svgEl('svg', { class: 'draw-stage', tabindex: 0, role: 'application', 'aria-roledescription': t('draw.canvas'), 'aria-label': t('draw.canvas') });
-    const defs = svgEl('defs');
-    defs.innerHTML = `<pattern id="draw-grid" width="${gridSpacing}" height="${gridSpacing}" patternUnits="userSpaceOnUse"><path d="M${gridSpacing} 0H0V${gridSpacing}" fill="none" stroke="#c8d0da" stroke-width="0.5"/></pattern>`;
     const paper = svgEl('rect', { x: 0, y: 0, fill: '#ffffff' });
-    const grid = svgEl('rect', { x: 0, y: 0, fill: 'url(#draw-grid)', 'pointer-events': 'none' });
+    // The ruling of the paper: presentation only, never part of the drawing nor of its exports.
+    const ruling = svgEl('g', { class: 'draw-paper', 'pointer-events': 'none' });
     const content = svgEl('g', { class: 'draw-content' });
     const overlay = svgEl('g', { class: 'draw-overlay' });
     // PDF-021: the page under the drawing.
     const background = options.background ? svgEl('image', { href: options.background, x: 0, y: 0, preserveAspectRatio: 'none', 'pointer-events': 'none', class: 'draw-background' }) : undefined;
-    svg.append(defs, paper, ...(background ? [background] : []), grid, content, overlay);
+    svg.append(paper, ...(background ? [background] : []), ruling, content, overlay);
     const sheet = h('div', { class: 'draw-sheet' }, svg);
     const stage = h('div', { class: 'draw-scroll' }, sheet);
     // The text editor (PDF-021) lies over the drawing, in the scrolled area.
@@ -304,15 +331,13 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       svg.setAttribute('viewBox', `${d.originX ?? 0} ${d.originY ?? 0} ${d.width} ${d.height}`);
       svg.setAttribute('width', String(d.width * zoom));
       svg.setAttribute('height', String(d.height * zoom));
-      for (const r of [paper, grid, ...(background ? [background] : [])]) {
+      for (const r of [paper, ...(background ? [background] : [])]) {
         r.setAttribute('x', String(d.originX ?? 0));
         r.setAttribute('y', String(d.originY ?? 0));
         r.setAttribute('width', String(d.width));
         r.setAttribute('height', String(d.height));
       }
-      const showGrid = gridVisible ?? !!d.showGrid;
-      grid.toggleAttribute('hidden', !showGrid);
-      grid.style.display = showGrid ? '' : 'none';
+      renderPaper();
       content.innerHTML = drawingBody(d);
       // The text being typed is shown by its editor alone.
       if (editing) content.querySelector<SVGElement>(`[data-id="${CSS.escape(editing.id)}"]`)?.setAttribute('visibility', 'hidden');
@@ -373,8 +398,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       if (focused) objects.querySelector<HTMLElement>(`[data-id="${CSS.escape(focused)}"]`)?.focus();
       undoBtn.disabled = !undo.length;
       redoBtn.disabled = !redo.length;
-      // DRAW-031: the grid and the snap as the drawing has them (undo brings them back too).
-      gridBtn.setAttribute('aria-pressed', String(gridVisible ?? !!d.showGrid));
+      // DRAW-031: the snap as the drawing has it (undo brings it back too).
       snapBtn.setAttribute('aria-pressed', String(d.grid > 0));
       syncSketch();
       netlistBtn.hidden = bomBtn.hidden = !electrical();
@@ -1312,13 +1336,52 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     const undoBtn = button(t('common.undo'), doUndo, { text: '↶', title: t('common.undo') });
     const redoBtn = button(t('common.redo'), doRedo, { text: '↷', title: t('common.redo') });
     const zoomLabel = h('span', { class: 'draw-zoom' }, '100 %');
-    // DRAW-031: the grid and the snap, buttons pressed or not, so that they are commands of the palette too.
-    const gridBtn = button(t('draw.gridShow'), () => toggleGrid(), { text: t('draw.grid'), title: withKey(t('draw.gridShow'), 'grid'), pressed: gridVisible ?? !!d.showGrid });
+    // DRAW-031: the snap, a button pressed or not, so that it is a command of the palette too.
     const snapBtn = button(t('draw.snapToGrid'), () => toggleSnap(), { text: t('draw.snap'), title: withKey(t('draw.snapToGrid'), 'snap'), pressed: d.grid > 0 });
-    function toggleGrid(): void {
-      if (gridVisible === undefined) d.showGrid = !d.showGrid;
-      else gridVisible = !gridVisible;
+    // The paper menu, in the toolbar and in the sketch bar; the grid key shows or hides the paper.
+    let paperOptions: Paper[] = [];
+    const mmFormat = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 });
+    const paperLabel = (p: Paper): string => {
+      const mm = paperSpacingMm(p);
+      const name = t(`draw.paper.${p.kind}`);
+      if (mm === undefined) return name;
+      return t(p.margin === undefined ? 'draw.paper.size' : 'draw.paper.sizeMargin', { name, mm: mmFormat.format(mm) });
+    };
+    const paperMenu = (): HTMLSelectElement => {
+      const menu = h('select', { class: 'draw-paper-menu', 'aria-label': t('draw.paper'), title: withKey(t('draw.paperTitle'), 'grid') });
+      menu.addEventListener('change', () => {
+        const chosen = paperOptions[Number(menu.value)];
+        if (chosen) setPaper(chosen);
+      });
+      return menu;
+    };
+    const paperMenus = [paperMenu(), ...(sketch ? [paperMenu()] : [])];
+    function renderPaper(): void {
+      const shown = shownPaper();
+      const box = { x: d.originX ?? 0, y: d.originY ?? 0, width: d.width, height: d.height };
+      const key = JSON.stringify([shown, box]);
+      if (key === paperKey) return;
+      paperKey = key;
+      ruling.innerHTML = paperSvg(shown, box, { id: paperId });
+      ruling.dataset.paper = shown.kind;
+      paperOptions = paperChoices.some((p) => samePaper(p, shown)) ? paperChoices : [...paperChoices, shown];
+      const index = paperOptions.findIndex((p) => samePaper(p, shown));
+      for (const menu of paperMenus) {
+        menu.replaceChildren(...paperOptions.map((p, i) => h('option', { value: String(i), selected: i === index }, paperLabel(p))));
+        menu.value = String(index);
+      }
+    }
+    function setPaper(chosen: Paper): void {
+      const p = normalizePaper(chosen);
+      if (!p) return;
+      d.paper = p;
+      // Older readers only know the grid switch.
+      d.showGrid = p.kind !== 'blank';
+      if (p.kind !== 'blank') lastPaper = p;
       render();
+    }
+    function toggleGrid(): void {
+      setPaper(shownPaper().kind === 'blank' ? lastPaper : { kind: 'blank' });
     }
     function toggleSnap(): void {
       d.grid = d.grid > 0 ? 0 : gridSpacing;
@@ -1532,6 +1595,14 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     const finish = (value: Drawing | null): void => {
       if (finished) return;
       finished = true;
+      // The host learns of a new paper only when the drawing is kept.
+      if (value && options.onPaperChange && !samePaper(shownPaper(), openedPaper)) {
+        try {
+          options.onPaperChange(shownPaper());
+        } catch {
+          // A failing host callback must not lose the drawing.
+        }
+      }
       imageJob++;
       mermaidAbort?.abort();
       mermaidDialog?.remove();
@@ -1570,7 +1641,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         button(t('draw.zoomIn'), () => setZoom(zoom * 1.25), { text: '+', title: withKey(t('draw.zoomIn'), 'zoomIn') }),
         // DRAW-030: the fit to the view of the sketch bar (DRAW-027), in the full toolbar too.
         iconButton(button(t('draw.sketch.fitView'), () => fitView(), { text: '', title: withKey(t('draw.sketch.fitViewTitle'), 'fitView') }), ICONS.fit),
-        gridBtn,
+        paperMenus[0]!,
         snapBtn,
       ),
       ...(panelButtons.length ? [h('span', { class: 'draw-group' }, ...panelButtons)] : []),
@@ -1716,6 +1787,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         sketchButton(t('draw.zoomOut'), () => setZoom(zoom / 1.25), '−', { title: withKey(t('draw.zoomOut'), 'zoomOut') }),
         sketchButton(t('draw.sketch.fitView'), fitView, ICONS.fit, { title: withKey(t('draw.sketch.fitViewTitle'), 'fitView'), svg: true }),
         sketchButton(t('draw.sketch.recentre'), recentre, ICONS.recentre, { title: t('draw.sketch.recentreTitle'), svg: true }),
+        ...paperMenus.slice(1),
       ),
       group(
         t('draw.sketch.more'),

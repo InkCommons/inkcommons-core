@@ -2,6 +2,7 @@ import type { EditorStorage } from '../app/storage';
 import type { MermaidRenderer } from './mermaid';
 import type { Tool } from './editor';
 import { drawingStatus } from './digest';
+import type { Paper } from '../../paper';
 import { isDrawing } from './svg';
 export { drawingStatus, isDrawing };
 /** How the editor opens for the host. */
@@ -15,9 +16,16 @@ export interface HostDrawOptions {
     /** Minimum canvas dimensions for coordinate-preserving ink. */
     minWidth?: number;
     minHeight?: number;
-    /** Editor grid in drawing units; visibility is an editor preference. */
+    /** Editor grid in drawing units, for the snap and the default squares. */
     gridSpacing?: number;
+    /** Legacy: squares (true) or blank paper (false) when `paper` is not given. */
     gridVisible?: boolean;
+    /** The host's paper, shown when the drawing has none of its own (see `DrawOptions.paper`). */
+    paper?: Paper;
+    /** The papers of the paper menu. */
+    papers?: Paper[];
+    /** Called when the drawing is kept with another paper than at opening; InkML cannot hold the paper. */
+    onPaperChange?: (paper: Paper) => void;
     /** Cancel an open editor when the host is unloaded or revoked. */
     signal?: AbortSignal;
     /** Open the source-preserving ordinal timeline for a flat, untimed XY InkML file. */
