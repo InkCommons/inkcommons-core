@@ -1,5 +1,6 @@
 import { type Drawing, type Pt, type Shape } from './model';
 import { type SymbolDef } from './symbols';
+import { type Paper } from '../../paper';
 import type { EditorStorage } from '../app/storage';
 import { type MermaidRenderer } from './mermaid';
 /** DRAW-028: the lasso; DRAW-029: the hand, both of the sketch bar. */
@@ -10,7 +11,21 @@ export interface DrawOptions {
     renderMermaid?: MermaidRenderer;
     expandable?: boolean;
     gridSpacing?: number;
+    /** Legacy: squares of `gridSpacing` (true) or blank paper (false) when `paper` is not given. */
     gridVisible?: boolean;
+    /**
+     * The host's paper, shown when the drawing has none of its own. The user may
+     * choose another one for the drawing; it is kept in `Drawing.paper`.
+     */
+    paper?: Paper;
+    /** The papers of the paper menu; by default `standardPapers()`, the squares at `gridSpacing` when given. */
+    papers?: Paper[];
+    /**
+     * Called once when the user keeps the drawing, before the editor resolves,
+     * if the paper shown then differs from the paper shown at opening. Lets a
+     * host remember the paper of a drawing whose format cannot hold it (InkML).
+     */
+    onPaperChange?: (paper: Paper) => void;
     /** Cancel an open editor when the host is unloaded or revoked. */
     signal?: AbortSignal;
     /** A picture under the drawing, the size of the drawing, not part of it. */

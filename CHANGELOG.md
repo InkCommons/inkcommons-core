@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Paper backgrounds: blank, 5 mm squares, ruled lines, Seyès ruling with an optional margin line, and a dot grid. The editor's grid button becomes a paper menu, also in the sketch bar. The G key still shows or hides the paper.
+- `paperSvg`, `standardPaper`, `standardPapers`, `normalizePaper`, `samePaper` and `paperSpacingMm` in the main and editor entries, so hosts can draw the same paper in their previews.
+- Editor options `paper`, `papers` and `onPaperChange`. Without `paper`, `gridVisible` keeps choosing squares at `gridSpacing` or blank paper.
+
+### Compatibility
+
+- An SVG drawing stores a chosen paper as an optional `paper` field of its editable drawing metadata, beside the existing `showGrid`. The paper is never drawn into the picture, the digest or the exports. Older SVG files open unchanged; older readers keep the field.
+- InkML output is unchanged: the paper is not written into ink files. Hosts that want to remember it use `onPaperChange`.
 ## 0.3.1
 
 - Add a host-only editor entry with injected storage for pressure preferences and remembered signatures.

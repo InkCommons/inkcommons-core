@@ -34,7 +34,25 @@ The host supplies the backend and applies the returned XML only if the request a
 
 Run `npm ci` and `npm run build`. With Playwright Chromium installed, run `npm run test:browser` for the injected-storage smoke test. The package exports bundled JavaScript and type declarations; import the editor only in a browser host. The exported styles must be installed by the host. For hosts that manage persistence, `@inkcommons/core/editor/host` is a host-only editor build with no browser-storage fallback. Pass an `EditorStorage` implementation in the editor options to persist pressure preferences and explicitly remembered signatures. The existing `@inkcommons/core/editor` entry retains its standalone browser-storage behavior.
 
-The optional editor can grow its canvas in all directions and accepts a grid spacing in drawing units. Coordinate-preserving InkML import is opt-in; callers must still validate an input profile before rewriting it. For practical safety, expandable coordinates are limited to ±100,000 drawing units.
+The optional editor can grow its canvas in all directions and accepts a grid spacing in drawing units, used for the snap and the default squares. Coordinate-preserving InkML import is opt-in; callers must still validate an input profile before rewriting it. For practical safety, expandable coordinates are limited to ±100,000 drawing units.
+
+### Paper backgrounds
+
+The editor draws a writing paper behind the drawing: `blank`, `squares`, `ruled`, `seyes` (French "grands carreaux": main squares crossed by three thin lines) or `dots`. A paper is `{ kind, spacing?, margin? }` in drawing units. `standardPaper(kind, { spacingMm, margin })` builds the usual ones: 5 mm squares and dots, 8 mm ruled lines and Seyès squares, and a margin line four squares or lines from the origin. The ruling is anchored at the drawing origin, so it stays in place when the canvas grows.
+
+```ts
+import { editDrawing, paperSvg, standardPaper, standardPapers } from '@inkcommons/core/editor';
+
+const paper = standardPaper('seyes', { margin: true });
+const text = await editDrawing(host, source, { paper, papers: standardPapers(), onPaperChange: chosen => remember(chosen) });
+// In a preview: an <svg> with the drawing's viewBox, under the ink.
+layer.innerHTML = paperSvg(paper, { x, y, width, height }, { id: 'unique-pattern-id' });
+```
+
+- `paper` is the host's paper, shown when the drawing has none of its own. Without it, `gridVisible` keeps its meaning: squares at `gridSpacing`, or blank paper.
+- `papers` lists the choices of the paper menu, which replaces the grid button in the toolbar and appears in the sketch bar. The G key shows or hides the paper.
+- The paper is presentation only. It is never part of the ink, of `pictureSvg`, of the digest or of the PNG, PDF and SVG exports. `paperSvg` draws lines without a background, with the classes `ic-paper-line`, `ic-paper-major`, `ic-paper-dot` and `ic-paper-margin` for hosts that restyle them.
+- An SVG drawing keeps a chosen paper as the optional `paper` field of its editable metadata. InkML cannot hold it and is written unchanged; `onPaperChange` is called once, when the user keeps the drawing with another paper than at opening, so the host can remember it.
 
 ### Mermaid integration (development)
 

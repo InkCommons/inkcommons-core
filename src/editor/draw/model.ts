@@ -6,6 +6,7 @@ import { HIGHLIGHT } from '../app/mark';
 import { pressureRadius } from './pressure';
 import { lineGap, lineSizes, runLines, runsOf } from './rich';
 import { symbolDef, type Pt } from './symbols';
+import type { Paper } from '../../paper';
 
 export type { Pt };
 
@@ -80,7 +81,13 @@ export interface Drawing {
   originY?: number;
   /** Grid step; 0 for none. */
   grid: number;
+  /** Legacy grid visibility, kept for older readers; `paper` takes precedence. */
   showGrid?: boolean;
+  /**
+   * The writing paper chosen for this drawing. Presentation only: it is never
+   * drawn into the picture or the exports. Absent, the host's paper applies.
+   */
+  paper?: Paper;
   /** Alternative text (DRAW-011). */
   alt?: string;
   shapes: Shape[];

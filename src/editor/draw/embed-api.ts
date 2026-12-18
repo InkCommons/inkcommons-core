@@ -11,6 +11,7 @@ import { hasInkmlProfile } from '../../inkml-profile';
 import { writerSource } from '../../profiled-drawing';
 import { encodeInkml, fromInkml, INKML_NS, toInkml } from './inkml';
 import type { Drawing } from './model';
+import type { Paper } from '../../paper';
 import { canEditInkTimeline, InkTimeline } from './ink-timeline';
 import { drawingFromSvg } from './open';
 import { fromSvg, isDrawing, pictureSvg, toSvg } from './svg';
@@ -28,9 +29,16 @@ export interface HostDrawOptions {
   /** Minimum canvas dimensions for coordinate-preserving ink. */
   minWidth?: number;
   minHeight?: number;
-  /** Editor grid in drawing units; visibility is an editor preference. */
+  /** Editor grid in drawing units, for the snap and the default squares. */
   gridSpacing?: number;
+  /** Legacy: squares (true) or blank paper (false) when `paper` is not given. */
   gridVisible?: boolean;
+  /** The host's paper, shown when the drawing has none of its own (see `DrawOptions.paper`). */
+  paper?: Paper;
+  /** The papers of the paper menu. */
+  papers?: Paper[];
+  /** Called when the drawing is kept with another paper than at opening; InkML cannot hold the paper. */
+  onPaperChange?: (paper: Paper) => void;
   /** Cancel an open editor when the host is unloaded or revoked. */
   signal?: AbortSignal;
   /** Open the source-preserving ordinal timeline for a flat, untimed XY InkML file. */
@@ -129,7 +137,7 @@ async function editModel(host: HTMLElement, initial: Drawing | undefined, ink: b
   // EMBED-026: ink opens with the sketch bar, as it opens with the freehand tool, unless told otherwise.
   const sketch = options.sketch ?? ink;
   const { editDrawing: openEditor } = await import('./editor');
-  return openEditor(host, initial, { ...(tool ? { tool } : {}), ...(full !== undefined ? { full } : {}), ...(title !== undefined ? { title } : {}), ...(sketch ? { sketch } : {}), ...(options.signal ? { signal: options.signal } : {}), ...(options.expandable ? { expandable: true } : {}), ...(options.gridSpacing !== undefined ? { gridSpacing: options.gridSpacing } : {}), ...(options.gridVisible !== undefined ? { gridVisible: options.gridVisible } : {}), ...(options.storage ? { storage: options.storage } : {}), ...(options.renderMermaid ? { renderMermaid: options.renderMermaid } : {}) });
+  return openEditor(host, initial, { ...(tool ? { tool } : {}), ...(full !== undefined ? { full } : {}), ...(title !== undefined ? { title } : {}), ...(sketch ? { sketch } : {}), ...(options.signal ? { signal: options.signal } : {}), ...(options.expandable ? { expandable: true } : {}), ...(options.gridSpacing !== undefined ? { gridSpacing: options.gridSpacing } : {}), ...(options.gridVisible !== undefined ? { gridVisible: options.gridVisible } : {}), ...(options.paper ? { paper: options.paper } : {}), ...(options.papers ? { papers: options.papers } : {}), ...(options.onPaperChange ? { onPaperChange: options.onPaperChange } : {}), ...(options.storage ? { storage: options.storage } : {}), ...(options.renderMermaid ? { renderMermaid: options.renderMermaid } : {}) });
 }
 
 /**
