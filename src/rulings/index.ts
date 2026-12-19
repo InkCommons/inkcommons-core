@@ -8,7 +8,7 @@ import { LATIN_RULINGS } from './catalog/latin';
 import { CALLIGRAPHY_RULINGS } from './catalog/calligraphy';
 import { SCRIPT_RULINGS } from './catalog/scripts';
 
-export { copperplate, spencerian, italic, gothic, foundational } from './catalog/calligraphy';
+export { copperplate, ornamentalSlanted, italic, gothic, foundational } from './catalog/calligraphy';
 import type { Localised, RegionId, Ruling, RulingScript } from './types';
 
 export * from './types';
@@ -18,7 +18,14 @@ export * from './render';
 export * from './pdf';
 
 /** Every ruling, in catalogue order (by region, then school progression). */
-export const RULINGS: readonly Ruling[] = [...LATIN_RULINGS, ...CALLIGRAPHY_RULINGS, ...SCRIPT_RULINGS];
+export const RULINGS: readonly Ruling[] = [...LATIN_RULINGS, ...CALLIGRAPHY_RULINGS, ...SCRIPT_RULINGS].map(withProductNote);
+
+/** Values taken from a retailer's product sheet are approximate: say so. */
+function withProductNote(r: Ruling): Ruling {
+  if (!r.sources.some((s) => s.product)) return r;
+  return { ...r, approximate: [...(r.approximate ?? []), PRODUCT_SHEET] };
+}
+export const PRODUCT_SHEET = 'values from a product sheet (approximate)';
 
 const byId = new Map(RULINGS.map((r) => [r.id, r]));
 

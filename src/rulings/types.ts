@@ -138,6 +138,11 @@ export interface Source {
   url?: string;
   /** What this source supports. */
   note?: string;
+  /**
+   * A retailer's product sheet or buying guide: cited without naming the
+   * brand, its values counted as approximate.
+   */
+  product?: boolean;
 }
 
 /** A school level, with ages, ordered within its progression. */
