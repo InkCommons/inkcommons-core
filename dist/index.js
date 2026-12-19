@@ -664,7 +664,8 @@ function standardPaper(kind, options = {}) {
   if (kind === "blank") return { kind };
   const mm = Number.isFinite(options.spacingMm) && options.spacingMm > 0 ? options.spacingMm : PAPER_SPACING_MM[kind];
   const spacing = Math.round(mm * UNITS_PER_MM * 1e3) / 1e3;
-  const margin = options.margin && (kind === "ruled" || kind === "seyes") ? Math.round(PAPER_MARGIN_STEPS * spacing * 1e3) / 1e3 : void 0;
+  const steps = Number.isInteger(options.marginSteps) && options.marginSteps >= 0 ? options.marginSteps : PAPER_MARGIN_STEPS;
+  const margin = options.margin && steps > 0 && (kind === "ruled" || kind === "seyes") ? Math.round(steps * spacing * 1e3) / 1e3 : void 0;
   return margin === void 0 ? { kind, spacing } : { kind, spacing, margin };
 }
 function standardPapers(options = {}) {
@@ -692,49 +693,64 @@ function paperSpacingMm(paper) {
 var PAPER_COLOURS = {
   squares: "#c8d0da",
   ruled: "#a9bedb",
-  seyesMinor: "#c5d2ec",
-  seyesMajor: "#8f9bd3",
+  seyesMinor: "#ccd6ee",
+  seyesVertical: "#b4bde6",
+  seyesMajor: "#6a70c8",
   dot: "#98a4b3",
-  margin: "#e0848c"
+  margin: "#de6f7b"
 };
+var PAPER_COLOURS_DARK = {
+  squares: "#424b58",
+  ruled: "#46587a",
+  seyesMinor: "#323c52",
+  seyesVertical: "#3f4a6c",
+  seyesMajor: "#9aa3f5",
+  dot: "#5f6b7a",
+  margin: "#ff7f93"
+};
+var PAPER_WIDTHS = { squares: 0.5, ruled: 0.6, seyesMinor: 0.5, seyesVertical: 0.5, seyesMajor: 0.75, margin: 0.9 };
 var n2 = (v) => String(Math.round(v * 1e3) / 1e3);
 function paperSvg(paper, box, options = {}) {
   const p = normalizePaper(paper);
   if (!p || p.kind === "blank" || ![box.x, box.y, box.width, box.height].every(Number.isFinite) || box.width <= 0 || box.height <= 0) return "";
   const id = options.id && /^[A-Za-z][\w-]*$/.test(options.id) ? options.id : "ic-paper";
   const s = p.spacing;
+  const C = options.theme === "dark" ? PAPER_COLOURS_DARK : PAPER_COLOURS;
+  const W = PAPER_WIDTHS;
   const line = (d, colour, width2, cls) => `<path class="${cls}" d="${d}" fill="none" stroke="${colour}" stroke-width="${n2(width2)}"/>`;
   let tile;
   switch (p.kind) {
     case "squares":
-      tile = line(`M${n2(s)} 0H0V${n2(s)}`, PAPER_COLOURS.squares, 0.5, "ic-paper-line");
+      tile = line(`M${n2(s)} 0H0V${n2(s)}`, C.squares, W.squares, "ic-paper-line");
       break;
     case "ruled":
-      tile = line(`M0 0H${n2(s)}M0 ${n2(s)}H${n2(s)}`, PAPER_COLOURS.ruled, 0.6, "ic-paper-line");
+      tile = line(`M0 0H${n2(s)}M0 ${n2(s)}H${n2(s)}`, C.ruled, W.ruled, "ic-paper-line");
       break;
     case "seyes": {
       const q = s / 4;
-      tile = line(`M0 ${n2(q)}H${n2(s)}M0 ${n2(2 * q)}H${n2(s)}M0 ${n2(3 * q)}H${n2(s)}`, PAPER_COLOURS.seyesMinor, 0.4, "ic-paper-line") + line(`M0 0H${n2(s)}M0 ${n2(s)}H${n2(s)}M0 0V${n2(s)}M${n2(s)} 0V${n2(s)}`, PAPER_COLOURS.seyesMajor, 0.6, "ic-paper-major");
+      tile = line(`M0 ${n2(q)}H${n2(s)}M0 ${n2(2 * q)}H${n2(s)}M0 ${n2(3 * q)}H${n2(s)}`, C.seyesMinor, W.seyesMinor, "ic-paper-line") + line(`M0 0V${n2(s)}M${n2(s)} 0V${n2(s)}`, C.seyesVertical, W.seyesVertical, "ic-paper-vertical") + line(`M0 0H${n2(s)}M0 ${n2(s)}H${n2(s)}`, C.seyesMajor, W.seyesMajor, "ic-paper-major");
       break;
     }
     case "dots": {
       const r = n2(Math.min(1.2, Math.max(0.6, s / 20)));
       const corners = [[0, 0], [s, 0], [0, s], [s, s]];
-      tile = corners.map(([x2, y2]) => `<circle class="ic-paper-dot" cx="${n2(x2)}" cy="${n2(y2)}" r="${r}" fill="${PAPER_COLOURS.dot}"/>`).join("");
+      tile = corners.map(([x2, y2]) => `<circle class="ic-paper-dot" cx="${n2(x2)}" cy="${n2(y2)}" r="${r}" fill="${C.dot}"/>`).join("");
       break;
     }
   }
   const { x, y, width, height } = box;
-  const margin = p.margin !== void 0 && p.margin >= x && p.margin <= x + width ? line(`M${n2(p.margin)} ${n2(y)}V${n2(y + height)}`, PAPER_COLOURS.margin, 0.8, "ic-paper-margin") : "";
+  const margin = p.margin !== void 0 && p.margin >= x && p.margin <= x + width ? line(`M${n2(p.margin)} ${n2(y)}V${n2(y + height)}`, C.margin, W.margin, "ic-paper-margin") : "";
   return `<g class="ic-paper" data-paper="${p.kind}" pointer-events="none"><defs><pattern id="${id}" x="0" y="0" width="${n2(s)}" height="${n2(s)}" patternUnits="userSpaceOnUse">${tile}</pattern></defs><rect x="${n2(x)}" y="${n2(y)}" width="${n2(width)}" height="${n2(height)}" fill="url(#${id})"/>${margin}</g>`;
 }
 export {
   INKML_NS2 as INKML_NS,
   INKML_TYPE,
   PAPER_COLOURS,
+  PAPER_COLOURS_DARK,
   PAPER_KINDS,
   PAPER_MARGIN_STEPS,
   PAPER_SPACING_MM,
+  PAPER_WIDTHS,
   emptyDrawing,
   fromInkml,
   growCanvas,
