@@ -54,6 +54,41 @@ layer.innerHTML = paperSvg(paper, { x, y, width, height }, { id: 'unique-pattern
 - The paper is presentation only. It is never part of the ink, of `pictureSvg`, of the digest or of the PNG, PDF and SVG exports. `paperSvg` draws lines without a background, with the classes `ic-paper-line`, `ic-paper-major`, `ic-paper-dot` and `ic-paper-margin` for hosts that restyle them.
 - An SVG drawing keeps a chosen paper as the optional `paper` field of its editable metadata. InkML cannot hold it and is written unchanged; `onPaperChange` is called once, when the user keeps the drawing with another paper than at opening, so the host can remember it.
 
+### Notebook rulings
+
+`@inkcommons/core/rulings`, also available as the `rulings` namespace of the main entry, is a catalogue of school notebook rulings. It covers French Seyès at 3, 2.5 and 2 mm interlines, small squares and lined paper; the German Lineaturen 1 to 4, 27 and 28; Italian rulings A, B and C and squares; Spanish double and four-line guides, squares with guide lines and 4 mm squares; Russian slanted, narrow and squared rulings after GOST 12063-89; US primary, wide, college and narrow ruled paper; UK handwriting books and feint rulings; Indian four-, two- and single-line notebooks; and sky / grass / earth bands and highlighted paper. See [docs/rulings.md](docs/rulings.md) for the catalogue with previews and sources, and [docs/trademarks.md](docs/trademarks.md) for the naming review.
+
+Each ruling is a declarative descriptor (`Ruling`). All lengths are in millimetres. A descriptor gives:
+
+- the line families, with offsets in the repeat period, weights, colour roles and dashes;
+- tinted bands, vertical and slant guides, and margins;
+- the letter zones (baseline, x-height, ascender, descender);
+- the page layout;
+- localised names, level, script and direction;
+- sources, and the list of dimensions that are approximate.
+
+One geometry (`rulingGeometry`) feeds every output:
+
+- `rulingSvg(ruling, box, { pxPerMm, theme, palette, margin, dys })` returns SVG markup for a host `svg`;
+- `drawRuling(ctx, ruling, box, options)` draws on a 2D canvas;
+- `rulingPdf(ruling, { page, orientation, pages, mirror, footer, scaleBar, sections })` returns vector PDF bytes at real size.
+
+Palettes: `colour`, `mono`, `high-contrast` and `non-glare`, each in light and dark. The dys options tint every other line and thicken the baseline.
+
+```ts
+import { getRuling, rulingSvg, rulingRows, rulingGuides, pxPerMmForXHeight, rulingPdf } from '@inkcommons/core/rulings';
+
+const seyes = getRuling('fr-seyes-2')!;
+const pxPerMm = pxPerMmForXHeight(seyes, 24);           // the pad's lowercase height: 24 px
+layer.innerHTML = rulingSvg(seyes, { x: 0, y: 0, width, height }, { pxPerMm, theme: 'dark' });
+const guides = rulingGuides(seyes, pxPerMm);             // { ruling: 'fr-seyes-2', pxPerMm, pitch, xHeight, ascender, descender }
+const pdf = rulingPdf(seyes, { page: 'A4', scaleBar: true }); // blank sheet, no footer unless asked
+```
+
+- `rulingRows` gives each writing line's baseline, x-height, ascender and descender positions. Hosts use them to place a tracing model and to record the zone lines the writer saw.
+- `rulingGroups()` groups the catalogue by region and orders it by school level, for pickers.
+- The existing `Paper` API (`paperSvg`, `standardPaper`) is unchanged.
+
 ### Mermaid integration (development)
 
 The drawing editor accepts an optional host `renderMermaid(source, { signal })` capability. It returns `rendered` with a passive standalone SVG and dimensions, or `invalid`, `unsupported`, `cancelled`, or `unavailable`. The host must isolate parsing and rendering from network access before invoking Mermaid; this package does not provide a renderer. The editor validates the SVG again before using it. The supported SVG profile has a finite viewBox and passive vector elements, explicit attributes, and only internal fragment references; styles, active elements, external resources and images are rejected.

@@ -8,6 +8,10 @@
       "types": "./dist/types/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./rulings": {
+      "types": "./dist/types/rulings/index.d.ts",
+      "import": "./dist/rulings.js"
+    },
     "./editor": {
       "types": "./dist/types/editor/index.d.ts",
       "import": "./dist/editor.js"
