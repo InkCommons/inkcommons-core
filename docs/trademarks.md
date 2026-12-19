@@ -40,9 +40,19 @@ Citation URLs are exempt from the check. Some point to a retailer's page because
 | copybook, cahier d’écriture, graphisme | Generic: kept | Ordinary words ([Copybook (education), Wikipedia](https://en.wikipedia.org/wiki/Copybook_(education)); Eduscol). |
 | Commercial school-handwriting programmes listed in encyclopaedic slant tables | Omitted | Trademarks; not reused. |
 
-## Names for later phases
+### Phase 3: CJK grids, Devanagari and Arabic
 
-Each will be reviewed before its phase ships: 田字格, 米字格, 九宫格, 回宫格, 拼音本, 原稿用紙, 練習帳, 깍두기 공책 and 원고지 (phase 3).
+| Name | Decision | Basis |
+|---|---|---|
+| 田字格, 米字格, 九宫格, 回宫格 | Generic: kept | Grid names in pedagogy and encyclopaedic use ([Language Log](https://languagelog.ldc.upenn.edu/nll/?p=61312)); 田字格 appears in the mandatory standard GB 40070-2021. |
+| 拼音本, 四线三格, 作文本, 方格 | Generic: kept | Ordinary words for school books ("pinyin book", "four lines, three zones", "composition book", "squares"). |
+| 原稿用紙 | Generic: kept | The title of the Japanese standard JIS S 5508. Several makers sell lines whose names build on this word; none is used. |
+| 練習帳 | Generic: kept, as 国語練習帳 and 漢字練習帳 | "Practice book". The neighbouring word 学習帳 is part of registered product-line names and is **not** used anywhere. School supply lists name these notebooks by cells per column, and so does the catalogue. |
+| 깍두기 공책, 원고지 | Generic: kept | Common words ([원고지, Wikipedia](https://ko.wikipedia.org/wiki/%EC%9B%90%EA%B3%A0%EC%A7%80)). |
+| सुलेख पुस्तिका, shirorekha | Generic: kept | "Handwriting book"; the name of the headline stroke ([Devanagari, Wikipedia](https://en.wikipedia.org/wiki/Devanagari)). Indian notebook makers' series names are omitted. |
+| كراسة الخط, naskh, ruqʿah, nuqta | Generic: kept | "Handwriting book" and the names of two hands and of the pen dot ([The Met](https://www.metmuseum.org/learn/educators/curriculum-resources/art-of-the-islamic-world/unit-two/proportional-scripts)). |
+
+No trademark register was searched for the CJK, Hindi or Arabic names; the decisions rest on standards, encyclopaedias and school supply lists.
 
 ## Branding
 
@@ -56,6 +66,8 @@ Default colours come from generic school conventions, not from any maker's look:
 - US handwriting paper: blue top line and dotted midline, red baseline, the common convention for handwriting tablets.
 - Indian four-line paper: red outer lines and blue inner lines, as the name "red and blue" notebooks says. The colour order is unsourced and marked approximate.
 - Sky / grass / earth: blue, green and brown, the colours the classroom practice is named after.
+- Character grids: one border colour and dashed guides in the main-line colour family, not the red or green of particular products.
+- Devanagari: a red headline and a blue baseline, after the red-and-blue convention of Indian notebooks (unsourced, marked approximate).
 - Palettes: `mono`, `high-contrast` and `non-glare` (cream sheet, after the British Dyslexia Association style guide) are generic accessibility palettes.
 
 There are no covers, header boxes, logos or product photos. Every ruling encodes only the generic geometry.

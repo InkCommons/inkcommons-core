@@ -56,12 +56,12 @@ layer.innerHTML = paperSvg(paper, { x, y, width, height }, { id: 'unique-pattern
 
 ### Notebook rulings
 
-`@inkcommons/core/rulings`, also available as the `rulings` namespace of the main entry, is a catalogue of school notebook rulings. It covers French Seyès at 3, 2.5 and 2 mm interlines, small squares and lined paper; the German Lineaturen 1 to 4, 27 and 28; Italian rulings A, B and C and squares; Spanish double and four-line guides, squares with guide lines and 4 mm squares; Russian slanted, narrow and squared rulings after GOST 12063-89; US primary, wide, college and narrow ruled paper; UK handwriting books and feint rulings; Indian four-, two- and single-line notebooks; and sky / grass / earth bands and highlighted paper. See [docs/rulings.md](docs/rulings.md) for the catalogue with previews and sources, and [docs/trademarks.md](docs/trademarks.md) for the naming review.
+`@inkcommons/core/rulings`, also available as the `rulings` namespace of the main entry, is a catalogue of school notebook rulings. It covers French Seyès at 3, 2.5 and 2 mm interlines, small squares and lined paper; the German Lineaturen 1 to 4, 27 and 28; Italian rulings A, B and C and squares; Spanish double and four-line guides, squares with guide lines and 4 mm squares; Russian slanted, narrow and squared rulings after GOST 12063-89; US primary, wide, college and narrow ruled paper; UK handwriting books and feint rulings; Indian four-, two- and single-line notebooks; sky / grass / earth bands and highlighted paper; calligraphy guide sheets, historical copybooks and pre-writing bands; Chinese, Japanese and Korean character grids and manuscript paper; a Devanagari headline ruling; and Arabic reference lines, right to left. See [docs/rulings.md](docs/rulings.md) for the catalogue with previews and sources, and [docs/trademarks.md](docs/trademarks.md) for the naming review.
 
 Each ruling is a declarative descriptor (`Ruling`). All lengths are in millimetres. A descriptor gives:
 
 - the line families, with offsets in the repeat period, weights, colour roles and dashes;
-- tinted bands, vertical and slant guides, and margins;
+- tinted bands, vertical and slant guides, character cells, and margins;
 - the letter zones (baseline, x-height, ascender, descender);
 - the page layout;
 - localised names, level, script and direction;

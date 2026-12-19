@@ -4,6 +4,14 @@
 
 ### Added
 
+- Rulings, phase 3: character grids, Devanagari and Arabic.
+  - China: pinyin four lines, pinyin above 田字格, 田字格 at the 14 mm minimum of GB 40070-2021, composition squares, and the 米字格, 九宫格 and 回宫格 calligraphy grids.
+  - Japan: grid notebooks by cells per column, one with a reading (furigana) column, and 20 × 20 manuscript paper after JIS S 5508, written in vertical columns.
+  - Korea: square-cell notebooks and 20 × 20 manuscript paper.
+  - Devanagari four lines with a thick headline (shirorekha).
+  - Arabic, right to left with the margin on the right: a school four-line ruling and naskh and ruqʿah rulings in pen dots.
+  - Descriptors gain `cells` (size, cross, diagonal, 3 × 3 and inner-square guides, reading column, fixed count), `writing` and the page layout `side` and `orientation`. Only whole cells are drawn, centred. `rulingGuides` records the cell size.
+  - A PDF tracing model on a right-to-left ruling ends at the right margin.
 - Rulings, phase 2: calligraphy guide sheets, historical copybooks and pre-writing bands.
   - Calligraphy: Copperplate (English roundhand, 3 : 2 : 3 at 55°), Spencerian (scale of thirds at 52°), italic, gothic and foundational hands, with broad-pen hands measured in nib widths. Factories (`copperplate`, `spencerian`, `italic`, `gothic`, `foundational`) build any size.
   - Historical copybooks: a model line at the top of each printed page, set apart by a rule (`layout.model`).

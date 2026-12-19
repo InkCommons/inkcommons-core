@@ -6,6 +6,7 @@
  */
 import { LATIN_RULINGS } from './catalog/latin';
 import { CALLIGRAPHY_RULINGS } from './catalog/calligraphy';
+import { SCRIPT_RULINGS } from './catalog/scripts';
 
 export { copperplate, spencerian, italic, gothic, foundational } from './catalog/calligraphy';
 import type { Localised, RegionId, Ruling, RulingScript } from './types';
@@ -17,7 +18,7 @@ export * from './render';
 export * from './pdf';
 
 /** Every ruling, in catalogue order (by region, then school progression). */
-export const RULINGS: readonly Ruling[] = [...LATIN_RULINGS, ...CALLIGRAPHY_RULINGS];
+export const RULINGS: readonly Ruling[] = [...LATIN_RULINGS, ...CALLIGRAPHY_RULINGS, ...SCRIPT_RULINGS];
 
 const byId = new Map(RULINGS.map((r) => [r.id, r]));
 
@@ -84,15 +85,17 @@ export interface RulingGuides {
   ascender?: number;
   descender?: number;
   pitch: number;
+  /** Character cell width and height in host units (CJK grids). */
+  cell?: [number, number];
 }
 
 export function rulingGuides(r: Ruling, pxPerMm: number): RulingGuides {
   const k = (v: number): number => Math.round(v * pxPerMm * 1000) / 1000;
   const z = r.zones;
-  return { ruling: r.id, pxPerMm: Math.round(pxPerMm * 10000) / 10000, pitch: k(r.period), ...(z ? { xHeight: k(z.xHeight), ascender: k(z.ascender), descender: k(z.descender) } : {}) };
+  return { ruling: r.id, pxPerMm: Math.round(pxPerMm * 10000) / 10000, pitch: k(r.period), ...(z ? { xHeight: k(z.xHeight), ascender: k(z.ascender), descender: k(z.descender) } : {}), ...(r.cells ? { cell: [k(r.cells.width), k(r.cells.height)] as [number, number] } : {}) };
 }
 
-/** The scale that gives a ruling's x-height this many host units: how a pad's size setting maps to a ruling. */
+/** The scale that gives a ruling's x-height (a character grid: its cell height) this many host units: how a pad's size setting maps to a ruling. */
 export function pxPerMmForXHeight(r: Ruling, xHeight: number): number {
-  return r.zones ? xHeight / r.zones.xHeight : xHeight / r.period;
+  return r.zones ? xHeight / r.zones.xHeight : r.cells ? xHeight / r.cells.height : xHeight / r.period;
 }

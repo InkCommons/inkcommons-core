@@ -16,6 +16,9 @@ export const REFERENCE_PDFS = [
   ['de-lineatur-1', { page: 'A5', scaleBar: true }],
   ['ru-kosaya-lineyka', { page: 'A5', scaleBar: true, mirror: true, pages: 2 }],
   ['us-primary-5-8', { page: 'Letter', orientation: 'landscape', scaleBar: true }],
+  ['cn-tianzige-14', { page: 'A4', scaleBar: true }],
+  ['jp-genkoyoshi-20x20', { page: 'A4', orientation: 'landscape', scaleBar: true }],
+  ['ar-school-four-line', { page: 'A4', scaleBar: true }],
 ];
 
 export function previewSvg(R, r, theme) {
@@ -26,7 +29,12 @@ export function previewSvg(R, r, theme) {
 function geometryLine(r) {
   const parts = [`period ${mm(r.period)} mm`];
   const lines = [...r.lines].sort((a, b) => a.y - b.y).map((l) => `${l.role} ${mm(l.y)}${l.dash ? ' (dashed)' : ''}`);
-  parts.push(`lines at ${lines.join(', ')}`);
+  if (lines.length) parts.push(`lines at ${lines.join(', ')}`);
+  if (r.cells) {
+    const c = r.cells;
+    parts.push(`cells ${mm(c.width)} × ${mm(c.height)} mm${c.y ? ` from ${mm(c.y)}` : ''}${c.guides?.length ? ` with ${c.guides.join(' and ')} guides` : ''}${c.inner ? ` (inner square ${c.inner})` : ''}${c.ruby ? `, a ${mm(c.ruby)} mm reading band on the right` : ''}${c.count ? `, ${c.count[0]} × ${c.count[1]}` : ''}`);
+  }
+  if (r.writing === 'vertical') parts.push('written in vertical columns, right to left');
   for (const b of r.bands ?? []) parts.push(`${b.colour} band ${mm(b.from)}–${mm(b.to)}`);
   for (const v of r.verticals ?? []) parts.push(`${v.role ?? 'vertical'} lines every ${mm(v.spacing)} mm`);
   for (const s of r.slant ?? []) parts.push(`slant ${s.angle}° every ${mm(s.spacing)} mm`);
@@ -63,7 +71,7 @@ export function catalogueMarkdown(R) {
       out.push(`| Script | ${R.SCRIPT_NAMES[r.script].en} (${r.direction.toUpperCase()}) |`);
       out.push(`| Geometry | ${esc(geometryLine(r))} |`);
       out.push(`| Letter zones | ${esc(zonesLine(r))} |`);
-      out.push(`| Page | header ${mm(r.layout.top)} mm, foot ${mm(r.layout.bottom)} mm${r.layout.note ? `. ${esc(r.layout.note.en)}` : ''} |`);
+      out.push(`| Page | header ${mm(r.layout.top)} mm, foot ${mm(r.layout.bottom)} mm${r.layout.side ? `, sides ${mm(r.layout.side)} mm` : ''}${r.layout.orientation ? `, ${r.layout.orientation}` : ''}${r.layout.note ? `. ${esc(r.layout.note.en)}` : ''} |`);
       out.push(`| Approximate | ${r.approximate?.length ? esc(r.approximate.join('; ')) : 'no'} |`);
       out.push('');
       out.push(r.description.en, '');
