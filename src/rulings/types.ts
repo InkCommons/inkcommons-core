@@ -96,6 +96,11 @@ export interface PageLayout {
   bottom: number;
   /** Notes on why, for the documentation. */
   note?: Localised;
+  /**
+   * Historical copybooks: the first `rows` writing lines of each page hold
+   * the model ("copy"), set apart from the practice lines below by a rule.
+   */
+  model?: { rows: number };
 }
 
 export interface Source {
@@ -108,7 +113,7 @@ export interface Source {
 /** A school level, with ages, ordered within its progression. */
 export interface Level extends Localised { ages?: readonly [number, number] }
 
-export type RegionId = 'FR' | 'DE' | 'IT' | 'ES' | 'RU' | 'US' | 'GB' | 'IN' | 'CN' | 'JP' | 'KR' | 'AR' | 'INT';
+export type RegionId = 'FR' | 'DE' | 'IT' | 'ES' | 'RU' | 'US' | 'GB' | 'IN' | 'CN' | 'JP' | 'KR' | 'AR' | 'INT' | 'CAL';
 
 export interface Ruling {
   /** Stable id, e.g. `fr-seyes-2`. Used by manifests, the picker and URLs. */

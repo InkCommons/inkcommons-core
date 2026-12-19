@@ -30,6 +30,29 @@ export interface PdfOptions extends RulingStyle {
     sections?: readonly PdfSection[];
     /** Document title (metadata). */
     title?: string;
+    /** A tracing model, repeated on the writing lines of each page. */
+    trace?: PdfTrace;
+}
+/**
+ * A tracing model: a 1-bit picture of the model text (1 = ink), printed in
+ * a light colour on the writing lines, its baseline on the ruling's
+ * baseline. The host renders the text (with the cursive font engine); the
+ * PDF only places it. `baseline` is mm from the top of the picture.
+ */
+export interface PdfTrace {
+    width: number;
+    height: number;
+    /** Packed rows, most significant bit first, each row padded to a whole byte. */
+    bits: Uint8Array;
+    widthMm: number;
+    heightMm: number;
+    baseline: number;
+    /** mm from the start of the writing line (after the margin). Default 4. */
+    inset?: number;
+    /** How many writing lines get the model on each page; all by default. */
+    rows?: number;
+    /** `#rrggbb`; a light grey by default. */
+    colour?: string;
 }
 /** Where a page puts its ruling, mm from the top-left corner: for tests and the documentation. */
 export interface PdfPagePlan {
@@ -40,6 +63,8 @@ export interface PdfPagePlan {
         frame: Frame;
         marginSide?: 'left' | 'right';
     }[];
+    /** y of the rules that set the model lines of a copybook apart, mm. */
+    separators: number[];
 }
 /** The layout of page `index` (0-based): page size and each section's frame. */
 export declare function pdfPagePlan(r: Ruling, options?: PdfOptions, index?: number): PdfPagePlan;

@@ -1,3 +1,4 @@
+export { copperplate, spencerian, italic, gothic, foundational } from './catalog/calligraphy';
 import type { Localised, RegionId, Ruling, RulingScript } from './types';
 export * from './types';
 export * from './palette';

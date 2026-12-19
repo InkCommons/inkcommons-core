@@ -20,7 +20,7 @@ const ids = R.RULINGS.map((r) => r.id);
 assert.equal(new Set(ids).size, ids.length, 'unique ids');
 assert.ok(main.rulings && main.rulings.RULINGS === undefined || main.rulings.RULINGS.length === ids.length, 'main entry re-exports the rulings namespace');
 for (const r of R.RULINGS) {
-  assert.match(r.id, /^[a-z]{2,3}-[a-z0-9.-]+$/, `${r.id}: id shape`);
+  assert.match(r.id, /^[a-z]{2,4}-[a-z0-9.-]+$/, `${r.id}: id shape`);
   assert.ok(r.names.fr && r.names.en && r.description.fr && r.description.en, `${r.id}: names and description in French and English`);
   assert.ok(r.level.fr && r.level.en, `${r.id}: level`);
   assert.ok(r.sources.length > 0 && r.sources.every((s) => s.title), `${r.id}: sources`);
@@ -278,6 +278,67 @@ function hLines(page) {
   assert.match(Buffer.from(R.rulingPdf(r, { footer: 'Primary ⅝ in ½' })).toString('latin1'), /\(Primary 5\/8 in \\275\) Tj/, 'fractions in the footer');
   // Every ruling makes a valid one-page PDF.
   for (const x of R.RULINGS) assert.equal(parsePdf(R.rulingPdf(x, { footer: x.names.en })).pages.length, 1);
+}
+
+// ——— Phase 2: calligraphy, copybooks, pre-writing ———
+{
+  // Copperplate: 3 : 2 : 3 around the body, 55° slant guides one x-height apart.
+  for (const x of [4, 5, 7]) {
+    const r = get(`cal-copperplate-${x}`);
+    const z = r.zones;
+    close((z.ascender - z.xHeight) / z.xHeight, 1.5, 1e-9, 'copperplate ascender space 3 : 2');
+    close(z.descender / z.xHeight, 1.5, 1e-9, 'copperplate descender space 3 : 2');
+    assert.deepEqual([r.slant[0].angle, r.slant[0].spacing], [55, x]);
+    assert.equal(R.copperplate(x).id, r.id, 'the factory builds the catalogue entry');
+  }
+  // Spencerian: 1, 3 and 2 spaces at 52°.
+  const sp = get('cal-spencerian-4');
+  assert.deepEqual([sp.zones.unit.xHeight, sp.zones.unit.ascender, sp.zones.unit.descender], [1, 3, 2]);
+  assert.equal(sp.slant[0].angle, 52);
+  assert.equal(get('cal-italic-3').slant[0].angle, 82, 'italic: 8° from upright');
+  // Broad-pen hands in nib widths.
+  for (const [id, nib, nibs] of [['cal-italic-3', 3, [5, 10, 5]], ['cal-gothic-3.8', 3.8, [5, 7, 2]], ['cal-foundational-3', 3, [4, 7, 3]]]) {
+    const z = get(id).zones;
+    assert.equal(z.unit.mm, nib);
+    assert.deepEqual([z.unit.xHeight, z.unit.ascender, z.unit.descender], nibs, `${id}: nib widths`);
+    close(z.xHeight, nibs[0] * nib, 1e-9, `${id}: x-height in mm`);
+  }
+  assert.equal(R.italic(2.5).zones.xHeight, 12.5, 'any nib width');
+  // The slant is adjustable at render time.
+  const k = R.rulingGeometry(get('cal-copperplate-5'), { x: 0, y: 0, width: 80, height: 40 }, { slant: 60 }).strokes.find((s) => s.role === 'slant');
+  const [a, b, c, d] = k.segments.find(([a, b, c, d]) => Math.abs(d - b) > 5);
+  close(Math.atan2(b - d, c - a) * 180 / Math.PI, 60, 1e-6, 'slant set to 60°');
+  assert.equal(R.rulingGeometry(get('cal-copperplate-5'), { x: 0, y: 0, width: 80, height: 40 }, { slant: false }).strokes.some((s) => s.role === 'slant'), false);
+}
+// Copybooks: model lines set apart by a rule at the top of each page.
+for (const r of R.RULINGS.filter((x) => x.layout.model)) {
+  const plan = R.pdfPagePlan(r, { page: 'A4' });
+  assert.equal(plan.sections.length, 2, `${r.id}: model and practice sections`);
+  close(plan.sections[0].frame.height, r.layout.model.rows * r.period, 1e-9, `${r.id}: model rows`);
+  assert.deepEqual(plan.separators, [plan.sections[1].frame.y]);
+  const { pages } = parsePdf(R.rulingPdf(r));
+  assert.ok(hLines(pages[0]).some((l) => Math.abs(l.y - plan.separators[0]) < 0.01 && l.x2 - l.x1 > 200), `${r.id}: the separating rule`);
+}
+// A tracing model: a 1-bit picture on each writing line, its baseline on the ruling's.
+{
+  const r = get('fr-seyes-3');
+  const width = 16, height = 4;
+  const bits = new Uint8Array(Math.ceil(width / 8) * height).fill(0xff);
+  const trace = { width, height, bits, widthMm: 40, heightMm: 15, baseline: 9, rows: 3 };
+  const pdf = R.rulingPdf(r, { trace });
+  const { text, pages } = parsePdf(pdf);
+  assert.match(text, /\/Subtype \/Image \/Width 16 \/Height 4 \/ImageMask true/);
+  const placed = [...pages[0].content.matchAll(/q ([\d.]+) 0 0 ([\d.]+) ([\d.]+) ([\d.]+) cm \/Trace Do Q/g)];
+  assert.equal(placed.length, 3, 'on the first three lines');
+  const rows = R.rulingRows(r, R.pdfPagePlan(r).sections[0].frame, { y: r.layout.top });
+  placed.forEach((m, i) => {
+    close(Number(m[1]) / PT, 40, 0.01, 'trace width'); close(Number(m[2]) / PT, 15, 0.01, 'trace height');
+    const top = 297 - Number(m[4]) / PT - 15;
+    close(top + 9, rows[i].baseline, 0.01, 'trace baseline on the ruling baseline');
+  });
+  // An invalid picture is ignored, never a broken file.
+  const bad = parsePdf(R.rulingPdf(r, { trace: { ...trace, bits: new Uint8Array(3) } }));
+  assert.doesNotMatch(bad.text, /ImageMask/);
 }
 
 // ——— Trademarks: hashed denylist over descriptors, generated PDFs and docs ———

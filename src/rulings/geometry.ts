@@ -20,8 +20,8 @@ export interface RulingStyle {
   dys?: { alternate?: boolean; thickBaseline?: boolean };
   /** Draw the ruling's tinted bands (default true). */
   bands?: boolean;
-  /** Hide slant guides (default: shown). */
-  slant?: boolean;
+  /** Hide slant guides (false), or set their angle in degrees from the baseline (calligraphy: 55 for a roundhand). */
+  slant?: boolean | number;
 }
 
 export interface GeometryOptions extends RulingStyle {
@@ -152,7 +152,8 @@ export function rulingGeometry(r: Ruling, frame: Frame, options: GeometryOptions
   // Slant guides, within their band of each period (or the whole frame).
   if (options.slant !== false) {
     for (const s of r.slant ?? []) {
-      const dx = 1 / Math.tan((s.angle * Math.PI) / 180);
+      const angle = typeof options.slant === 'number' && options.slant >= 30 && options.slant <= 150 ? options.slant : s.angle;
+      const dx = 1 / Math.tan((angle * Math.PI) / 180);
       const bands: [number, number][] = [];
       if (s.from === undefined && s.to === undefined) bands.push([y0, y1]);
       else for (let k = kFirst; k <= kLast; k++) bands.push([oy + k * P + (s.from ?? 0), oy + k * P + (s.to ?? P)]);

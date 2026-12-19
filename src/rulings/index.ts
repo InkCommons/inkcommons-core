@@ -5,6 +5,9 @@
  * can vendor the bundle (`@inkcommons/core/rulings`).
  */
 import { LATIN_RULINGS } from './catalog/latin';
+import { CALLIGRAPHY_RULINGS } from './catalog/calligraphy';
+
+export { copperplate, spencerian, italic, gothic, foundational } from './catalog/calligraphy';
 import type { Localised, RegionId, Ruling, RulingScript } from './types';
 
 export * from './types';
@@ -14,7 +17,7 @@ export * from './render';
 export * from './pdf';
 
 /** Every ruling, in catalogue order (by region, then school progression). */
-export const RULINGS: readonly Ruling[] = [...LATIN_RULINGS];
+export const RULINGS: readonly Ruling[] = [...LATIN_RULINGS, ...CALLIGRAPHY_RULINGS];
 
 const byId = new Map(RULINGS.map((r) => [r.id, r]));
 
@@ -45,6 +48,7 @@ export const REGIONS: readonly RegionInfo[] = [
   { id: 'KR', names: { fr: 'Corée', en: 'Korea' }, scripts: ['cjk'], map: [85, 33] },
   { id: 'JP', names: { fr: 'Japon', en: 'Japan' }, scripts: ['cjk'], map: [89, 35] },
   { id: 'INT', names: { fr: 'Pédagogie internationale', en: 'International pedagogy' }, scripts: ['latin'], map: [50, 58] },
+  { id: 'CAL', names: { fr: 'Calligraphie et cahiers anciens', en: 'Calligraphy and historical copybooks' }, scripts: ['latin'], map: [30, 58] },
 ];
 
 export const SCRIPT_NAMES: Readonly<Record<RulingScript, Localised>> = {

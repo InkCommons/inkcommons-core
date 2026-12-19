@@ -4,6 +4,12 @@
 
 ### Added
 
+- Rulings, phase 2: calligraphy guide sheets, historical copybooks and pre-writing bands.
+  - Calligraphy: Copperplate (English roundhand, 3 : 2 : 3 at 55°), Spencerian (scale of thirds at 52°), italic, gothic and foundational hands, with broad-pen hands measured in nib widths. Factories (`copperplate`, `spencerian`, `italic`, `gothic`, `foundational`) build any size.
+  - Historical copybooks: a model line at the top of each printed page, set apart by a rule (`layout.model`).
+  - French pre-writing bands at 30, 20 and 10 mm.
+  - The slant is adjustable at render time (`slant: 60`).
+  - PDFs can carry a tracing model (`trace`): a 1-bit picture placed on each writing line's baseline.
 - Notebook rulings (`@inkcommons/core/rulings`, and `rulings` in the main entry): 38 school rulings from France, Germany, Italy, Spain, Russia, the US, the UK and India, plus sky / grass / earth bands and highlighted paper, as declarative descriptors in millimetres with letter zones and sources. One geometry renders them to SVG, Canvas and a dependency-free vector PDF (A4, A5, Letter, Legal; mirrored margins; a 10 cm scale bar; blank by default). Palettes: colour, mono, high contrast and non-glare, in light and dark. Generated catalogue in `docs/rulings.md`; trademark review in `docs/trademarks.md`.
 - Paper backgrounds: blank, 5 mm squares, ruled lines, Seyès ruling with an optional margin line, and a dot grid. The editor's grid button becomes a paper menu, also in the sketch bar. The G key still shows or hides the paper.
 - `paperSvg`, `standardPaper`, `standardPapers`, `normalizePaper`, `samePaper` and `paperSpacingMm` in the main and editor entries, so hosts can draw the same paper in their previews.

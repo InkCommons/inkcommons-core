@@ -10,13 +10,14 @@ Names follow the trademark review in [trademarks.md](trademarks.md): generic ter
 
 - [United States and Canada](#us): `us-primary-5-8`, `us-primary-1-2`, `us-wide-ruled`, `us-college-ruled`, `us-narrow-ruled`
 - [United Kingdom and Ireland](#gb): `gb-handwriting-15`, `gb-wide-feint`, `gb-narrow-feint`
-- [France and French-speaking countries](#fr): `fr-seyes-3`, `fr-seyes-2.5`, `fr-seyes-2`, `fr-petits-carreaux-5`, `fr-ligne-8`
+- [France and French-speaking countries](#fr): `fr-seyes-3`, `fr-seyes-2.5`, `fr-seyes-2`, `fr-petits-carreaux-5`, `fr-graphisme-30`, `fr-graphisme-20`, `fr-graphisme-10`, `hist-cahier-ecriture-fr`, `fr-ligne-8`
 - [Spain](#es): `es-pauta-4-lines-5`, `es-pauta-3.5`, `es-pauta-2.5`, `es-cuadricula-4`, `es-squares-guides-4`, `es-squares-guides-3`
 - [Germany and Austria](#de): `de-lineatur-1`, `de-lineatur-2`, `de-lineatur-3`, `de-lineatur-4`, `de-lineatur-27`, `de-lineatur-28`
 - [Italy](#it): `it-rigatura-a`, `it-rigatura-b`, `it-rigatura-c`, `it-quadretti-10`, `it-quadretti-5`
 - [Russia and post-Soviet countries](#ru): `ru-kosaya-lineyka`, `ru-uzkaya-lineyka`, `ru-kletka-5`
 - [India and South Asia](#in): `in-four-line`, `in-two-line`, `in-single-line`
 - [International pedagogy](#int): `int-sky-grass-earth`, `int-dys-highlighted`
+- [Calligraphy and historical copybooks](#cal): `cal-copperplate-4`, `cal-copperplate-5`, `cal-copperplate-7`, `cal-foundational-3`, `cal-foundational-3.8`, `cal-gothic-2`, `cal-gothic-3.8`, `cal-italic-2`, `cal-italic-3`, `cal-italic-3.8`, `cal-spencerian-3`, `cal-spencerian-4`, `hist-copybook-roundhand`, `hist-copybook-spencerian`
 
 <a id="us"></a>
 
@@ -300,6 +301,95 @@ Sources:
 Sources:
 
 - [Réglure (Wikipédia, fr)](https://fr.wikipedia.org/wiki/R%C3%A9glure)
+
+### Pre-writing bands, 30 mm `fr-graphisme-30`
+
+![Pre-writing bands, 30 mm, light](rulings/previews/fr-graphisme-30.light.svg) ![Pre-writing bands, 30 mm, dark](rulings/previews/fr-graphisme-30.dark.svg)
+
+| | |
+|---|---|
+| French | Bandes de graphisme, 30 mm |
+| Native name | lignes de graphisme (fr) |
+| Level | Nursery and kindergarten, ages 3–6 |
+| Script | Latin (LTR) |
+| Geometry | period 45 mm; lines at top 0, baseline 30; band band 0–30 |
+| Letter zones | x-height 30, ascender 30, descender 15 mm |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | every dimension (the official guidance says only large spaces, then reduced ones) |
+
+30 mm bands between two thick lines, for drawing patterns before writing; they narrow as the gesture gets finer.
+
+Sources:
+
+- [Eduscol, Graphisme et écriture : repères](https://eduscol.education.fr/document/13549/download). Large spaces first, then reduced spaces.
+- [Circonscription de Colmar, progressivité du geste d’écriture en maternelle (2018)](https://circ-ien-colmar.site.ac-strasbourg.fr/wpi/wp-content/uploads/2018/10/Proposition_progressivite_geste_d_ecriture_EM.pdf)
+
+### Pre-writing bands, 20 mm `fr-graphisme-20`
+
+![Pre-writing bands, 20 mm, light](rulings/previews/fr-graphisme-20.light.svg) ![Pre-writing bands, 20 mm, dark](rulings/previews/fr-graphisme-20.dark.svg)
+
+| | |
+|---|---|
+| French | Bandes de graphisme, 20 mm |
+| Native name | lignes de graphisme (fr) |
+| Level | Nursery and kindergarten, ages 3–6 |
+| Script | Latin (LTR) |
+| Geometry | period 30 mm; lines at top 0, baseline 20; band band 0–20 |
+| Letter zones | x-height 20, ascender 20, descender 10 mm |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | every dimension (the official guidance says only large spaces, then reduced ones) |
+
+20 mm bands between two thick lines, for drawing patterns before writing; they narrow as the gesture gets finer.
+
+Sources:
+
+- [Eduscol, Graphisme et écriture : repères](https://eduscol.education.fr/document/13549/download). Large spaces first, then reduced spaces.
+- [Circonscription de Colmar, progressivité du geste d’écriture en maternelle (2018)](https://circ-ien-colmar.site.ac-strasbourg.fr/wpi/wp-content/uploads/2018/10/Proposition_progressivite_geste_d_ecriture_EM.pdf)
+
+### Pre-writing bands, 10 mm `fr-graphisme-10`
+
+![Pre-writing bands, 10 mm, light](rulings/previews/fr-graphisme-10.light.svg) ![Pre-writing bands, 10 mm, dark](rulings/previews/fr-graphisme-10.dark.svg)
+
+| | |
+|---|---|
+| French | Bandes de graphisme, 10 mm |
+| Native name | lignes de graphisme (fr) |
+| Level | Nursery and kindergarten, ages 3–6 |
+| Script | Latin (LTR) |
+| Geometry | period 15 mm; lines at top 0, baseline 10; band band 0–10 |
+| Letter zones | x-height 10, ascender 10, descender 5 mm |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | every dimension (the official guidance says only large spaces, then reduced ones) |
+
+10 mm bands between two thick lines, for drawing patterns before writing; they narrow as the gesture gets finer.
+
+Sources:
+
+- [Eduscol, Graphisme et écriture : repères](https://eduscol.education.fr/document/13549/download). Large spaces first, then reduced spaces.
+- [Circonscription de Colmar, progressivité du geste d’écriture en maternelle (2018)](https://circ-ien-colmar.site.ac-strasbourg.fr/wpi/wp-content/uploads/2018/10/Proposition_progressivite_geste_d_ecriture_EM.pdf)
+
+### French writing book with a model line (around 1900) `hist-cahier-ecriture-fr`
+
+![French writing book with a model line (around 1900), light](rulings/previews/hist-cahier-ecriture-fr.light.svg) ![French writing book with a model line (around 1900), dark](rulings/previews/hist-cahier-ecriture-fr.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier d’écriture à ligne modèle (France, vers 1900) |
+| Level | Primary school, around 1900, ages 6–12 |
+| Script | Latin (LTR) |
+| Geometry | period 10 mm; lines at major 0, minor 2.5, minor 5, minor 7.5; vertical lines every 10 mm; margin 30 mm from the start edge |
+| Letter zones | x-height 2.5, ascender 7.5, descender 5 mm (1 / 3 / 2 interlines) |
+| Page | header 20 mm, foot 10 mm |
+| Approximate | the model line written by the teacher (classroom practice, no published layout); interline (2.5 mm here); margin; layout |
+
+Enlarged Seyès ruling; the first line takes the teacher’s model, which the pupil copies on the lines below.
+
+Model copying in French primary schools at the end of the 19th century.
+
+Sources:
+
+- [Guichet du savoir (Lyon municipal library): history of the Seyès ruling](https://www.guichetdusavoir.org/question/voir/8503)
+- [Copybook (education), Wikipedia (en)](https://en.wikipedia.org/wiki/Copybook_(education)). A model at the top of the page, then lines the pupil fills by copying it.
 
 ### Lined, 8 mm `fr-ligne-8`
 
@@ -891,6 +981,328 @@ Sources:
 - [Adapted (highlighted) handwriting paper, occupational-therapy practice](https://www.yourtherapysource.com/product/adapted-handwriting-paper/)
 - [British Dyslexia Association, Dyslexia Style Guide (cream or pastel paper, matt)](https://www.wigan.gov.uk/Docs/PDF/Business/Professionals/SEN/HEFA/Dyslexia-Style-Guide.pdf)
 
+<a id="cal"></a>
+
+## Calligraphy and historical copybooks — Calligraphie et cahiers anciens
+
+### Copperplate (English roundhand), x = 4 mm `cal-copperplate-4`
+
+![Copperplate (English roundhand), x = 4 mm, light](rulings/previews/cal-copperplate-4.light.svg) ![Copperplate (English roundhand), x = 4 mm, dark](rulings/previews/cal-copperplate-4.dark.svg)
+
+| | |
+|---|---|
+| French | Anglaise (copperplate), x = 4 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 16 mm; lines at ascender 0, midline 6, baseline 10; slant 55° every 4 mm |
+| Letter zones | x-height 4, ascender 10, descender 6 mm |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | ratio 3 : 2 : 3 (a convention; 2 : 1 : 2 is also taught); slant 52–55°; x-height (practice sheets 3–15 mm) |
+
+Pointed pen: ascenders, body and descenders in the ratio 3 : 2 : 3, slant guides at 55° (adjustable). 4 mm body.
+
+The roundhand of 18th-century English writing masters, engraved on copper plates in their copybooks, hence its name.
+
+Sources:
+
+- [Slant (handwriting), Wikipedia (en): slant table](https://en.wikipedia.org/wiki/Slant_(handwriting)). Roundhand about 55°.
+- [TUGboat 4 (1983), article on pointed-pen script geometry](https://tug.org/TUGboat/tb04-1/tb07tobin.pdf). A slant of about 54°.
+
+### Copperplate (English roundhand), x = 5 mm `cal-copperplate-5`
+
+![Copperplate (English roundhand), x = 5 mm, light](rulings/previews/cal-copperplate-5.light.svg) ![Copperplate (English roundhand), x = 5 mm, dark](rulings/previews/cal-copperplate-5.dark.svg)
+
+| | |
+|---|---|
+| French | Anglaise (copperplate), x = 5 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 20 mm; lines at ascender 0, midline 7.5, baseline 12.5; slant 55° every 5 mm |
+| Letter zones | x-height 5, ascender 12.5, descender 7.5 mm |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | ratio 3 : 2 : 3 (a convention; 2 : 1 : 2 is also taught); slant 52–55°; x-height (practice sheets 3–15 mm) |
+
+Pointed pen: ascenders, body and descenders in the ratio 3 : 2 : 3, slant guides at 55° (adjustable). 5 mm body.
+
+The roundhand of 18th-century English writing masters, engraved on copper plates in their copybooks, hence its name.
+
+Sources:
+
+- [Slant (handwriting), Wikipedia (en): slant table](https://en.wikipedia.org/wiki/Slant_(handwriting)). Roundhand about 55°.
+- [TUGboat 4 (1983), article on pointed-pen script geometry](https://tug.org/TUGboat/tb04-1/tb07tobin.pdf). A slant of about 54°.
+
+### Copperplate (English roundhand), x = 7 mm `cal-copperplate-7`
+
+![Copperplate (English roundhand), x = 7 mm, light](rulings/previews/cal-copperplate-7.light.svg) ![Copperplate (English roundhand), x = 7 mm, dark](rulings/previews/cal-copperplate-7.dark.svg)
+
+| | |
+|---|---|
+| French | Anglaise (copperplate), x = 7 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 28 mm; lines at ascender 0, midline 10.5, baseline 17.5; slant 55° every 7 mm |
+| Letter zones | x-height 7, ascender 17.5, descender 10.5 mm |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | ratio 3 : 2 : 3 (a convention; 2 : 1 : 2 is also taught); slant 52–55°; x-height (practice sheets 3–15 mm) |
+
+Pointed pen: ascenders, body and descenders in the ratio 3 : 2 : 3, slant guides at 55° (adjustable). 7 mm body.
+
+The roundhand of 18th-century English writing masters, engraved on copper plates in their copybooks, hence its name.
+
+Sources:
+
+- [Slant (handwriting), Wikipedia (en): slant table](https://en.wikipedia.org/wiki/Slant_(handwriting)). Roundhand about 55°.
+- [TUGboat 4 (1983), article on pointed-pen script geometry](https://tug.org/TUGboat/tb04-1/tb07tobin.pdf). A slant of about 54°.
+
+### Foundational hand, 3 mm nib `cal-foundational-3`
+
+![Foundational hand, 3 mm nib, light](rulings/previews/cal-foundational-3.light.svg) ![Foundational hand, 3 mm nib, dark](rulings/previews/cal-foundational-3.dark.svg)
+
+| | |
+|---|---|
+| French | Écriture fondamentale, bec de 3 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 36 mm; lines at ascender 0 (dashed), midline 9, baseline 21, descender 30 (dashed) |
+| Letter zones | x-height 12, ascender 21, descender 9 mm (4 / 7 / 3 nib widths) |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | ascenders and descenders of 3 nib widths (secondary sources) |
+
+Broad pen, upright: a body of 4 nib widths, ascenders and descenders of 3.
+
+A teaching hand for the broad pen, drawn in 1906 from a 10th-century manuscript; lines about three times the height of o apart.
+
+Sources:
+
+- [E. Johnston, Writing & Illuminating, & Lettering (1906), fig. 50](https://archive.org/details/writingilluminat00john_0). o about four thick strokes high; lines about three times the o height apart.
+
+### Foundational hand, 3.8 mm nib `cal-foundational-3.8`
+
+![Foundational hand, 3.8 mm nib, light](rulings/previews/cal-foundational-3.8.light.svg) ![Foundational hand, 3.8 mm nib, dark](rulings/previews/cal-foundational-3.8.dark.svg)
+
+| | |
+|---|---|
+| French | Écriture fondamentale, bec de 3,8 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 45.6 mm; lines at ascender 0 (dashed), midline 11.4, baseline 26.6, descender 38 (dashed) |
+| Letter zones | x-height 15.2, ascender 26.6, descender 11.4 mm (4 / 7 / 3 nib widths) |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | ascenders and descenders of 3 nib widths (secondary sources) |
+
+Broad pen, upright: a body of 4 nib widths, ascenders and descenders of 3.
+
+A teaching hand for the broad pen, drawn in 1906 from a 10th-century manuscript; lines about three times the height of o apart.
+
+Sources:
+
+- [E. Johnston, Writing & Illuminating, & Lettering (1906), fig. 50](https://archive.org/details/writingilluminat00john_0). o about four thick strokes high; lines about three times the o height apart.
+
+### Gothic (textura), 2 mm nib `cal-gothic-2`
+
+![Gothic (textura), 2 mm nib, light](rulings/previews/cal-gothic-2.light.svg) ![Gothic (textura), 2 mm nib, dark](rulings/previews/cal-gothic-2.dark.svg)
+
+| | |
+|---|---|
+| French | Gothique (textura), bec de 2 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 22 mm; lines at ascender 0 (dashed), midline 4, baseline 14, descender 18 (dashed) |
+| Letter zones | x-height 10, ascender 14, descender 4 mm (5 / 7 / 2 nib widths) |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | every proportion (measured hands vary from 3 to 5 nib widths) |
+
+Broad pen, upright: a body of 5 nib widths, short ascenders and descenders of 2.
+
+The book hand of the late Middle Ages, dense and angular.
+
+Sources:
+
+- [bookhands package documentation (CTAN): proportions measured from manuscripts](https://tug.ctan.org/fonts/bookhands/uncial/uncial.dtx). Textura 3–5 nib widths, pen angle 30–45°.
+
+### Gothic (textura), 3.8 mm nib `cal-gothic-3.8`
+
+![Gothic (textura), 3.8 mm nib, light](rulings/previews/cal-gothic-3.8.light.svg) ![Gothic (textura), 3.8 mm nib, dark](rulings/previews/cal-gothic-3.8.dark.svg)
+
+| | |
+|---|---|
+| French | Gothique (textura), bec de 3,8 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 41.8 mm; lines at ascender 0 (dashed), midline 7.6, baseline 26.6, descender 34.2 (dashed) |
+| Letter zones | x-height 19, ascender 26.6, descender 7.6 mm (5 / 7 / 2 nib widths) |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | every proportion (measured hands vary from 3 to 5 nib widths) |
+
+Broad pen, upright: a body of 5 nib widths, short ascenders and descenders of 2.
+
+The book hand of the late Middle Ages, dense and angular.
+
+Sources:
+
+- [bookhands package documentation (CTAN): proportions measured from manuscripts](https://tug.ctan.org/fonts/bookhands/uncial/uncial.dtx). Textura 3–5 nib widths, pen angle 30–45°.
+
+### Italic, 2 mm nib `cal-italic-2`
+
+![Italic, 2 mm nib, light](rulings/previews/cal-italic-2.light.svg) ![Italic, 2 mm nib, dark](rulings/previews/cal-italic-2.dark.svg)
+
+| | |
+|---|---|
+| French | Italique, bec de 2 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 32 mm; lines at ascender 0 (dashed), midline 10, baseline 20, descender 30 (dashed); slant 82° every 10 mm |
+| Letter zones | x-height 10, ascender 20, descender 10 mm (5 / 10 / 5 nib widths) |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | gap between rows; nib width |
+
+Broad pen held at about 45°: a body of 5 nib widths, ascenders and descenders as much again, a slope of 8° from upright (10° at most).
+
+The chancery hand of the Italian Renaissance, revived in the 20th century.
+
+Sources:
+
+- [Society for Italic Handwriting, history of italic](https://italic-handwriting.org/history). x-height about 5 pen widths, ascenders and descenders of a similar height, pen angle about 45°.
+- [Society for Italic Handwriting, simple geometric aspects of italic](https://www.italic-handwriting.org/magazine/articles/technique/simple-geometric-aspects-of-italic). Slope not more than 10° from the vertical.
+
+### Italic, 3 mm nib `cal-italic-3`
+
+![Italic, 3 mm nib, light](rulings/previews/cal-italic-3.light.svg) ![Italic, 3 mm nib, dark](rulings/previews/cal-italic-3.dark.svg)
+
+| | |
+|---|---|
+| French | Italique, bec de 3 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 48 mm; lines at ascender 0 (dashed), midline 15, baseline 30, descender 45 (dashed); slant 82° every 15 mm |
+| Letter zones | x-height 15, ascender 30, descender 15 mm (5 / 10 / 5 nib widths) |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | gap between rows; nib width |
+
+Broad pen held at about 45°: a body of 5 nib widths, ascenders and descenders as much again, a slope of 8° from upright (10° at most).
+
+The chancery hand of the Italian Renaissance, revived in the 20th century.
+
+Sources:
+
+- [Society for Italic Handwriting, history of italic](https://italic-handwriting.org/history). x-height about 5 pen widths, ascenders and descenders of a similar height, pen angle about 45°.
+- [Society for Italic Handwriting, simple geometric aspects of italic](https://www.italic-handwriting.org/magazine/articles/technique/simple-geometric-aspects-of-italic). Slope not more than 10° from the vertical.
+
+### Italic, 3.8 mm nib `cal-italic-3.8`
+
+![Italic, 3.8 mm nib, light](rulings/previews/cal-italic-3.8.light.svg) ![Italic, 3.8 mm nib, dark](rulings/previews/cal-italic-3.8.dark.svg)
+
+| | |
+|---|---|
+| French | Italique, bec de 3,8 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 60.8 mm; lines at ascender 0 (dashed), midline 19, baseline 38, descender 57 (dashed); slant 82° every 19 mm |
+| Letter zones | x-height 19, ascender 38, descender 19 mm (5 / 10 / 5 nib widths) |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | gap between rows; nib width |
+
+Broad pen held at about 45°: a body of 5 nib widths, ascenders and descenders as much again, a slope of 8° from upright (10° at most).
+
+The chancery hand of the Italian Renaissance, revived in the 20th century.
+
+Sources:
+
+- [Society for Italic Handwriting, history of italic](https://italic-handwriting.org/history). x-height about 5 pen widths, ascenders and descenders of a similar height, pen angle about 45°.
+- [Society for Italic Handwriting, simple geometric aspects of italic](https://www.italic-handwriting.org/magazine/articles/technique/simple-geometric-aspects-of-italic). Slope not more than 10° from the vertical.
+
+### Spencerian script, 3 mm space `cal-spencerian-3`
+
+![Spencerian script, 3 mm space, light](rulings/previews/cal-spencerian-3.light.svg) ![Spencerian script, 3 mm space, dark](rulings/previews/cal-spencerian-3.dark.svg)
+
+| | |
+|---|---|
+| French | Écriture spencérienne, espace de 3 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 15 mm; lines at ascender 0 (dashed), top 3, midline 6, baseline 9, bottom 12; slant 52° every 3 mm |
+| Letter zones | x-height 3, ascender 9, descender 6 mm (1 / 3 / 2 spaces) |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | space size in mm |
+
+The scale of thirds: short letters one space high, stems two and loops three above the line, descenders two below, a 52° slant.
+
+The 19th-century American business hand, taught in schools until the early 20th century.
+
+Sources:
+
+- [P. R. Spencer, Spencerian Key to Practical Penmanship (1869), excerpt](https://history.hanover.edu/courses/excerpts/234spencer.html). 52° with the horizontal line, the regular slant for all written letters.
+- [Payson, Dunton and Scribner manual of penmanship (1873), p. 43–44: the scale of thirds](https://archive.org/details/paysonduntonscri00paysrich). One space for short letters, stems 2, loops 3 above; stems 1.5 and loops 2 below.
+
+### Spencerian script, 4 mm space `cal-spencerian-4`
+
+![Spencerian script, 4 mm space, light](rulings/previews/cal-spencerian-4.light.svg) ![Spencerian script, 4 mm space, dark](rulings/previews/cal-spencerian-4.dark.svg)
+
+| | |
+|---|---|
+| French | Écriture spencérienne, espace de 4 mm |
+| Level | Calligraphy, teenagers and adults, ages 12–99 |
+| Script | Latin (LTR) |
+| Geometry | period 20 mm; lines at ascender 0 (dashed), top 4, midline 8, baseline 12, bottom 16; slant 52° every 4 mm |
+| Letter zones | x-height 4, ascender 12, descender 8 mm (1 / 3 / 2 spaces) |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | space size in mm |
+
+The scale of thirds: short letters one space high, stems two and loops three above the line, descenders two below, a 52° slant.
+
+The 19th-century American business hand, taught in schools until the early 20th century.
+
+Sources:
+
+- [P. R. Spencer, Spencerian Key to Practical Penmanship (1869), excerpt](https://history.hanover.edu/courses/excerpts/234spencer.html). 52° with the horizontal line, the regular slant for all written letters.
+- [Payson, Dunton and Scribner manual of penmanship (1873), p. 43–44: the scale of thirds](https://archive.org/details/paysonduntonscri00paysrich). One space for short letters, stems 2, loops 3 above; stems 1.5 and loops 2 below.
+
+### English roundhand copybook (18th–19th century) `hist-copybook-roundhand`
+
+![English roundhand copybook (18th–19th century), light](rulings/previews/hist-copybook-roundhand.light.svg) ![English roundhand copybook (18th–19th century), dark](rulings/previews/hist-copybook-roundhand.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier d’exemples anglais (XVIIIe–XIXe siècle) |
+| Level | School, 18th–19th century, ages 7–14 |
+| Script | Latin (LTR) |
+| Geometry | period 16 mm; lines at ascender 0, midline 6, baseline 10; slant 55° every 8 mm |
+| Letter zones | x-height 4, ascender 10, descender 6 mm |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | every dimension (copybooks varied) |
+
+A model line at the head of the page (the engraved “copy”), then practice lines ruled for roundhand, with slant guides.
+
+Pupils copied the engraved maxim at the head of the page, line after line.
+
+Sources:
+
+- [Copybook (education), Wikipedia (en)](https://en.wikipedia.org/wiki/Copybook_(education)). A model at the top of the page, then lines the pupil fills by copying it.
+- [Slant (handwriting), Wikipedia (en): slant table](https://en.wikipedia.org/wiki/Slant_(handwriting)). Roundhand about 55°.
+
+### Spencerian copybook (United States, 19th century) `hist-copybook-spencerian`
+
+![Spencerian copybook (United States, 19th century), light](rulings/previews/hist-copybook-spencerian.light.svg) ![Spencerian copybook (United States, 19th century), dark](rulings/previews/hist-copybook-spencerian.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier d’exemples spencérien (États-Unis, XIXe siècle) |
+| Level | School, 19th century, ages 8–14 |
+| Script | Latin (LTR) |
+| Geometry | period 15 mm; lines at ascender 0 (dashed), top 3, midline 6, baseline 9, bottom 12; slant 52° every 6 mm |
+| Letter zones | x-height 3, ascender 9, descender 6 mm (1 / 3 / 2 spaces) |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | space size in mm |
+
+A printed model line, then Spencerian practice lines with 52° slant guides.
+
+American copybooks printed a model line above the lines to copy.
+
+Sources:
+
+- [Payson, Dunton and Scribner manual of penmanship (1873), p. 43–44: the scale of thirds](https://archive.org/details/paysonduntonscri00paysrich). One space for short letters, stems 2, loops 3 above; stems 1.5 and loops 2 below.
+- [Copybook (education), Wikipedia (en)](https://en.wikipedia.org/wiki/Copybook_(education)). A model at the top of the page, then lines the pupil fills by copying it.
+
 ## Reference PDFs
 
 - [fr-seyes-2](rulings/pdf/fr-seyes-2.pdf): A4, with a 10 cm scale bar
@@ -902,10 +1314,16 @@ Sources:
 ## All sources
 
 - [Adapted (highlighted) handwriting paper, occupational-therapy practice](https://www.yourtherapysource.com/product/adapted-handwriting-paper/)
+- [bookhands package documentation (CTAN): proportions measured from manuscripts](https://tug.ctan.org/fonts/bookhands/uncial/uncial.dtx)
 - [British Dyslexia Association, Dyslexia Style Guide (cream or pastel paper, matt)](https://www.wigan.gov.uk/Docs/PDF/Business/Professionals/SEN/HEFA/Dyslexia-Style-Guide.pdf)
+- [Circonscription de Colmar, progressivité du geste d’écriture en maternelle (2018)](https://circ-ien-colmar.site.ac-strasbourg.fr/wpi/wp-content/uploads/2018/10/Proposition_progressivite_geste_d_ecriture_EM.pdf)
+- [Copybook (education), Wikipedia (en)](https://en.wikipedia.org/wiki/Copybook_(education))
 - [DIN 16552-1:2005-05, Lineaturen für Handschrift – Teil 1 (listing)](https://www.en-standard.eu/din-16552-1-lineaturen-fur-handschrift-teil-1-allgemeine-lineaturen/)
+- [E. Johnston, Writing & Illuminating, & Lettering (1906), fig. 50](https://archive.org/details/writingilluminat00john_0)
+- [Eduscol, Graphisme et écriture : repères](https://eduscol.education.fr/document/13549/download)
 - [GOST 12063-89 « Тетради школьные. Технические условия », table 1 and appendix (cancelled in Russia in 2023, still the reference geometry)](https://files.stroyinf.ru/Index/11/11094.htm)
 - [Graphopédagogie 76, « Quel cahier, quel lignage ? » (2019)](https://graphopedagogie76.com/2019/07/13/quel-cahier-quel-lignage/)
+- [Guichet du savoir (Lyon municipal library): history of the Seyès ruling](https://www.guichetdusavoir.org/question/voir/8503)
 - [Guida ai quaderni di scuola: rigature A, B, C](https://portalebambini.it/blog-quaderni-scuola/)
 - [Guide to Spanish guide-lined notebooks (pauta, squares with guide lines)](https://www.materialescolar.es/blog/la-guia-de-los-cuadernos-pautados/)
 - [Handwriting paper product sheet: ½ in ruling, ¼ in dotted midline, ¼ in skip, red baseline](https://www.rainbowresource.com/product/sku/007353)
@@ -915,11 +1333,17 @@ Sources:
 - [Lineaturen overview (writing width 155 mm on A4 for 27/28)](https://www.code-knacker.de/lineaturen.htm)
 - [Measured Italian notebook rulings (PDF, 2011)](https://robitex.wordpress.com/wp-content/uploads/2011/01/righequadri3.pdf)
 - [Ministère de l’Éducation nationale, Document d’accompagnement des modèles d’écriture scolaire (2013), p. 11–13](https://eduscol.education.gouv.fr/sites/default/files/document/documentaccompagnementpolicesdecaracterescursivesv2295059pdf-76290.pdf)
+- [P. R. Spencer, Spencerian Key to Practical Penmanship (1869), excerpt](https://history.hanover.edu/courses/excerpts/234spencer.html)
+- [Payson, Dunton and Scribner manual of penmanship (1873), p. 43–44: the scale of thirds](https://archive.org/details/paysonduntonscri00paysrich)
 - [Réglure (Wikipédia, fr)](https://fr.wikipedia.org/wiki/R%C3%A9glure)
 - [Rigature dei quaderni: quale quaderno per quale classe](https://www.ingroscart.it/rigature-dei-quaderni-quale-quaderno-per-quale-classe.html)
 - [Ruled paper (Wikipedia, en)](https://en.wikipedia.org/wiki/Ruled_paper)
 - [School supplier product sheet: Seyès 3 mm interlines, 12 × 12 mm squares](https://www.rentreediscount.com/Cahier-maternelle-17-22-32p-seyes-3-interlignes-3mm-Tres-grands-carreaux-12mm-par-12mm-3255098.html)
 - [Sky–grass–dirt paper (therapy resource)](https://www.yourtherapysource.com/product/sky-grass-dirt-paper/)
 - [Sky, grass and ground line guide (teaching resource)](https://www.twinkl.com/resource/t-l-478-line-guide-ground-grass-and-sky---images)
+- [Slant (handwriting), Wikipedia (en): slant table](https://en.wikipedia.org/wiki/Slant_(handwriting))
+- [Society for Italic Handwriting, history of italic](https://italic-handwriting.org/history)
+- [Society for Italic Handwriting, simple geometric aspects of italic](https://www.italic-handwriting.org/magazine/articles/technique/simple-geometric-aspects-of-italic)
 - [Tipos de cuadernos: guía para elegir](https://www.tintasytonercompatibles.es/blog/tipos-de-cuadernos-guia-para-elegir-el-que-necesitas/)
+- [TUGboat 4 (1983), article on pointed-pen script geometry](https://tug.org/TUGboat/tb04-1/tb07tobin.pdf)
 - [UK handwriting book: 4 mm feint lines centred on 15 mm red lines](https://countysuppliesonline.hants.gov.uk/premium-handwriting-book.html)
