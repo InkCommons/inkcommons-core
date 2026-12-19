@@ -39,7 +39,9 @@ export interface RulingGuides {
     ascender?: number;
     descender?: number;
     pitch: number;
+    /** Character cell width and height in host units (CJK grids). */
+    cell?: [number, number];
 }
 export declare function rulingGuides(r: Ruling, pxPerMm: number): RulingGuides;
-/** The scale that gives a ruling's x-height this many host units: how a pad's size setting maps to a ruling. */
+/** The scale that gives a ruling's x-height (a character grid: its cell height) this many host units: how a pad's size setting maps to a ruling. */
 export declare function pxPerMmForXHeight(r: Ruling, xHeight: number): number;

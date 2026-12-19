@@ -24,7 +24,7 @@ for (const r of R.RULINGS) {
   assert.ok(r.names.fr && r.names.en && r.description.fr && r.description.en, `${r.id}: names and description in French and English`);
   assert.ok(r.level.fr && r.level.en, `${r.id}: level`);
   assert.ok(r.sources.length > 0 && r.sources.every((s) => s.title), `${r.id}: sources`);
-  assert.ok(r.period > 0 && r.lines.length > 0, `${r.id}: period and lines`);
+  assert.ok(r.period > 0 && (r.lines.length > 0 || r.cells), `${r.id}: period and lines or cells`);
   for (const l of r.lines) assert.ok(l.y >= 0 && l.y < r.period && l.weight > 0, `${r.id}: line inside the period`);
   if (r.zones) {
     const z = r.zones;
@@ -339,6 +339,86 @@ for (const r of R.RULINGS.filter((x) => x.layout.model)) {
   // An invalid picture is ignored, never a broken file.
   const bad = parsePdf(R.rulingPdf(r, { trace: { ...trace, bits: new Uint8Array(3) } }));
   assert.doesNotMatch(bad.text, /ImageMask/);
+}
+
+// ——— Phase 3: CJK grids, Devanagari, Arabic ———
+{
+  const cellsOf = (g) => {
+    const borders = g.strokes.filter((s) => s.role === 'cell').flatMap((s) => s.segments);
+    const xs = [...new Set(borders.filter(([a, b, c, d]) => a === c).map(([a]) => Math.round(a * 1000) / 1000))].sort((a, b) => a - b);
+    const ys = [...new Set(borders.filter(([a, b, c, d]) => b === d).map(([, b]) => Math.round(b * 1000) / 1000))].sort((a, b) => a - b);
+    return { borders, xs, ys, guides: g.strokes.filter((s) => s.role === 'cell-guide').flatMap((s) => s.segments) };
+  };
+  // 田字格: 14 mm cells (GB 40070-2021 minimum), whole cells centred across the frame, a cross in each.
+  const t = get('cn-tianzige-14');
+  assert.ok(t.cells.width >= 14 && t.cells.height >= 14, 'at least 14 × 14 mm');
+  const frame = { x: 12, y: 15, width: 186, height: 270 };
+  const c = cellsOf(R.rulingGeometry(t, frame));
+  assert.equal(c.xs.length, 14, '13 whole cells across 186 mm: 14 vertical borders');
+  c.xs.slice(1).forEach((x, k) => close(x - c.xs[k], 14, 1e-6, 'cell width'));
+  close(c.xs[0] - frame.x, frame.x + frame.width - c.xs[c.xs.length - 1], 1e-6, 'centred');
+  assert.ok(c.borders.every(([a, b, cc, d]) => Math.min(b, d) >= frame.y - 1e-6 && Math.max(b, d) <= frame.y + frame.height + 1e-6), 'whole cells only');
+  close(c.guides.filter(([a, b, cc, d]) => b === d).length / 13, Math.floor(270 / 18) + (270 % 18 >= 14 ? 1 : 0), 1e-9, 'one horizontal guide per cell');
+  // 米字格 adds diagonals, 九宫格 two thirds, 回宫格 an inner square.
+  const box = { x: 0, y: 0, width: 32, height: 32 };
+  const guides = (id) => cellsOf(R.rulingGeometry(get(id), box)).guides;
+  assert.equal(guides('cn-mizige').length, 4 * 4, 'cross and two diagonals per cell');
+  assert.ok(guides('cn-mizige').some(([a, b, c, d]) => Math.abs(Math.abs(d - b) - 16) < 1e-6 && Math.abs(Math.abs(c - a) - 16) < 1e-6), 'a full diagonal');
+  assert.equal(guides('cn-jiugongge').length, 4 * 4, '3 × 3 split per cell');
+  assert.ok(guides('cn-jiugongge').some(([a, b, c, d]) => b === d && Math.abs(b - 16 / 3) < 1e-6), 'one third');
+  const inner = guides('cn-huigongge').filter(([a, b, c, d]) => b === d && Math.abs(c - a - 16 * 0.6) < 1e-6);
+  assert.equal(inner.length, 4 * 2, 'inner square, 0.6 of the cell');
+  // Pinyin: four lines, three equal zones, the baseline the third line.
+  const p = get('cn-pinyin-4');
+  assert.deepEqual(ys(p), [0, 4, 8, 12]);
+  assert.equal(p.lines.find((l) => l.role === 'baseline').y, p.zones.baseline);
+  const pt = get('cn-pinyin-tianzige');
+  assert.ok(pt.cells.y > Math.max(...ys(pt)), 'pinyin row above the cells');
+  // 原稿用紙: 20 × 20 cells of 8 mm with a 4 mm ruby band on each column's right, centred on A4 landscape.
+  const g = get('jp-genkoyoshi-20x20');
+  assert.equal(g.writing, 'vertical');
+  assert.equal(g.layout.orientation, 'landscape');
+  const plan = R.pdfPagePlan(g, { orientation: 'landscape' });
+  const gg = cellsOf(R.rulingGeometry(g, plan.sections[0].frame, { origin: { y: plan.sections[0].frame.y }, edges: { left: 0, right: plan.width } }));
+  assert.equal(gg.xs.length, 41, '20 cells and 20 ruby bands: 41 vertical lines');
+  assert.equal(gg.ys.length, 21, '20 contiguous rows');
+  close(gg.xs[1] - gg.xs[0], 8, 1e-6, 'cell'); close(gg.xs[2] - gg.xs[1], 4, 1e-6, 'ruby band');
+  close(gg.xs[0], 297 - gg.xs[40], 1e-6, 'centred across'); close(gg.ys[20] - gg.ys[0], 160, 1e-6, '20 rows of 8 mm');
+  const fr = plan.sections[0].frame;
+  close(gg.ys[0] - fr.y, fr.y + fr.height - gg.ys[20], 1e-6, 'centred down');
+  // The same grid in a PDF, within 0.01 mm.
+  const gp = parsePdf(R.rulingPdf(g, { orientation: 'landscape' })).pages[0];
+  const pdfRows = [...new Set(hLines(gp).filter((l) => l.x2 - l.x1 > 7.9).map((l) => Math.round(l.y * 100) / 100))].sort((a, b) => a - b);
+  pdfRows.forEach((y, k) => close(y, gg.ys[k], 0.01, 'manuscript row in the PDF'));
+  // 원고지: 20 × 20, a band between rows.
+  const w = cellsOf(R.rulingGeometry(get('kr-wongoji-20x20'), R.pdfPagePlan(get('kr-wongoji-20x20')).sections[0].frame));
+  assert.equal(w.xs.length, 21); assert.equal(w.ys.length, 40, 'top and bottom of 20 separated rows');
+  // Hosts record the cell size.
+  assert.deepEqual(R.rulingGuides(t, 2).cell, [28, 28]);
+  close(R.pxPerMmForXHeight(t, 56), 4, 1e-9, 'pad size maps to the cell height');
+  // Devanagari: the headline is the strongest line, letters hang between it and the baseline.
+  const d = get('in-devanagari-four-line');
+  const head = d.lines.find((l) => l.role === 'header');
+  assert.ok(head.weight > Math.max(...d.lines.filter((l) => l !== head).map((l) => l.weight)), 'headline thickest');
+  close(d.zones.baseline - head.y, d.zones.xHeight, 1e-9, 'body from the headline to the baseline');
+  // Arabic: right to left, margin on the right, the tracing model ends at the margin.
+  for (const id of ['ar-school-four-line', 'ar-naskh-dots', 'ar-ruqah-dots']) {
+    const a = get(id);
+    assert.equal(a.direction, 'rtl');
+    assert.equal(R.resolveMargin(a).side, 'right', `${id}: margin on the right`);
+  }
+  const n = get('ar-naskh-dots');
+  assert.deepEqual([n.zones.unit.ascender, n.zones.unit.xHeight, n.zones.unit.descender], [5, 2, 3], 'naskh in dots');
+  close(n.zones.ascender, 5 * n.zones.unit.mm, 1e-9, 'alif of five dots');
+  assert.equal(n.lines.filter((l) => l.role === 'minor').length, 5, 'a dotted guide at each remaining dot');
+  const bits = new Uint8Array(2 * 4).fill(0xff);
+  const placed = [...parsePdf(R.rulingPdf(get('ar-school-four-line'), { trace: { width: 16, height: 4, bits, widthMm: 40, heightMm: 15, baseline: 9, rows: 2, inset: 4 } }))
+    .pages[0].content.matchAll(/q ([\d.]+) 0 0 ([\d.]+) ([\d.]+) ([\d.]+) cm \/Trace Do Q/g)];
+  assert.equal(placed.length, 2);
+  for (const m of placed) close(Number(m[3]) / PT + 40, 210 - 20 - 4, 0.01, 'model ends 4 mm before the right margin');
+  // CJK grids have no zones: no tracing model is placed.
+  assert.doesNotMatch(parsePdf(R.rulingPdf(t, { trace: { width: 16, height: 4, bits, widthMm: 40, heightMm: 15, baseline: 9 } })).pages[0].content, /\/Trace Do/);
+  assert.deepEqual(R.RULINGS.filter((r) => r.phase === 3).map((r) => r.region).filter((v, i, a) => a.indexOf(v) === i), ['CN', 'JP', 'KR', 'IN', 'AR']);
 }
 
 // ——— Trademarks: hashed denylist over descriptors, generated PDFs and docs ———

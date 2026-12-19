@@ -15,7 +15,11 @@ Names follow the trademark review in [trademarks.md](trademarks.md): generic ter
 - [Germany and Austria](#de): `de-lineatur-1`, `de-lineatur-2`, `de-lineatur-3`, `de-lineatur-4`, `de-lineatur-27`, `de-lineatur-28`
 - [Italy](#it): `it-rigatura-a`, `it-rigatura-b`, `it-rigatura-c`, `it-quadretti-10`, `it-quadretti-5`
 - [Russia and post-Soviet countries](#ru): `ru-kosaya-lineyka`, `ru-uzkaya-lineyka`, `ru-kletka-5`
-- [India and South Asia](#in): `in-four-line`, `in-two-line`, `in-single-line`
+- [Arab world](#ar): `ar-school-four-line`, `ar-naskh-dots`, `ar-ruqah-dots`
+- [India and South Asia](#in): `in-four-line`, `in-two-line`, `in-single-line`, `in-devanagari-four-line`
+- [China](#cn): `cn-pinyin-4`, `cn-pinyin-tianzige`, `cn-tianzige-14`, `cn-fangge-10`, `cn-mizige`, `cn-jiugongge`, `cn-huigongge`
+- [Korea](#kr): `kr-kkakdugi-10`, `kr-wongoji-20x20`
+- [Japan](#jp): `jp-renshucho-10`, `jp-renshucho-15`, `jp-genkoyoshi-20x20`
 - [International pedagogy](#int): `int-sky-grass-earth`, `int-dys-highlighted`
 - [Calligraphy and historical copybooks](#cal): `cal-copperplate-4`, `cal-copperplate-5`, `cal-copperplate-7`, `cal-foundational-3`, `cal-foundational-3.8`, `cal-gothic-2`, `cal-gothic-3.8`, `cal-italic-2`, `cal-italic-3`, `cal-italic-3.8`, `cal-spencerian-3`, `cal-spencerian-4`, `hist-copybook-roundhand`, `hist-copybook-spencerian`
 
@@ -868,6 +872,78 @@ Sources:
 
 - [GOST 12063-89 « Тетради школьные. Технические условия », table 1 and appendix (cancelled in Russia in 2023, still the reference geometry)](https://files.stroyinf.ru/Index/11/11094.htm)
 
+<a id="ar"></a>
+
+## Arab world — Monde arabe
+
+### Arabic reference-line notebook `ar-school-four-line`
+
+![Arabic reference-line notebook, light](rulings/previews/ar-school-four-line.light.svg) ![Arabic reference-line notebook, dark](rulings/previews/ar-school-four-line.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier arabe à lignes de référence |
+| Native name | كراسة الخط (ar) |
+| Level | Early primary, ages 6–9 |
+| Script | Arabic (RTL) |
+| Geometry | period 20 mm; lines at ascender 0, midline 6 (dashed), baseline 10, descender 16; margin 20 mm from the start edge |
+| Letter zones | x-height 4, ascender 10, descender 6 mm |
+| Page | header 20 mm, foot 10 mm |
+| Approximate | every dimension (no ministry ruling found; built on a 2 mm dot: alif 5, body 2, descender 3); margin width |
+
+Writing runs right to left, so the margin is on the right. The baseline carries the letters, the dashed line bounds their body, the top line the alif height and the bottom line the descenders (ع, ي, ن).
+
+Sources:
+
+- [The Metropolitan Museum of Art, proportional scripts (Ibn Muqla)](https://www.metmuseum.org/learn/educators/curriculum-resources/art-of-the-islamic-world/unit-two/proportional-scripts). Letters measured in rhombic dots made by the pen; the alif sets the height.
+- [Alif height in dots across hands and treatises (PLoS ONE, 2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7255603/). The number of dots per alif never had one agreed value.
+
+### Naskh calligraphy ruling (in pen dots) `ar-naskh-dots`
+
+![Naskh calligraphy ruling (in pen dots), light](rulings/previews/ar-naskh-dots.light.svg) ![Naskh calligraphy ruling (in pen dots), dark](rulings/previews/ar-naskh-dots.dark.svg)
+
+| | |
+|---|---|
+| French | Réglure de calligraphie naskh (en points de plume) |
+| Native name | خط النسخ (ar) |
+| Level | Calligraphy, ages 10–99 |
+| Script | Arabic (RTL) |
+| Geometry | period 25 mm; lines at ascender 0, minor 2.5 (dashed), minor 5 (dashed), midline 7.5 (dashed), minor 10 (dashed), baseline 12.5, minor 15 (dashed), minor 17.5 (dashed), descender 20; margin 20 mm from the start edge |
+| Letter zones | x-height 5, ascender 12.5, descender 7.5 mm (2 / 5 / 3 pen dot (nuqta)s) |
+| Page | header 20 mm, foot 10 mm |
+| Approximate | dots per alif (5 is a convention; hands differ); body and descender in dots; dot size (2.5 mm pen) |
+
+Heights are counted in rhombic dots made by the pen: the alif rises 5 dots, the body 2, descenders drop 3. A dotted line marks each dot; the pen width sets everything.
+
+The proportional system credited to Ibn Muqla (10th century) measures letters in dots and alifs.
+
+Sources:
+
+- [The Metropolitan Museum of Art, proportional scripts (Ibn Muqla)](https://www.metmuseum.org/learn/educators/curriculum-resources/art-of-the-islamic-world/unit-two/proportional-scripts). Letters measured in rhombic dots made by the pen; the alif sets the height.
+- [Alif height in dots across hands and treatises (PLoS ONE, 2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7255603/). The number of dots per alif never had one agreed value.
+
+### Ruqʿah calligraphy ruling (in pen dots) `ar-ruqah-dots`
+
+![Ruqʿah calligraphy ruling (in pen dots), light](rulings/previews/ar-ruqah-dots.light.svg) ![Ruqʿah calligraphy ruling (in pen dots), dark](rulings/previews/ar-ruqah-dots.dark.svg)
+
+| | |
+|---|---|
+| French | Réglure de calligraphie ruqʿa (en points de plume) |
+| Native name | خط الرقعة (ar) |
+| Level | Calligraphy and everyday hand, ages 10–99 |
+| Script | Arabic (RTL) |
+| Geometry | period 17.5 mm; lines at ascender 0, minor 2.5 (dashed), midline 5 (dashed), baseline 7.5, minor 10 (dashed), descender 12.5; margin 20 mm from the start edge |
+| Letter zones | x-height 2.5, ascender 7.5, descender 5 mm (1 / 3 / 2 pen dot (nuqta)s) |
+| Page | header 20 mm, foot 10 mm |
+| Approximate | dots per alif (3 is a convention); body and descender in dots; dot size (2.5 mm pen) |
+
+A smaller, quicker hand: a 3-dot alif, most letters sitting on the line, short descenders.
+
+Sources:
+
+- [The Metropolitan Museum of Art, proportional scripts (Ibn Muqla)](https://www.metmuseum.org/learn/educators/curriculum-resources/art-of-the-islamic-world/unit-two/proportional-scripts). Letters measured in rhombic dots made by the pen; the alif sets the height.
+- [Ruqʿah: a smaller hand, most letters sitting on the line (journal article, ar)](https://jartf.journals.ekb.eg/article_385342_46e35004ac4507466868d95582e57c46.pdf)
+
 <a id="in"></a>
 
 ## India and South Asia — Inde et Asie du Sud
@@ -934,6 +1010,306 @@ Single lines, commonly 8 mm.
 Sources:
 
 - [Ruled paper (Wikipedia, en)](https://en.wikipedia.org/wiki/Ruled_paper)
+
+### Devanagari four-line notebook (headline) `in-devanagari-four-line`
+
+![Devanagari four-line notebook (headline), light](rulings/previews/in-devanagari-four-line.light.svg) ![Devanagari four-line notebook (headline), dark](rulings/previews/in-devanagari-four-line.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier devanagari quatre lignes (ligne de tête) |
+| Native name | सुलेख पुस्तिका (hi) |
+| Level | Kindergarten and early primary (Hindi, Marathi, Nepali), ages 4–9 |
+| Script | Devanagari (LTR) |
+| Geometry | period 15 mm; lines at ascender 0, header 3, baseline 9, descender 12 |
+| Letter zones | x-height 6, ascender 9, descender 3 mm (2 / 3 / 1 zones) |
+| Page | header 15 mm, foot 10 mm |
+| Approximate | every dimension (15 mm system from the common double ruling; zones 1 : 2 : 1); colours |
+
+The thicker headline (shirorekha) carries the bar the letters hang from; vowel signs rise above it to the first line, subscript forms drop below the baseline.
+
+Sources:
+
+- [Devanagari (Wikipedia, en)](https://en.wikipedia.org/wiki/Devanagari). Letters hang from the headline (shirorekha); vowel signs above it and below the letters.
+- [Ruled paper (Wikipedia, en)](https://en.wikipedia.org/wiki/Ruled_paper). Indian primary notebooks: double ruling about 15 mm, single 8 mm.
+
+<a id="cn"></a>
+
+## China — Chine
+
+### Pinyin book (four lines, three zones) `cn-pinyin-4`
+
+![Pinyin book (four lines, three zones), light](rulings/previews/cn-pinyin-4.light.svg) ![Pinyin book (four lines, three zones), dark](rulings/previews/cn-pinyin-4.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier de pinyin (quatre lignes, trois zones) |
+| Native name | 拼音本 · 四线三格 (zh) |
+| Level | Grade 1, first weeks, ages 6–7 |
+| Script | Latin (LTR) |
+| Geometry | period 18 mm; lines at ascender 0, midline 4, baseline 8, descender 12 |
+| Letter zones | x-height 4, ascender 8, descender 4 mm |
+| Page | header 15 mm, foot 12 mm, sides 10 mm |
+| Approximate | zone height (no published value; 3 to 5 mm in common books); gap between line systems; colour of the baseline |
+
+Four lines, three equal zones for writing pinyin: a, o and e fill the middle zone, i and tall letters rise into the top zone, g and y drop into the bottom one. The third line is the baseline.
+
+Pinyin, adopted in 1958, is learnt in grade 1 before the characters.
+
+Sources:
+
+- [Pinyin (Wikipedia, en)](https://en.wikipedia.org/wiki/Pinyin). Pinyin is the Latin spelling of Mandarin taught in grade 1.
+- [Language Log, practice grids for writing Chinese characters](https://languagelog.ldc.upenn.edu/nll/?p=61312). Structure of the 田字格, 米字格, 九宫格 and 回宫格 grids.
+
+### Pinyin and 田字格 book `cn-pinyin-tianzige`
+
+![Pinyin and 田字格 book, light](rulings/previews/cn-pinyin-tianzige.light.svg) ![Pinyin and 田字格 book, dark](rulings/previews/cn-pinyin-tianzige.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier pinyin et 田字格 |
+| Native name | 拼音田字格本 (zh) |
+| Level | Grades 1–2, ages 6–8 |
+| Script | Chinese, Japanese, Korean (LTR) |
+| Geometry | period 30 mm; lines at ascender 0, midline 3, baseline 6, descender 9; cells 14 × 14 mm from 11 with cross guides |
+| Letter zones | x-height 3, ascender 6, descender 3 mm |
+| Page | header 15 mm, foot 12 mm, sides 12 mm |
+| Approximate | pinyin zone height (3 mm); gaps between the pinyin row, the cells and the next row |
+
+A four-line row for pinyin above a row of 14 mm 田字格 cells: the reading goes above the character.
+
+Sources:
+
+- [GB 40070-2021, hygiene requirements of study products for myopia prevention (summary of the mandatory standard)](https://m.thepaper.cn/baijiahao_14845867). Cells of a 田字格 exercise book at least 14.0 × 14.0 mm in grades 1–2; other cells at least 8.0 × 8.0 mm; ruled English lines at least 9 mm apart in primary.
+- [Language Log, practice grids for writing Chinese characters](https://languagelog.ldc.upenn.edu/nll/?p=61312). Structure of the 田字格, 米字格, 九宫格 and 回宫格 grids.
+
+### 田 grid book (cross guide) `cn-tianzige-14`
+
+![田 grid book (cross guide), light](rulings/previews/cn-tianzige-14.light.svg) ![田 grid book (cross guide), dark](rulings/previews/cn-tianzige-14.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier à cases 田 (croix médiane) |
+| Native name | 田字格本 (zh) |
+| Level | Grades 1–2, ages 6–8 |
+| Script | Chinese, Japanese, Korean (LTR) |
+| Geometry | period 18 mm; cells 14 × 14 mm with cross guides |
+| Letter zones | — |
+| Page | header 15 mm, foot 12 mm, sides 12 mm |
+| Approximate | cell size is the standard’s minimum; gap between rows (4 mm); guide dash |
+
+Square cells split by a dashed cross, like the character 田: pupils place each stroke against the centre. The standard requires at least 14 × 14 mm in grades 1–2.
+
+GB 40070-2021, mandatory since March 2022, sets minimum cell sizes to limit myopia.
+
+Sources:
+
+- [GB 40070-2021, hygiene requirements of study products for myopia prevention (summary of the mandatory standard)](https://m.thepaper.cn/baijiahao_14845867). Cells of a 田字格 exercise book at least 14.0 × 14.0 mm in grades 1–2; other cells at least 8.0 × 8.0 mm; ruled English lines at least 9 mm apart in primary.
+- [National public service platform for standards (full text, search GB 40070)](https://openstd.samr.gov.cn)
+- [Language Log, practice grids for writing Chinese characters](https://languagelog.ldc.upenn.edu/nll/?p=61312). Structure of the 田字格, 米字格, 九宫格 and 回宫格 grids.
+
+### Composition grid book `cn-fangge-10`
+
+![Composition grid book, light](rulings/previews/cn-fangge-10.light.svg) ![Composition grid book, dark](rulings/previews/cn-fangge-10.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier de rédaction à cases |
+| Native name | 作文本 · 方格 (zh) |
+| Level | Grade 3 onwards, ages 8–15 |
+| Script | Chinese, Japanese, Korean (LTR) |
+| Geometry | period 13 mm; cells 10 × 10 mm |
+| Letter zones | — |
+| Page | header 18 mm, foot 14 mm, sides 12 mm |
+| Approximate | cell size (10 mm, above the 8 mm minimum); band between rows (3 mm) |
+
+Empty cells, one per character and punctuation mark, in rows separated by a band: composition paper. The standard asks for at least 8 × 8 mm.
+
+Sources:
+
+- [GB 40070-2021, hygiene requirements of study products for myopia prevention (summary of the mandatory standard)](https://m.thepaper.cn/baijiahao_14845867). Cells of a 田字格 exercise book at least 14.0 × 14.0 mm in grades 1–2; other cells at least 8.0 × 8.0 mm; ruled English lines at least 9 mm apart in primary.
+
+### 米 grid (cross and diagonals) `cn-mizige`
+
+![米 grid (cross and diagonals), light](rulings/previews/cn-mizige.light.svg) ![米 grid (cross and diagonals), dark](rulings/previews/cn-mizige.dark.svg)
+
+| | |
+|---|---|
+| French | Grille 米 (croix et diagonales) |
+| Native name | 米字格 (zh) |
+| Level | Calligraphy, all ages, ages 7–99 |
+| Script | Chinese, Japanese, Korean (LTR) |
+| Geometry | period 16 mm; cells 16 × 16 mm with cross and diagonal guides |
+| Letter zones | — |
+| Page | header 15 mm, foot 12 mm, sides 12 mm |
+| Approximate | cell size (16 mm here; sheets range from about 12 to 30 mm); contiguous rows; guide dash |
+
+A dashed cross and two diagonals, like the character 米: guides for slanting strokes in calligraphy.
+
+Sources:
+
+- [Language Log, practice grids for writing Chinese characters](https://languagelog.ldc.upenn.edu/nll/?p=61312). Structure of the 田字格, 米字格, 九宫格 and 回宫格 grids.
+
+### Nine-square grid `cn-jiugongge`
+
+![Nine-square grid, light](rulings/previews/cn-jiugongge.light.svg) ![Nine-square grid, dark](rulings/previews/cn-jiugongge.dark.svg)
+
+| | |
+|---|---|
+| French | Grille à neuf cases |
+| Native name | 九宫格 (zh) |
+| Level | Calligraphy, all ages, ages 7–99 |
+| Script | Chinese, Japanese, Korean (LTR) |
+| Geometry | period 16 mm; cells 16 × 16 mm with nine guides |
+| Letter zones | — |
+| Page | header 15 mm, foot 12 mm, sides 12 mm |
+| Approximate | cell size (16 mm here; sheets range from about 12 to 30 mm); contiguous rows; guide dash |
+
+Each cell is split 3 × 3: the middle square holds the core of the character. The classic grid of calligraphy models.
+
+Sources:
+
+- [Language Log, practice grids for writing Chinese characters](https://languagelog.ldc.upenn.edu/nll/?p=61312). Structure of the 田字格, 米字格, 九宫格 and 回宫格 grids.
+
+### 回 grid (inner square) `cn-huigongge`
+
+![回 grid (inner square), light](rulings/previews/cn-huigongge.light.svg) ![回 grid (inner square), dark](rulings/previews/cn-huigongge.dark.svg)
+
+| | |
+|---|---|
+| French | Grille 回 (carré intérieur) |
+| Native name | 回宫格 (zh) |
+| Level | Calligraphy, all ages, ages 7–99 |
+| Script | Chinese, Japanese, Korean (LTR) |
+| Geometry | period 16 mm; cells 16 × 16 mm with cross and inner guides (inner square 0.6) |
+| Letter zones | — |
+| Page | header 15 mm, foot 12 mm, sides 12 mm |
+| Approximate | cell size (16 mm here; sheets range from about 12 to 30 mm); contiguous rows; guide dash; inner square ratio (0.6; 0.5 to 0.618 in use) |
+
+An inner square and a cross: the body of the character fills the inner square, long strokes reach out of it.
+
+Sources:
+
+- [Language Log, practice grids for writing Chinese characters](https://languagelog.ldc.upenn.edu/nll/?p=61312). Structure of the 田字格, 米字格, 九宫格 and 回宫格 grids.
+
+<a id="kr"></a>
+
+## Korea — Corée
+
+### Korean square-cell notebook `kr-kkakdugi-10`
+
+![Korean square-cell notebook, light](rulings/previews/kr-kkakdugi-10.light.svg) ![Korean square-cell notebook, dark](rulings/previews/kr-kkakdugi-10.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier à cases coréen |
+| Native name | 깍두기 공책 (ko) |
+| Level | Grades 1–2, ages 6–8 |
+| Script | Chinese, Japanese, Korean (LTR) |
+| Geometry | period 16 mm; cells 16 × 16 mm with cross guides |
+| Letter zones | — |
+| Page | header 15 mm, foot 12 mm, sides 10 mm |
+| Approximate | cell size (16 mm); cross guide (not on every notebook); contiguous rows |
+
+Square cells, one hangul syllable per cell, with a light cross to balance consonants and vowels. The name comes from cubed radish (kkakdugi).
+
+Sources:
+
+- [공책 (Namuwiki, ko): square-cell notebooks for early primary](https://namu.wiki/w/%EA%B3%B5%EC%B1%85). 8- and 10-cell notebooks; the hanja version adds a small box under each cell.
+
+### Korean manuscript paper (400 cells) `kr-wongoji-20x20`
+
+![Korean manuscript paper (400 cells), light](rulings/previews/kr-wongoji-20x20.light.svg) ![Korean manuscript paper (400 cells), dark](rulings/previews/kr-wongoji-20x20.dark.svg)
+
+| | |
+|---|---|
+| French | Papier manuscrit coréen (400 cases) |
+| Native name | 원고지 (ko) |
+| Level | Primary to adult, ages 8–99 |
+| Script | Chinese, Japanese, Korean (LTR) |
+| Geometry | period 12 mm; cells 9 × 9 mm, 20 × 20 |
+| Letter zones | — |
+| Page | header 10 mm, foot 10 mm, sides 10 mm |
+| Approximate | cell size (9 mm) and band (3 mm): no standard |
+
+Twenty rows of twenty cells written left to right, separated by a narrow band; spaces and punctuation take a cell each.
+
+Sources:
+
+- [원고지 (Wikipedia, ko)](https://ko.wikipedia.org/wiki/%EC%9B%90%EA%B3%A0%EC%A7%80). Rows of 20 cells, 10 or 20 rows (200 or 400 characters), written left to right, a thin band between rows.
+
+<a id="jp"></a>
+
+## Japan — Japon
+
+### Japanese grid notebook, 10 cells per column `jp-renshucho-10`
+
+![Japanese grid notebook, 10 cells per column, light](rulings/previews/jp-renshucho-10.light.svg) ![Japanese grid notebook, 10 cells per column, dark](rulings/previews/jp-renshucho-10.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier de japonais à cases, 10 par colonne |
+| Native name | 国語練習帳 · 10マス (ja) |
+| Level | Grade 1, ages 6–7 |
+| Script | Chinese, Japanese, Korean (RTL) |
+| Geometry | period 22 mm; cells 22 × 22 mm with cross guides; written in vertical columns, right to left |
+| Letter zones | — |
+| Page | header 14 mm, foot 14 mm, sides 10 mm |
+| Approximate | cell size (22 mm, derived from 10 cells on a B5 page) |
+
+Large cells with a dashed cross; writing runs down columns, right to left. School supply lists name these notebooks by cells per column.
+
+Sources:
+
+- [Tomakomai city, school supply list (2024): Japanese notebooks by cells per column, with a cross guide](https://www.city.tomakomai.hokkaido.jp/files/00060000/00060069/20240404115259.pdf). Grade 1: 8 to 10 cells per column; grade 2: 12 to 15.
+- [Tobetsu town, school supply list](https://www.town.tobetsu.hokkaido.jp/uploaded/attachment/27209.pdf)
+
+### Kanji grid notebook with a reading column `jp-renshucho-15`
+
+![Kanji grid notebook with a reading column, light](rulings/previews/jp-renshucho-15.light.svg) ![Kanji grid notebook with a reading column, dark](rulings/previews/jp-renshucho-15.dark.svg)
+
+| | |
+|---|---|
+| French | Cahier de kanji à cases et colonne de lecture |
+| Native name | 漢字練習帳 · 15マス (ja) |
+| Level | Grades 2–3, ages 7–9 |
+| Script | Chinese, Japanese, Korean (RTL) |
+| Geometry | period 15 mm; cells 15 × 15 mm with cross guides, a 5 mm reading band on the right; written in vertical columns, right to left |
+| Letter zones | — |
+| Page | header 14 mm, foot 14 mm, sides 10 mm |
+| Approximate | cell size (15 mm, derived from 15 cells on a B5 page); reading column width (5 mm) |
+
+15 mm cells, each followed on the right by a narrow column for the kana reading (furigana).
+
+Sources:
+
+- [Tomakomai city, school supply list (2024): Japanese notebooks by cells per column, with a cross guide](https://www.city.tomakomai.hokkaido.jp/files/00060000/00060069/20240404115259.pdf). Grade 1: 8 to 10 cells per column; grade 2: 12 to 15.
+- [原稿用紙 (Wikipedia, ja)](https://ja.wikipedia.org/wiki/%E5%8E%9F%E7%A8%BF%E7%94%A8%E7%B4%99). Vertical columns written right to left; ruby beside each character; centre fold between columns 10 and 11.
+
+### Japanese manuscript paper (400 cells) `jp-genkoyoshi-20x20`
+
+![Japanese manuscript paper (400 cells), light](rulings/previews/jp-genkoyoshi-20x20.light.svg) ![Japanese manuscript paper (400 cells), dark](rulings/previews/jp-genkoyoshi-20x20.dark.svg)
+
+| | |
+|---|---|
+| French | Papier manuscrit japonais (400 cases) |
+| Native name | 原稿用紙 (ja) |
+| Level | School to adult, ages 8–99 |
+| Script | Chinese, Japanese, Korean (RTL) |
+| Geometry | period 8 mm; cells 8 × 8 mm, a 4 mm reading band on the right, 20 × 20; written in vertical columns, right to left |
+| Letter zones | — |
+| Page | header 10 mm, foot 10 mm, sides 10 mm, landscape |
+| Approximate | centre fold column (版心) between columns 10 and 11 not drawn; page size (A4 landscape here; B4 in use) |
+
+Twenty columns of twenty cells, written top to bottom and right to left; each column has a narrow band on its right for readings and corrections. A sheet holds 400 characters, the unit for text lengths.
+
+JIS S 5508 sets the cell sizes (10, 8.5 or 8 mm) and reading bands.
+
+Sources:
+
+- [JIS S 5508:2010 原稿用紙 (manuscript paper), standard listing](https://webdesk.jsa.or.jp/books/W11M0090/index/?bunsyo_id=JIS+S+5508%3A2010)
+- [Manuscript paper generator quoting the JIS S 5508 cell and ruby column widths](https://papers.digrart.jp/genkoyoshi/). Cells 10.0, 8.5 or 8.0 mm; ruby columns 4.5, 3.5 or 4.0 mm; 20 × 20 or 10 × 20 layouts.
+- [原稿用紙 (Wikipedia, ja)](https://ja.wikipedia.org/wiki/%E5%8E%9F%E7%A8%BF%E7%94%A8%E7%B4%99). Vertical columns written right to left; ruby beside each character; centre fold between columns 10 and 11.
 
 <a id="int"></a>
 
@@ -1310,40 +1686,58 @@ Sources:
 - [de-lineatur-1](rulings/pdf/de-lineatur-1.pdf): A5, with a 10 cm scale bar
 - [ru-kosaya-lineyka](rulings/pdf/ru-kosaya-lineyka.pdf): A5, 2 pages with the margin mirrored, with a 10 cm scale bar
 - [us-primary-5-8](rulings/pdf/us-primary-5-8.pdf): Letter landscape, with a 10 cm scale bar
+- [cn-tianzige-14](rulings/pdf/cn-tianzige-14.pdf): A4, with a 10 cm scale bar
+- [jp-genkoyoshi-20x20](rulings/pdf/jp-genkoyoshi-20x20.pdf): A4 landscape, with a 10 cm scale bar
+- [ar-school-four-line](rulings/pdf/ar-school-four-line.pdf): A4, with a 10 cm scale bar
 
 ## All sources
 
 - [Adapted (highlighted) handwriting paper, occupational-therapy practice](https://www.yourtherapysource.com/product/adapted-handwriting-paper/)
+- [Alif height in dots across hands and treatises (PLoS ONE, 2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7255603/)
 - [bookhands package documentation (CTAN): proportions measured from manuscripts](https://tug.ctan.org/fonts/bookhands/uncial/uncial.dtx)
 - [British Dyslexia Association, Dyslexia Style Guide (cream or pastel paper, matt)](https://www.wigan.gov.uk/Docs/PDF/Business/Professionals/SEN/HEFA/Dyslexia-Style-Guide.pdf)
 - [Circonscription de Colmar, progressivité du geste d’écriture en maternelle (2018)](https://circ-ien-colmar.site.ac-strasbourg.fr/wpi/wp-content/uploads/2018/10/Proposition_progressivite_geste_d_ecriture_EM.pdf)
 - [Copybook (education), Wikipedia (en)](https://en.wikipedia.org/wiki/Copybook_(education))
+- [Devanagari (Wikipedia, en)](https://en.wikipedia.org/wiki/Devanagari)
 - [DIN 16552-1:2005-05, Lineaturen für Handschrift – Teil 1 (listing)](https://www.en-standard.eu/din-16552-1-lineaturen-fur-handschrift-teil-1-allgemeine-lineaturen/)
 - [E. Johnston, Writing & Illuminating, & Lettering (1906), fig. 50](https://archive.org/details/writingilluminat00john_0)
 - [Eduscol, Graphisme et écriture : repères](https://eduscol.education.fr/document/13549/download)
+- [GB 40070-2021, hygiene requirements of study products for myopia prevention (summary of the mandatory standard)](https://m.thepaper.cn/baijiahao_14845867)
 - [GOST 12063-89 « Тетради школьные. Технические условия », table 1 and appendix (cancelled in Russia in 2023, still the reference geometry)](https://files.stroyinf.ru/Index/11/11094.htm)
 - [Graphopédagogie 76, « Quel cahier, quel lignage ? » (2019)](https://graphopedagogie76.com/2019/07/13/quel-cahier-quel-lignage/)
 - [Guichet du savoir (Lyon municipal library): history of the Seyès ruling](https://www.guichetdusavoir.org/question/voir/8503)
 - [Guida ai quaderni di scuola: rigature A, B, C](https://portalebambini.it/blog-quaderni-scuola/)
 - [Guide to Spanish guide-lined notebooks (pauta, squares with guide lines)](https://www.materialescolar.es/blog/la-guia-de-los-cuadernos-pautados/)
 - [Handwriting paper product sheet: ½ in ruling, ¼ in dotted midline, ¼ in skip, red baseline](https://www.rainbowresource.com/product/sku/007353)
+- [JIS S 5508:2010 原稿用紙 (manuscript paper), standard listing](https://webdesk.jsa.or.jp/books/W11M0090/index/?bunsyo_id=JIS+S+5508%3A2010)
+- [Language Log, practice grids for writing Chinese characters](https://languagelog.ldc.upenn.edu/nll/?p=61312)
 - [Line spacing for notebooks (6.35 / 7.1 / 8.7 mm)](https://help.tradeprint.co.uk/line-spacing-for-notebooks)
 - [Lineatur (Wikipedia, de), after DIN 16552-1:2005 « Lineaturen für Handschrift »](https://de.wikipedia.org/wiki/Lineatur)
 - [Lineatur Klasse 1 templates (gap between line systems)](https://diktatheld.de/lineatur/klasse-1)
 - [Lineaturen overview (writing width 155 mm on A4 for 27/28)](https://www.code-knacker.de/lineaturen.htm)
+- [Manuscript paper generator quoting the JIS S 5508 cell and ruby column widths](https://papers.digrart.jp/genkoyoshi/)
 - [Measured Italian notebook rulings (PDF, 2011)](https://robitex.wordpress.com/wp-content/uploads/2011/01/righequadri3.pdf)
 - [Ministère de l’Éducation nationale, Document d’accompagnement des modèles d’écriture scolaire (2013), p. 11–13](https://eduscol.education.gouv.fr/sites/default/files/document/documentaccompagnementpolicesdecaracterescursivesv2295059pdf-76290.pdf)
+- [National public service platform for standards (full text, search GB 40070)](https://openstd.samr.gov.cn)
 - [P. R. Spencer, Spencerian Key to Practical Penmanship (1869), excerpt](https://history.hanover.edu/courses/excerpts/234spencer.html)
 - [Payson, Dunton and Scribner manual of penmanship (1873), p. 43–44: the scale of thirds](https://archive.org/details/paysonduntonscri00paysrich)
+- [Pinyin (Wikipedia, en)](https://en.wikipedia.org/wiki/Pinyin)
 - [Réglure (Wikipédia, fr)](https://fr.wikipedia.org/wiki/R%C3%A9glure)
 - [Rigature dei quaderni: quale quaderno per quale classe](https://www.ingroscart.it/rigature-dei-quaderni-quale-quaderno-per-quale-classe.html)
 - [Ruled paper (Wikipedia, en)](https://en.wikipedia.org/wiki/Ruled_paper)
+- [Ruqʿah: a smaller hand, most letters sitting on the line (journal article, ar)](https://jartf.journals.ekb.eg/article_385342_46e35004ac4507466868d95582e57c46.pdf)
 - [School supplier product sheet: Seyès 3 mm interlines, 12 × 12 mm squares](https://www.rentreediscount.com/Cahier-maternelle-17-22-32p-seyes-3-interlignes-3mm-Tres-grands-carreaux-12mm-par-12mm-3255098.html)
 - [Sky–grass–dirt paper (therapy resource)](https://www.yourtherapysource.com/product/sky-grass-dirt-paper/)
 - [Sky, grass and ground line guide (teaching resource)](https://www.twinkl.com/resource/t-l-478-line-guide-ground-grass-and-sky---images)
 - [Slant (handwriting), Wikipedia (en): slant table](https://en.wikipedia.org/wiki/Slant_(handwriting))
 - [Society for Italic Handwriting, history of italic](https://italic-handwriting.org/history)
 - [Society for Italic Handwriting, simple geometric aspects of italic](https://www.italic-handwriting.org/magazine/articles/technique/simple-geometric-aspects-of-italic)
+- [The Metropolitan Museum of Art, proportional scripts (Ibn Muqla)](https://www.metmuseum.org/learn/educators/curriculum-resources/art-of-the-islamic-world/unit-two/proportional-scripts)
 - [Tipos de cuadernos: guía para elegir](https://www.tintasytonercompatibles.es/blog/tipos-de-cuadernos-guia-para-elegir-el-que-necesitas/)
+- [Tobetsu town, school supply list](https://www.town.tobetsu.hokkaido.jp/uploaded/attachment/27209.pdf)
+- [Tomakomai city, school supply list (2024): Japanese notebooks by cells per column, with a cross guide](https://www.city.tomakomai.hokkaido.jp/files/00060000/00060069/20240404115259.pdf)
 - [TUGboat 4 (1983), article on pointed-pen script geometry](https://tug.org/TUGboat/tb04-1/tb07tobin.pdf)
 - [UK handwriting book: 4 mm feint lines centred on 15 mm red lines](https://countysuppliesonline.hants.gov.uk/premium-handwriting-book.html)
+- [공책 (Namuwiki, ko): square-cell notebooks for early primary](https://namu.wiki/w/%EA%B3%B5%EC%B1%85)
+- [원고지 (Wikipedia, ko)](https://ko.wikipedia.org/wiki/%EC%9B%90%EA%B3%A0%EC%A7%80)
+- [原稿用紙 (Wikipedia, ja)](https://ja.wikipedia.org/wiki/%E5%8E%9F%E7%A8%BF%E7%94%A8%E7%B4%99)

@@ -57,7 +57,7 @@ const EPS = 1e-6;
 const MAX_SEGMENTS = 50_000;
 
 /** Drawing order: tints, thin lines, guides, main lines, margin on top. */
-const Z: Record<string, number> = { minor: 1, grid: 1, vertical: 2, slant: 2, rule: 3, top: 3, bottom: 3, ascender: 3, descender: 3, midline: 3, header: 3, major: 4, baseline: 4, margin: 5 };
+const Z: Record<string, number> = { 'cell-guide': 1, cell: 4, minor: 1, grid: 1, vertical: 2, slant: 2, rule: 3, top: 3, bottom: 3, ascender: 3, descender: 3, midline: 3, header: 3, major: 4, baseline: 4, margin: 5 };
 
 /** Whether a margin is drawn, on which physical side and how far from it. */
 export function resolveMargin(r: Ruling, option: RulingStyle['margin']): { side: 'left' | 'right'; distance: number; opposite?: number } | undefined {
@@ -168,6 +168,71 @@ export function rulingGeometry(r: Ruling, frame: Frame, options: GeometryOptions
           const xb = ox + i * s.spacing;
           const seg = clipSegment([xb + dx * (tb - b), b, xb + dx * (tb - a), a], x0, a, x1, b);
           if (seg) add('slant', s.colour, s.weight, s.dash, seg);
+        }
+      }
+    }
+  }
+
+  // Character cells: borders, inner guides and ruby columns.
+  if (r.cells) {
+    const c = r.cells;
+    const pitchX = c.width + (c.gapX ?? 0) + (c.ruby ?? 0);
+    const pitchY = r.period;
+    const cy = c.y ?? 0;
+    const seen = new Set<string>();
+    const edge = (role: string, st: { colour: ColourRole; weight: number; dash?: readonly number[] }, seg: Segment): void => {
+      const key = `${role}|${seg.map((v) => Math.round(v * 1000)).join(',')}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      const clipped = clipSegment(seg, x0, y0, x1, y1);
+      if (clipped) add(role, st.colour, st.weight, st.dash, clipped);
+    };
+    // Whole cells only. Columns are centred across the frame unless the
+    // host anchors them; a fixed grid (manuscript paper) is centred both ways.
+    const runW = (n: number): number => n * pitchX - (c.gapX ?? 0);
+    const cols = c.count ? c.count[0] : Math.max(0, Math.floor((x1 - x0 + (c.gapX ?? 0) + EPS) / pitchX));
+    // A fixed grid larger than the frame (a preview) starts where writing starts.
+    const spareX = x1 - x0 - runW(cols);
+    const cx = c.count && spareX < 0 ? (r.writing === 'vertical' ? x1 - runW(cols) : x0)
+      : c.count || options.origin?.x === undefined ? x0 + spareX / 2 : ox;
+    let ry = oy, kA = kFirst, kB = kLast;
+    if (c.count) {
+      const spareY = y1 - y0 - ((c.count[1] - 1) * pitchY + c.height);
+      ry = (spareY < 0 ? y0 : y0 + spareY / 2) - cy;
+      kA = 0; kB = c.count[1] - 1;
+    }
+    const iFirst = c.count || options.origin?.x === undefined ? 0 : Math.ceil((x0 - cx) / pitchX - EPS);
+    const iLast = c.count || options.origin?.x === undefined ? cols - 1 : Math.floor((x1 - cx - c.width - (c.ruby ?? 0)) / pitchX + EPS);
+    const g = c.guide ?? { colour: 'minor' as ColourRole, weight: 0.13, dash: [1, 1] };
+    for (let k = kA; k <= kB; k++) {
+      const top = ry + k * pitchY + cy, bottom = top + c.height;
+      if (top < y0 - EPS || bottom > y1 + EPS) continue;
+      for (let i = iFirst; i <= iLast; i++) {
+        const left = cx + i * pitchX, right = left + c.width;
+        if (left < x0 - EPS || right + (c.ruby ?? 0) > x1 + EPS) continue;
+        edge('cell', c.border, [left, top, right, top]);
+        edge('cell', c.border, [left, bottom, right, bottom]);
+        edge('cell', c.border, [left, top, left, bottom]);
+        edge('cell', c.border, [right, top, right, bottom]);
+        if (c.ruby) {
+          edge('cell', c.border, [right + c.ruby, top, right + c.ruby, bottom]);
+          edge('cell', c.border, [right, top, right + c.ruby, top]);
+          edge('cell', c.border, [right, bottom, right + c.ruby, bottom]);
+        }
+        const mx = (left + right) / 2, my = (top + bottom) / 2;
+        for (const kind of c.guides ?? []) {
+          if (kind === 'cross') { edge('cell-guide', g, [left, my, right, my]); edge('cell-guide', g, [mx, top, mx, bottom]); }
+          if (kind === 'diagonal') { edge('cell-guide', g, [left, top, right, bottom]); edge('cell-guide', g, [right, top, left, bottom]); }
+          if (kind === 'nine') for (const f of [1 / 3, 2 / 3]) {
+            edge('cell-guide', g, [left, top + f * c.height, right, top + f * c.height]);
+            edge('cell-guide', g, [left + f * c.width, top, left + f * c.width, bottom]);
+          }
+          if (kind === 'inner') {
+            const q = c.inner ?? 0.6, w = c.width * q, h = c.height * q;
+            const a = mx - w / 2, b = my - h / 2;
+            edge('cell-guide', g, [a, b, a + w, b]); edge('cell-guide', g, [a, b + h, a + w, b + h]);
+            edge('cell-guide', g, [a, b, a, b + h]); edge('cell-guide', g, [a + w, b, a + w, b + h]);
+          }
         }
       }
     }

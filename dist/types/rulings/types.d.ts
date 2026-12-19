@@ -60,6 +60,30 @@ export interface Slant extends StrokeStyle {
     from?: number;
     to?: number;
 }
+/** Guides inside a cell: a dashed cross, diagonals, a 3 × 3 grid, an inner square. */
+export type CellGuide = 'cross' | 'diagonal' | 'nine' | 'inner';
+/**
+ * Character cells (CJK practice grids, manuscript paper). Cells are
+ * `width` × `height` mm, `gapX` mm apart horizontally, their top `y` mm
+ * below the top of the period; the period repeats rows of cells, so a band
+ * of `period − y − height` mm separates rows. Only whole cells are drawn,
+ * centred across the frame. `count` fixes the grid (manuscript paper:
+ * 20 × 20) and centres it both ways.
+ */
+export interface Cells {
+    width: number;
+    height: number;
+    y?: number;
+    gapX?: number;
+    border: StrokeStyle;
+    guides?: readonly CellGuide[];
+    guide?: StrokeStyle;
+    /** Inner square of a 回宫格 cell, as a fraction of the cell. */
+    inner?: number;
+    /** A narrow ruby (furigana) column beside each cell, mm, on the right. */
+    ruby?: number;
+    count?: readonly [number, number];
+}
 /** A margin line `distance` mm from the start edge (left in LTR, right in RTL) or from the end edge. */
 export interface Margin extends StrokeStyle {
     side: 'start' | 'end';
@@ -93,6 +117,10 @@ export interface PageLayout {
     top: number;
     /** Blank band at the bottom. */
     bottom: number;
+    /** Blank band on the left and right of a printed page (character grids). */
+    side?: number;
+    /** The page orientation the grid is made for (manuscript paper is landscape). */
+    orientation?: 'portrait' | 'landscape';
     /** Notes on why, for the documentation. */
     note?: Localised;
     /**
@@ -142,6 +170,9 @@ export interface Ruling {
     bands?: readonly Band[];
     verticals?: readonly Verticals[];
     slant?: readonly Slant[];
+    cells?: Cells;
+    /** Writing direction of lines: CJK manuscript paper is written in vertical columns, right to left. */
+    writing?: 'horizontal' | 'vertical';
     margin?: Margin;
     zones?: Zones;
     layout: PageLayout;

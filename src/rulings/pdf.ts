@@ -95,9 +95,10 @@ export function pdfPagePlan(r: Ruling, options: PdfOptions = {}, index = 0): Pdf
     const rest = height - bottom - y;
     const h = i === sections.length - 1 || !(s.height! > 0) ? rest : Math.min(s.height!, rest);
     if (h <= 0) return;
-    let side = resolveMargin(s.ruling, options.margin)?.side;
-    if (side && options.mirror && index % 2 === 1) side = side === 'left' ? 'right' : 'left';
-    out.push({ ruling: s.ruling, frame: { x: 0, y, width, height: h }, ...(side ? { marginSide: side } : {}) });
+    let marginSide = resolveMargin(s.ruling, options.margin)?.side;
+    if (marginSide && options.mirror && index % 2 === 1) marginSide = marginSide === 'left' ? 'right' : 'left';
+    const side = s.ruling.layout.side ?? 0;
+    out.push({ ruling: s.ruling, frame: { x: side, y, width: width - 2 * side, height: h }, ...(marginSide ? { marginSide } : {}) });
     y += h;
   });
   const separators = !options.sections?.length && model && out.length > 1 ? [out[1]!.frame.y] : [];
@@ -153,15 +154,18 @@ function pageContent(plan: PdfPagePlan, options: PdfOptions): string {
   if (options.trace) {
     const tr = options.trace;
     const inset = tr.inset ?? 4;
-    let left = 0;
     ops.push(`${rgb(tr.colour ?? '#b8b8b8')} rg`);
     for (const s of plan.sections) {
       const m = resolveMargin(s.ruling, options.margin);
       const side = s.marginSide ?? m?.side;
-      left = m && side === 'left' ? m.distance : 0;
+      // The model starts where the writing starts: after the left margin, or
+      // before the right one for a right-to-left script.
+      const rtl = s.ruling.direction === 'rtl';
+      const left = m && side === 'left' ? m.distance : s.frame.x;
+      const right = m && side === 'right' ? plan.width - m.distance : s.frame.x + s.frame.width;
       const rows = rulingRows(s.ruling, s.frame, { y: s.frame.y }).slice(0, tr.rows ?? Infinity);
       for (const row of rows) {
-        const x = left + inset, top = row.baseline - tr.baseline;
+        const x = rtl ? right - inset - tr.widthMm : left + inset, top = row.baseline - tr.baseline;
         ops.push(`q ${f(tr.widthMm * k)} 0 0 ${f(tr.heightMm * k)} ${X(x)} ${Y(top + tr.heightMm)} cm /Trace Do Q`);
       }
     }
