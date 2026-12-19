@@ -33,18 +33,18 @@ export interface RegionInfo { id: RegionId; names: Localised; scripts: readonly 
 /** Regions of the catalogue, with a schematic position for an inline map (no geodata). */
 export const REGIONS: readonly RegionInfo[] = [
   { id: 'US', names: { fr: 'États-Unis et Canada', en: 'United States and Canada' }, scripts: ['latin'], map: [18, 34] },
-  { id: 'GB', names: { fr: 'Royaume-Uni et Irlande', en: 'United Kingdom and Ireland' }, scripts: ['latin'], map: [45, 24] },
-  { id: 'FR', names: { fr: 'France et francophonie', en: 'France and French-speaking countries' }, scripts: ['latin'], map: [47, 31] },
-  { id: 'ES', names: { fr: 'Espagne', en: 'Spain' }, scripts: ['latin'], map: [44, 37] },
-  { id: 'DE', names: { fr: 'Allemagne et Autriche', en: 'Germany and Austria' }, scripts: ['latin'], map: [51, 27] },
-  { id: 'IT', names: { fr: 'Italie', en: 'Italy' }, scripts: ['latin'], map: [52, 35] },
+  { id: 'GB', names: { fr: 'Royaume-Uni et Irlande', en: 'United Kingdom and Ireland' }, scripts: ['latin'], map: [44, 22] },
+  { id: 'FR', names: { fr: 'France et francophonie', en: 'France and French-speaking countries' }, scripts: ['latin'], map: [46, 30] },
+  { id: 'ES', names: { fr: 'Espagne', en: 'Spain' }, scripts: ['latin'], map: [43, 36] },
+  { id: 'DE', names: { fr: 'Allemagne et Autriche', en: 'Germany and Austria' }, scripts: ['latin'], map: [52, 26] },
+  { id: 'IT', names: { fr: 'Italie', en: 'Italy' }, scripts: ['latin'], map: [53, 34] },
   { id: 'RU', names: { fr: 'Russie et pays post-soviétiques', en: 'Russia and post-Soviet countries' }, scripts: ['cyrillic'], map: [66, 22] },
   { id: 'AR', names: { fr: 'Monde arabe', en: 'Arab world' }, scripts: ['arabic'], map: [58, 44] },
   { id: 'IN', names: { fr: 'Inde et Asie du Sud', en: 'India and South Asia' }, scripts: ['latin', 'devanagari'], map: [70, 46] },
   { id: 'CN', names: { fr: 'Chine', en: 'China' }, scripts: ['cjk'], map: [79, 36] },
   { id: 'KR', names: { fr: 'Corée', en: 'Korea' }, scripts: ['cjk'], map: [85, 33] },
   { id: 'JP', names: { fr: 'Japon', en: 'Japan' }, scripts: ['cjk'], map: [89, 35] },
-  { id: 'INT', names: { fr: 'Pédagogie internationale', en: 'International pedagogy' }, scripts: ['latin'], map: [50, 80] },
+  { id: 'INT', names: { fr: 'Pédagogie internationale', en: 'International pedagogy' }, scripts: ['latin'], map: [50, 58] },
 ];
 
 export const SCRIPT_NAMES: Readonly<Record<RulingScript, Localised>> = {

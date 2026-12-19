@@ -79,13 +79,13 @@ function seyes(i, step, level, extra = {}) {
       descender: 2 * i,
       unit: { mm: i, name: L("interligne", "interline"), xHeight: 1, ascender: 3, descender: 2 }
     },
-    layout: page(2 * P, P, L("Deux carreaux d\u2019en-t\xEAte, comme les cahiers ; la marge et les verticales s\u2019alignent.", "Two squares of header, as in notebooks; the margin lies on a vertical.")),
+    layout: page(2 * P, P, L("Deux carreaux d\u2019en-t\xEAte, comme les cahiers\u202F; la marge et les verticales s\u2019alignent.", "Two squares of header, as in notebooks; the margin lies on a vertical.")),
     description: L(
-      `Lignes principales tous les ${String(P).replace(".", ",")} mm, chaque bande partag\xE9e en 4 interlignes de ${label} mm par 3 lignes fines ; verticales tous les ${String(P).replace(".", ",")} mm. Minuscules sur 1 interligne, boucles (l, b, h) sur 3 au-dessus de la ligne, jambages sur 2 en dessous.`,
+      `Lignes principales tous les ${String(P).replace(".", ",")} mm, chaque bande partag\xE9e en 4 interlignes de ${label} mm par 3 lignes fines\u202F; verticales tous les ${String(P).replace(".", ",")} mm. Minuscules sur 1 interligne, boucles (l, b, h) sur 3 au-dessus de la ligne, jambages sur 2 en dessous.`,
       `Main lines every ${P} mm, each band split into 4 interlines of ${i} mm by 3 thin lines; verticals every ${P} mm. Lowercase letters take 1 interline, loops (l, b, h) 3 above the baseline, descenders 2 below.`
     ),
     history: L(
-      "R\xE9glure d\xE9pos\xE9e en 1892 par Jean-Alexandre Sey\xE8s, libraire-papetier \xE0 Pontoise : un carreau de 8 mm partag\xE9 en quatre bandes de 2 mm. Les versions \xAB agrandies \xBB (3 et 2,5 mm) gardent les m\xEAmes proportions pour les d\xE9butants.",
+      "R\xE9glure d\xE9pos\xE9e en 1892 par Jean-Alexandre Sey\xE8s, libraire-papetier \xE0 Pontoise\u202F: un carreau de 8 mm partag\xE9 en quatre bandes de 2 mm. Les versions \xAB agrandies \xBB (3 et 2,5 mm) gardent les m\xEAmes proportions pour les d\xE9butants.",
       "Ruling filed in 1892 by Jean-Alexandre Sey\xE8s, a stationer in Pontoise: an 8 mm square split into four 2 mm bands. The enlarged versions (3 and 2.5 mm) keep the proportions for beginners."
     ),
     sources: [S.wikiReglureFr, S.eduscol, S.graphopedagogie, ...i === 3 ? [S.seyes3] : [], S.wikiRuledEn],
@@ -112,7 +112,7 @@ var france = [
     ...grid(5),
     margin: margin(25),
     layout: page(10, 5),
-    description: L("Quadrillage de 5 mm, avec ou sans marge ; math\xE9matiques au coll\xE8ge puis tous usages.", "5 mm squares, with or without a margin; maths in secondary school, then everything."),
+    description: L("Quadrillage de 5 mm, avec ou sans marge\u202F; math\xE9matiques au coll\xE8ge puis tous usages.", "5 mm squares, with or without a margin; maths in secondary school, then everything."),
     sources: [S.wikiReglureFr],
     approximate: ["margin", "layout"],
     phase: 1,
@@ -132,7 +132,7 @@ var france = [
     margin: margin(25),
     zones: ruledZones(8),
     layout: page(20, 10),
-    description: L("Lignes simples ; 8 mm est l\u2019\xE9cart courant, de 7 \xE0 10 mm selon les cahiers.", "Single lines; 8 mm is the usual spacing, 7 to 10 mm depending on the notebook."),
+    description: L("Lignes simples\u202F; 8 mm est l\u2019\xE9cart courant, de 7 \xE0 10 mm selon les cahiers.", "Single lines; 8 mm is the usual spacing, 7 to 10 mm depending on the notebook."),
     sources: [S.wikiReglureFr, S.wikiRuledEn],
     approximate: ["period", "margin", "layout", "zones"],
     phase: 1
@@ -184,7 +184,7 @@ var germany = [
     direction: "ltr",
     ...fourLine(4, 4, 4, 4),
     layout: page(10, 8),
-    description: L("Quatre lignes \xE0 4 mm : les interlignes r\xE9tr\xE9cissent en 2e ann\xE9e.", "Four lines at 4 mm: the interlines narrow in year 2."),
+    description: L("Quatre lignes \xE0 4 mm\u202F: les interlignes r\xE9tr\xE9cissent en 2e ann\xE9e.", "Four lines at 4 mm: the interlines narrow in year 2."),
     sources: [S.wikiLineatur, S.din16552],
     approximate: ["gap between systems", "layout"],
     phase: 1
@@ -204,7 +204,7 @@ var germany = [
     lines: [line(0, "midline", "guide", W.guide), line(3.5, "baseline", "major", W.main)],
     zones: { baseline: 3.5, xHeight: 3.5, ascender: 7, descender: 3.5 },
     layout: page(12, 8),
-    description: L("Deux lignes encadrant une bande m\xE9diane de 3,5 mm ; hampes et jambages sans ligne.", "Two lines framing a 3.5 mm middle band; ascenders and descenders without lines."),
+    description: L("Deux lignes encadrant une bande m\xE9diane de 3,5 mm\u202F; hampes et jambages sans ligne.", "Two lines framing a 3.5 mm middle band; ascenders and descenders without lines."),
     sources: [S.wikiLineatur, S.din16552],
     approximate: ["gap between systems (9 mm)", "ascender and descender heights", "layout"],
     phase: 1
@@ -372,7 +372,7 @@ var italy = [
     ...grid(5),
     margin: margin(20),
     layout: page(20, 10),
-    description: L("Quadrillage de 5 mm ; 4 mm en fin de primaire et au coll\xE8ge.", "5 mm squares; 4 mm at the end of primary and in middle school."),
+    description: L("Quadrillage de 5 mm\u202F; 4 mm en fin de primaire et au coll\xE8ge.", "5 mm squares; 4 mm at the end of primary and in middle school."),
     sources: [S.itGuide, S.itGuide2],
     approximate: ["margin", "layout"],
     phase: 1
@@ -400,7 +400,7 @@ var spain = [
     ...pauta(3.5, 10.5),
     margin: margin(20),
     layout: page(20, 10),
-    description: L("Deux lignes rapproch\xE9es encadrent le corps des lettres (3,5 mm) ; hampes et jambages dans l\u2019espace libre.", "Two close lines frame the letter body (3.5 mm); ascenders and descenders in the free space."),
+    description: L("Deux lignes rapproch\xE9es encadrent le corps des lettres (3,5 mm)\u202F; hampes et jambages dans l\u2019espace libre.", "Two close lines frame the letter body (3.5 mm); ascenders and descenders in the free space."),
     sources: [S.esPauta, S.esTypes],
     approximate: ["row pitch", "margin", "layout"],
     phase: 1
@@ -438,7 +438,7 @@ var spain = [
     ...fourLine(5, 5, 5, 5),
     margin: margin(20),
     layout: page(20, 10),
-    description: L("Pauta triple : trois zones de 5 mm (hampes, corps, jambages).", "Triple guide: three 5 mm zones (ascenders, body, descenders)."),
+    description: L("Pauta triple\u202F: trois zones de 5 mm (hampes, corps, jambages).", "Triple guide: three 5 mm zones (ascenders, body, descenders)."),
     sources: [S.esPauta],
     approximate: ["gap between systems", "margin", "layout"],
     phase: 1
@@ -479,14 +479,14 @@ var spain = [
     ...grid(4),
     margin: margin(20),
     layout: page(16, 8),
-    description: L("Le quadrillage courant du secondaire espagnol ; 3 mm en dessin technique.", "The usual Spanish secondary-school grid; 3 mm for technical work."),
+    description: L("Le quadrillage courant du secondaire espagnol\u202F; 3 mm en dessin technique.", "The usual Spanish secondary-school grid; 3 mm for technical work."),
     sources: [S.esTypes],
     approximate: ["margin", "layout"],
     phase: 1
   }
 ];
 var postSoviet = ["RU", "BY", "UA", "KZ", "UZ", "KG", "TJ", "AM", "AZ", "MD"];
-var gostLayout = (top, bottom) => page(top, bottom, L("Marges du GOST : haut, bas, et marge de 20 mm sur le bord ext\xE9rieur (\xE0 droite au recto).", "GOST margins: top, bottom and a 20 mm margin on the outer edge (right on a recto)."));
+var gostLayout = (top, bottom) => page(top, bottom, L("Marges du GOST\u202F: haut, bas, et marge de 20 mm sur le bord ext\xE9rieur (\xE0 droite au recto).", "GOST margins: top, bottom and a 20 mm margin on the outer edge (right on a recto)."));
 var russia = [
   {
     id: "ru-kosaya-lineyka",
@@ -505,7 +505,7 @@ var russia = [
     zones: { baseline: 4, xHeight: 4, ascender: 8, descender: 4 },
     layout: gostLayout(13, 12),
     description: L("Bande de 4 mm pour le corps des lettres, 8 mm entre les bandes, obliques \xE0 65\xB0 tous les 27 mm pour la pente de la cursive. 15 lignes par page.", "A 4 mm band for the letter body, 8 mm between bands, slant lines at 65\xB0 every 27 mm for the cursive slope. 15 rows a page."),
-    history: L("Fix\xE9e par le GOST sovi\xE9tique des cahiers d\u2019\xE9cole ; la ligne du haut est plus fine que la ligne de base.", "Set by the Soviet school-notebook GOST; the top line is thinner than the baseline."),
+    history: L("Fix\xE9e par le GOST sovi\xE9tique des cahiers d\u2019\xE9cole\u202F; la ligne du haut est plus fine que la ligne de base.", "Set by the Soviet school-notebook GOST; the top line is thinner than the baseline."),
     sources: [S.gost],
     approximate: ["ascender and descender heights", "margin side on verso (mirrored)"],
     phase: 1
@@ -573,7 +573,7 @@ var usRuled = (id, pitch, fr, en, inch, level, step, common = false) => ({
   lines: ruledLines(pitch),
   margin: margin(31.75),
   zones: ruledZones(pitch),
-  layout: page(25.4, 12.7, L("Marge \xE0 1\xBC in du bord gauche ; un pouce d\u2019en-t\xEAte environ.", "Margin 1\xBC in from the left edge; about an inch of header.")),
+  layout: page(25.4, 12.7, L("Marge \xE0 1\xBC in du bord gauche\u202F; un pouce d\u2019en-t\xEAte environ.", "Margin 1\xBC in from the left edge; about an inch of header.")),
   description: L(`Lignes tous les ${inch} (${String(Math.round(pitch * 100) / 100).replace(".", ",")} mm), lignes bleu clair et marge rouge ou rose \xE0 1\xBC in.`, `Lines every ${inch} (${Math.round(pitch * 100) / 100} mm), light blue lines and a red or pink margin 1\xBC in from the edge.`),
   sources: [S.wikiRuledEn, S.tradeprint],
   approximate: ["header band", "zones"],
@@ -594,7 +594,7 @@ var english = [
     direction: "ltr",
     ...primary(15.875),
     layout: page(15, 10),
-    description: L("Ligne du haut, ligne m\xE9diane pointill\xE9e et ligne de base rouge, puis un espace libre ; convient aux m\xE9thodes de script droit (\xAB b\xE2ton et cercle \xBB) comme aux m\xE9thodes de script inclin\xE9.", "Top line, dotted midline and red baseline, then a skip space; suits both upright ball-and-stick print methods and slanted print methods."),
+    description: L("Ligne du haut, ligne m\xE9diane pointill\xE9e et ligne de base rouge, puis un espace libre\u202F; convient aux m\xE9thodes de script droit (\xAB b\xE2ton et cercle \xBB) comme aux m\xE9thodes de script inclin\xE9.", "Top line, dotted midline and red baseline, then a skip space; suits both upright ball-and-stick print methods and slanted print methods."),
     sources: [S.wikiRuledEn, S.usPrimaryHalf],
     approximate: ["\u215D in from product listings, not a standard", "colours vary", "layout"],
     phase: 1
@@ -697,7 +697,7 @@ var india = [
     ...fourLine(4, 4, 4, 5, { guide: "red", base: "blue" }),
     lines: [line(0, "ascender", "red", W.guide), line(4, "midline", "blue", W.guide), line(8, "baseline", "blue", W.main), line(12, "descender", "red", W.guide)],
     layout: page(15, 10),
-    description: L("Deux lignes bleues encadrent les minuscules, deux lignes rouges bornent hampes et jambages ; trois zones \xE9gales.", "Two blue lines frame the lowercase letters and two red lines bound ascenders and descenders; three equal zones."),
+    description: L("Deux lignes bleues encadrent les minuscules, deux lignes rouges bornent hampes et jambages\u202F; trois zones \xE9gales.", "Two blue lines frame the lowercase letters and two red lines bound ascenders and descenders; three equal zones."),
     sources: [S.wikiRuledEn],
     approximate: ["every dimension (no published spacing found)", "colour order"],
     phase: 1
@@ -1313,18 +1313,18 @@ function rulingFamily(family) {
 }
 var REGIONS = [
   { id: "US", names: { fr: "\xC9tats-Unis et Canada", en: "United States and Canada" }, scripts: ["latin"], map: [18, 34] },
-  { id: "GB", names: { fr: "Royaume-Uni et Irlande", en: "United Kingdom and Ireland" }, scripts: ["latin"], map: [45, 24] },
-  { id: "FR", names: { fr: "France et francophonie", en: "France and French-speaking countries" }, scripts: ["latin"], map: [47, 31] },
-  { id: "ES", names: { fr: "Espagne", en: "Spain" }, scripts: ["latin"], map: [44, 37] },
-  { id: "DE", names: { fr: "Allemagne et Autriche", en: "Germany and Austria" }, scripts: ["latin"], map: [51, 27] },
-  { id: "IT", names: { fr: "Italie", en: "Italy" }, scripts: ["latin"], map: [52, 35] },
+  { id: "GB", names: { fr: "Royaume-Uni et Irlande", en: "United Kingdom and Ireland" }, scripts: ["latin"], map: [44, 22] },
+  { id: "FR", names: { fr: "France et francophonie", en: "France and French-speaking countries" }, scripts: ["latin"], map: [46, 30] },
+  { id: "ES", names: { fr: "Espagne", en: "Spain" }, scripts: ["latin"], map: [43, 36] },
+  { id: "DE", names: { fr: "Allemagne et Autriche", en: "Germany and Austria" }, scripts: ["latin"], map: [52, 26] },
+  { id: "IT", names: { fr: "Italie", en: "Italy" }, scripts: ["latin"], map: [53, 34] },
   { id: "RU", names: { fr: "Russie et pays post-sovi\xE9tiques", en: "Russia and post-Soviet countries" }, scripts: ["cyrillic"], map: [66, 22] },
   { id: "AR", names: { fr: "Monde arabe", en: "Arab world" }, scripts: ["arabic"], map: [58, 44] },
   { id: "IN", names: { fr: "Inde et Asie du Sud", en: "India and South Asia" }, scripts: ["latin", "devanagari"], map: [70, 46] },
   { id: "CN", names: { fr: "Chine", en: "China" }, scripts: ["cjk"], map: [79, 36] },
   { id: "KR", names: { fr: "Cor\xE9e", en: "Korea" }, scripts: ["cjk"], map: [85, 33] },
   { id: "JP", names: { fr: "Japon", en: "Japan" }, scripts: ["cjk"], map: [89, 35] },
-  { id: "INT", names: { fr: "P\xE9dagogie internationale", en: "International pedagogy" }, scripts: ["latin"], map: [50, 80] }
+  { id: "INT", names: { fr: "P\xE9dagogie internationale", en: "International pedagogy" }, scripts: ["latin"], map: [50, 58] }
 ];
 var SCRIPT_NAMES = {
   latin: { fr: "Latin", en: "Latin" },

@@ -98,13 +98,13 @@ function seyes(i: number, step: number, level: Ruling['level'], extra: Partial<R
       baseline: P, xHeight: i, ascender: 3 * i, descender: 2 * i,
       unit: { mm: i, name: L('interligne', 'interline'), xHeight: 1, ascender: 3, descender: 2 },
     },
-    layout: page(2 * P, P, L('Deux carreaux d’en-tête, comme les cahiers ; la marge et les verticales s’alignent.', 'Two squares of header, as in notebooks; the margin lies on a vertical.')),
+    layout: page(2 * P, P, L('Deux carreaux d’en-tête, comme les cahiers ; la marge et les verticales s’alignent.', 'Two squares of header, as in notebooks; the margin lies on a vertical.')),
     description: L(
-      `Lignes principales tous les ${String(P).replace('.', ',')} mm, chaque bande partagée en 4 interlignes de ${label} mm par 3 lignes fines ; verticales tous les ${String(P).replace('.', ',')} mm. Minuscules sur 1 interligne, boucles (l, b, h) sur 3 au-dessus de la ligne, jambages sur 2 en dessous.`,
+      `Lignes principales tous les ${String(P).replace('.', ',')} mm, chaque bande partagée en 4 interlignes de ${label} mm par 3 lignes fines ; verticales tous les ${String(P).replace('.', ',')} mm. Minuscules sur 1 interligne, boucles (l, b, h) sur 3 au-dessus de la ligne, jambages sur 2 en dessous.`,
       `Main lines every ${P} mm, each band split into 4 interlines of ${i} mm by 3 thin lines; verticals every ${P} mm. Lowercase letters take 1 interline, loops (l, b, h) 3 above the baseline, descenders 2 below.`,
     ),
     history: L(
-      'Réglure déposée en 1892 par Jean-Alexandre Seyès, libraire-papetier à Pontoise : un carreau de 8 mm partagé en quatre bandes de 2 mm. Les versions « agrandies » (3 et 2,5 mm) gardent les mêmes proportions pour les débutants.',
+      'Réglure déposée en 1892 par Jean-Alexandre Seyès, libraire-papetier à Pontoise : un carreau de 8 mm partagé en quatre bandes de 2 mm. Les versions « agrandies » (3 et 2,5 mm) gardent les mêmes proportions pour les débutants.',
       'Ruling filed in 1892 by Jean-Alexandre Seyès, a stationer in Pontoise: an 8 mm square split into four 2 mm bands. The enlarged versions (3 and 2.5 mm) keep the proportions for beginners.',
     ),
     sources: [S.wikiReglureFr, S.eduscol, S.graphopedagogie, ...(i === 3 ? [S.seyes3] : []), S.wikiRuledEn],
@@ -129,7 +129,7 @@ const france: Ruling[] = [
     ...grid(5),
     margin: margin(25),
     layout: page(10, 5),
-    description: L('Quadrillage de 5 mm, avec ou sans marge ; mathématiques au collège puis tous usages.', '5 mm squares, with or without a margin; maths in secondary school, then everything.'),
+    description: L('Quadrillage de 5 mm, avec ou sans marge ; mathématiques au collège puis tous usages.', '5 mm squares, with or without a margin; maths in secondary school, then everything.'),
     sources: [S.wikiReglureFr],
     approximate: ['margin', 'layout'],
     phase: 1, common: true,
@@ -143,7 +143,7 @@ const france: Ruling[] = [
     script: 'latin', direction: 'ltr', period: 8,
     lines: ruledLines(8), margin: margin(25), zones: ruledZones(8),
     layout: page(20, 10),
-    description: L('Lignes simples ; 8 mm est l’écart courant, de 7 à 10 mm selon les cahiers.', 'Single lines; 8 mm is the usual spacing, 7 to 10 mm depending on the notebook.'),
+    description: L('Lignes simples ; 8 mm est l’écart courant, de 7 à 10 mm selon les cahiers.', 'Single lines; 8 mm is the usual spacing, 7 to 10 mm depending on the notebook.'),
     sources: [S.wikiReglureFr, S.wikiRuledEn],
     approximate: ['period', 'margin', 'layout', 'zones'],
     phase: 1,
@@ -191,7 +191,7 @@ const germany: Ruling[] = [
     script: 'latin', direction: 'ltr',
     ...fourLine(4, 4, 4, 4),
     layout: page(10, 8),
-    description: L('Quatre lignes à 4 mm : les interlignes rétrécissent en 2e année.', 'Four lines at 4 mm: the interlines narrow in year 2.'),
+    description: L('Quatre lignes à 4 mm : les interlignes rétrécissent en 2e année.', 'Four lines at 4 mm: the interlines narrow in year 2.'),
     sources: [S.wikiLineatur, S.din16552],
     approximate: ['gap between systems', 'layout'],
     phase: 1,
@@ -206,7 +206,7 @@ const germany: Ruling[] = [
     lines: [line(0, 'midline', 'guide', W.guide), line(3.5, 'baseline', 'major', W.main)],
     zones: { baseline: 3.5, xHeight: 3.5, ascender: 7, descender: 3.5 },
     layout: page(12, 8),
-    description: L('Deux lignes encadrant une bande médiane de 3,5 mm ; hampes et jambages sans ligne.', 'Two lines framing a 3.5 mm middle band; ascenders and descenders without lines.'),
+    description: L('Deux lignes encadrant une bande médiane de 3,5 mm ; hampes et jambages sans ligne.', 'Two lines framing a 3.5 mm middle band; ascenders and descenders without lines.'),
     sources: [S.wikiLineatur, S.din16552],
     approximate: ['gap between systems (9 mm)', 'ascender and descender heights', 'layout'],
     phase: 1,
@@ -321,7 +321,7 @@ const italy: Ruling[] = [
     region: 'IT', countries: ['IT'], level: { fr: '2e à 5e année (mathématiques)', en: 'Years 2–5 (maths)', ages: [7, 11] }, progression: { id: 'it-math', step: 2 },
     script: 'any', direction: 'ltr', period: 5, ...grid(5), margin: margin(20),
     layout: page(20, 10),
-    description: L('Quadrillage de 5 mm ; 4 mm en fin de primaire et au collège.', '5 mm squares; 4 mm at the end of primary and in middle school.'),
+    description: L('Quadrillage de 5 mm ; 4 mm en fin de primaire et au collège.', '5 mm squares; 4 mm at the end of primary and in middle school.'),
     sources: [S.itGuide, S.itGuide2], approximate: ['margin', 'layout'], phase: 1,
   },
 ];
@@ -345,7 +345,7 @@ const spain: Ruling[] = [
     region: 'ES', countries: ['ES'], level: { fr: '1re–2e année du primaire', en: 'Primary years 1–2', ages: [6, 8] }, progression: { id: 'es', step: 1 },
     script: 'latin', direction: 'ltr', ...pauta(3.5, 10.5), margin: margin(20),
     layout: page(20, 10),
-    description: L('Deux lignes rapprochées encadrent le corps des lettres (3,5 mm) ; hampes et jambages dans l’espace libre.', 'Two close lines frame the letter body (3.5 mm); ascenders and descenders in the free space.'),
+    description: L('Deux lignes rapprochées encadrent le corps des lettres (3,5 mm) ; hampes et jambages dans l’espace libre.', 'Two close lines frame the letter body (3.5 mm); ascenders and descenders in the free space.'),
     sources: [S.esPauta, S.esTypes], approximate: ['row pitch', 'margin', 'layout'], phase: 1,
   },
   {
@@ -365,7 +365,7 @@ const spain: Ruling[] = [
     region: 'ES', countries: ['ES'], level: { fr: 'Infantil et début du primaire', en: 'Early years and year 1', ages: [5, 7] }, progression: { id: 'es', step: 0 },
     script: 'latin', direction: 'ltr', ...fourLine(5, 5, 5, 5), margin: margin(20),
     layout: page(20, 10),
-    description: L('Pauta triple : trois zones de 5 mm (hampes, corps, jambages).', 'Triple guide: three 5 mm zones (ascenders, body, descenders).'),
+    description: L('Pauta triple : trois zones de 5 mm (hampes, corps, jambages).', 'Triple guide: three 5 mm zones (ascenders, body, descenders).'),
     sources: [S.esPauta], approximate: ['gap between systems', 'margin', 'layout'], phase: 1,
   },
   ...[3, 4].map((q, step): Ruling => ({
@@ -391,7 +391,7 @@ const spain: Ruling[] = [
     region: 'ES', countries: ['ES'], level: { fr: 'Fin du primaire, ESO et bachillerato', en: 'Upper primary and secondary', ages: [10, 18] }, progression: { id: 'es', step: 3 },
     script: 'any', direction: 'ltr', period: 4, ...grid(4), margin: margin(20),
     layout: page(16, 8),
-    description: L('Le quadrillage courant du secondaire espagnol ; 3 mm en dessin technique.', 'The usual Spanish secondary-school grid; 3 mm for technical work.'),
+    description: L('Le quadrillage courant du secondaire espagnol ; 3 mm en dessin technique.', 'The usual Spanish secondary-school grid; 3 mm for technical work.'),
     sources: [S.esTypes], approximate: ['margin', 'layout'], phase: 1,
   },
 ];
@@ -400,7 +400,7 @@ const spain: Ruling[] = [
 
 const postSoviet = ['RU', 'BY', 'UA', 'KZ', 'UZ', 'KG', 'TJ', 'AM', 'AZ', 'MD'];
 const gostLayout = (top: number, bottom: number): PageLayout =>
-  page(top, bottom, L('Marges du GOST : haut, bas, et marge de 20 mm sur le bord extérieur (à droite au recto).', 'GOST margins: top, bottom and a 20 mm margin on the outer edge (right on a recto).'));
+  page(top, bottom, L('Marges du GOST : haut, bas, et marge de 20 mm sur le bord extérieur (à droite au recto).', 'GOST margins: top, bottom and a 20 mm margin on the outer edge (right on a recto).'));
 
 const russia: Ruling[] = [
   {
@@ -414,7 +414,7 @@ const russia: Ruling[] = [
     zones: { baseline: 4, xHeight: 4, ascender: 8, descender: 4 },
     layout: gostLayout(13, 12),
     description: L('Bande de 4 mm pour le corps des lettres, 8 mm entre les bandes, obliques à 65° tous les 27 mm pour la pente de la cursive. 15 lignes par page.', 'A 4 mm band for the letter body, 8 mm between bands, slant lines at 65° every 27 mm for the cursive slope. 15 rows a page.'),
-    history: L('Fixée par le GOST soviétique des cahiers d’école ; la ligne du haut est plus fine que la ligne de base.', 'Set by the Soviet school-notebook GOST; the top line is thinner than the baseline.'),
+    history: L('Fixée par le GOST soviétique des cahiers d’école ; la ligne du haut est plus fine que la ligne de base.', 'Set by the Soviet school-notebook GOST; the top line is thinner than the baseline.'),
     sources: [S.gost],
     approximate: ['ascender and descender heights', 'margin side on verso (mirrored)'],
     phase: 1,
@@ -459,7 +459,7 @@ const usRuled = (id: string, pitch: number, fr: string, en: string, inch: string
   region: 'US', countries: ['US', 'CA'], level, progression: { id: 'us', step },
   script: 'latin', direction: 'ltr', period: pitch,
   lines: ruledLines(pitch), margin: margin(31.75), zones: ruledZones(pitch),
-  layout: page(25.4, 12.7, L('Marge à 1¼ in du bord gauche ; un pouce d’en-tête environ.', 'Margin 1¼ in from the left edge; about an inch of header.')),
+  layout: page(25.4, 12.7, L('Marge à 1¼ in du bord gauche ; un pouce d’en-tête environ.', 'Margin 1¼ in from the left edge; about an inch of header.')),
   description: L(`Lignes tous les ${inch} (${String(Math.round(pitch * 100) / 100).replace('.', ',')} mm), lignes bleu clair et marge rouge ou rose à 1¼ in.`, `Lines every ${inch} (${Math.round(pitch * 100) / 100} mm), light blue lines and a red or pink margin 1¼ in from the edge.`),
   sources: [S.wikiRuledEn, S.tradeprint],
   approximate: ['header band', 'zones'],
@@ -475,7 +475,7 @@ const english: Ruling[] = [
     region: 'US', countries: ['US', 'CA'], level: { fr: 'Maternelle et 1re année', en: 'Kindergarten and grade 1', ages: [5, 7] }, progression: { id: 'us', step: 1 },
     script: 'latin', direction: 'ltr', ...primary(15.875),
     layout: page(15, 10),
-    description: L('Ligne du haut, ligne médiane pointillée et ligne de base rouge, puis un espace libre ; convient aux méthodes de script droit (« bâton et cercle ») comme aux méthodes de script incliné.', 'Top line, dotted midline and red baseline, then a skip space; suits both upright ball-and-stick print methods and slanted print methods.'),
+    description: L('Ligne du haut, ligne médiane pointillée et ligne de base rouge, puis un espace libre ; convient aux méthodes de script droit (« bâton et cercle ») comme aux méthodes de script incliné.', 'Top line, dotted midline and red baseline, then a skip space; suits both upright ball-and-stick print methods and slanted print methods.'),
     sources: [S.wikiRuledEn, S.usPrimaryHalf],
     approximate: ['⅝ in from product listings, not a standard', 'colours vary', 'layout'],
     phase: 1,
@@ -544,7 +544,7 @@ const india: Ruling[] = [
     ...fourLine(4, 4, 4, 5, { guide: 'red', base: 'blue' }),
     lines: [line(0, 'ascender', 'red', W.guide), line(4, 'midline', 'blue', W.guide), line(8, 'baseline', 'blue', W.main), line(12, 'descender', 'red', W.guide)],
     layout: page(15, 10),
-    description: L('Deux lignes bleues encadrent les minuscules, deux lignes rouges bornent hampes et jambages ; trois zones égales.', 'Two blue lines frame the lowercase letters and two red lines bound ascenders and descenders; three equal zones.'),
+    description: L('Deux lignes bleues encadrent les minuscules, deux lignes rouges bornent hampes et jambages ; trois zones égales.', 'Two blue lines frame the lowercase letters and two red lines bound ascenders and descenders; three equal zones.'),
     sources: [S.wikiRuledEn],
     approximate: ['every dimension (no published spacing found)', 'colour order'],
     phase: 1,
