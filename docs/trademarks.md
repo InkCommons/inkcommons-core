@@ -30,9 +30,19 @@ Citation URLs are exempt from the check. Some point to a retailer's page because
 | highlighted paper | Generic: kept | Descriptive occupational-therapy term. |
 | Notebook and paper makers, retailers | Omitted | None appears in labels, descriptions, source titles or PDFs. They are in the hashed denylist. |
 
+### Phase 2: calligraphy, copybooks and pre-writing
+
+| Name | Decision | Basis |
+|---|---|---|
+| Copperplate | Generic: kept, always paired with "English roundhand" / « anglaise » | A style name in encyclopaedic use ([Slant (handwriting), Wikipedia](https://en.wikipedia.org/wiki/Slant_(handwriting))). Never written next to "Gothic", to avoid confusion with a typeface named "Copperplate Gothic". |
+| Spencerian | Generic: kept as "Spencerian script" / « écriture spencérienne » | Named after Platt Rogers Spencer's 19th-century system, in the public domain ([Spencerian Key, 1869](https://history.hanover.edu/courses/excerpts/234spencer.html)). A 19th-century pen company used the same word on nibs; no current registration was found, but the US register was not searched. **Listed for the maintainer.** |
+| Italic, Gothic (textura), Foundational hand | Generic: kept | Palaeography and calligraphy style names. Typefaces with similar names exist, so the labels read as hands ("Italic, 3 mm nib"), never as font names. |
+| copybook, cahier d’écriture, graphisme | Generic: kept | Ordinary words ([Copybook (education), Wikipedia](https://en.wikipedia.org/wiki/Copybook_(education)); Eduscol). |
+| Commercial school-handwriting programmes listed in encyclopaedic slant tables | Omitted | Trademarks; not reused. |
+
 ## Names for later phases
 
-Each will be reviewed before its phase ships: Copperplate and Spencerian (calligraphy, phase 2), 田字格, 米字格, 九宫格, 回宫格, 拼音本, 原稿用紙, 練習帳, 깍두기 공책 and 원고지 (phase 3).
+Each will be reviewed before its phase ships: 田字格, 米字格, 九宫格, 回宫格, 拼音本, 原稿用紙, 練習帳, 깍두기 공책 and 원고지 (phase 3).
 
 ## Branding
 
@@ -58,3 +68,4 @@ There are no covers, header boxes, logos or product photos. Every ruling encodes
 ## Open questions for the maintainer
 
 - Citation URLs on retailer domains: kept as citations (nominative use), or replaced by measurements of our own?
+- "Spencerian": keep it as a style name, or relabel it "52° American business hand"?

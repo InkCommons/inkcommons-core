@@ -1,4 +1,5 @@
-import { rulingGeometry, resolveMargin, type Frame, type Geometry, type RulingStyle } from './geometry';
+import { rulingGeometry, rulingRows, resolveMargin, type Frame, type Geometry, type RulingStyle } from './geometry';
+import { palette } from './palette';
 import type { Ruling } from './types';
 
 /**
@@ -40,10 +41,40 @@ export interface PdfOptions extends RulingStyle {
   sections?: readonly PdfSection[];
   /** Document title (metadata). */
   title?: string;
+  /** A tracing model, repeated on the writing lines of each page. */
+  trace?: PdfTrace;
+}
+
+/**
+ * A tracing model: a 1-bit picture of the model text (1 = ink), printed in
+ * a light colour on the writing lines, its baseline on the ruling's
+ * baseline. The host renders the text (with the cursive font engine); the
+ * PDF only places it. `baseline` is mm from the top of the picture.
+ */
+export interface PdfTrace {
+  width: number;
+  height: number;
+  /** Packed rows, most significant bit first, each row padded to a whole byte. */
+  bits: Uint8Array;
+  widthMm: number;
+  heightMm: number;
+  baseline: number;
+  /** mm from the start of the writing line (after the margin). Default 4. */
+  inset?: number;
+  /** How many writing lines get the model on each page; all by default. */
+  rows?: number;
+  /** `#rrggbb`; a light grey by default. */
+  colour?: string;
 }
 
 /** Where a page puts its ruling, mm from the top-left corner: for tests and the documentation. */
-export interface PdfPagePlan { width: number; height: number; sections: { ruling: Ruling; frame: Frame; marginSide?: 'left' | 'right' }[] }
+export interface PdfPagePlan {
+  width: number;
+  height: number;
+  sections: { ruling: Ruling; frame: Frame; marginSide?: 'left' | 'right' }[];
+  /** y of the rules that set the model lines of a copybook apart, mm. */
+  separators: number[];
+}
 
 const SCALE_BAR_MM = 100;
 const BOTTOM_EXTRAS_MM = 12;
@@ -52,7 +83,9 @@ const BOTTOM_EXTRAS_MM = 12;
 export function pdfPagePlan(r: Ruling, options: PdfOptions = {}, index = 0): PdfPagePlan {
   const [pw, ph] = PAGE_SIZES[options.page ?? 'A4'] ?? PAGE_SIZES.A4;
   const [width, height] = options.orientation === 'landscape' ? [ph, pw] : [pw, ph];
-  const sections = options.sections?.length ? options.sections : [{ ruling: r }];
+  const model = r.layout.model;
+  const sections = options.sections?.length ? options.sections
+    : model && model.rows > 0 ? [{ ruling: r, height: model.rows * r.period }, { ruling: r }] : [{ ruling: r }];
   const top = sections[0]!.ruling.layout.top;
   const last = sections[sections.length - 1]!.ruling;
   const bottom = Math.max(last.layout.bottom, options.footer || options.scaleBar ? BOTTOM_EXTRAS_MM : 0);
@@ -67,7 +100,8 @@ export function pdfPagePlan(r: Ruling, options: PdfOptions = {}, index = 0): Pdf
     out.push({ ruling: s.ruling, frame: { x: 0, y, width, height: h }, ...(side ? { marginSide: side } : {}) });
     y += h;
   });
-  return { width, height, sections: out };
+  const separators = !options.sections?.length && model && out.length > 1 ? [out[1]!.frame.y] : [];
+  return { width, height, sections: out, separators };
 }
 
 const f = (v: number): string => {
@@ -113,6 +147,25 @@ function pageContent(plan: PdfPagePlan, options: PdfOptions): string {
     const margin = options.margin === false ? false : s.marginSide ? { ...(typeof options.margin === 'object' ? options.margin : {}), side: s.marginSide } : options.margin;
     draw(rulingGeometry(s.ruling, s.frame, { ...options, theme: 'light', margin, origin: { y: s.frame.y }, edges: { left: 0, right: plan.width } }));
   }
+  for (const y of plan.separators) {
+    ops.push(`0.5 w [] 0 d ${rgb(palette(options.palette).colours.major)} RG ${X(0)} ${Y(y)} m ${X(plan.width)} ${Y(y)} l S`);
+  }
+  if (options.trace) {
+    const tr = options.trace;
+    const inset = tr.inset ?? 4;
+    let left = 0;
+    ops.push(`${rgb(tr.colour ?? '#b8b8b8')} rg`);
+    for (const s of plan.sections) {
+      const m = resolveMargin(s.ruling, options.margin);
+      const side = s.marginSide ?? m?.side;
+      left = m && side === 'left' ? m.distance : 0;
+      const rows = rulingRows(s.ruling, s.frame, { y: s.frame.y }).slice(0, tr.rows ?? Infinity);
+      for (const row of rows) {
+        const x = left + inset, top = row.baseline - tr.baseline;
+        ops.push(`q ${f(tr.widthMm * k)} 0 0 ${f(tr.heightMm * k)} ${X(x)} ${Y(top + tr.heightMm)} cm /Trace Do Q`);
+      }
+    }
+  }
   const grey = rgb('#808080');
   if (options.scaleBar) {
     const x0 = 10, y = H - 6;
@@ -127,6 +180,19 @@ function pageContent(plan: PdfPagePlan, options: PdfOptions): string {
   return ops.join('\n');
 }
 
+function validTrace(t: PdfTrace): boolean {
+  return Number.isInteger(t.width) && Number.isInteger(t.height) && t.width > 0 && t.height > 0 && t.width <= 20000 && t.height <= 20000 &&
+    t.bits instanceof Uint8Array && t.bits.length === Math.ceil(t.width / 8) * t.height &&
+    [t.widthMm, t.heightMm, t.baseline].every(Number.isFinite) && t.widthMm > 0 && t.heightMm > 0 &&
+    (t.colour === undefined || /^#[0-9a-f]{6}$/i.test(t.colour));
+}
+
+function binary(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return out;
+}
+
 /** A blank sheet (or `pages` sheets) of a ruling as PDF bytes. */
 export function rulingPdf(r: Ruling, options: PdfOptions = {}): Uint8Array {
   const count = Math.max(1, Math.min(200, Math.floor(options.pages ?? 1) || 1));
@@ -134,12 +200,16 @@ export function rulingPdf(r: Ruling, options: PdfOptions = {}): Uint8Array {
   const add = (body: string): number => objects.push(body);
   const catalog = add(''), pages = add(''), font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   const info = add(`<< /Title ${pdfText(options.title ?? r.names.en)} /Producer (InkCommons rulings) >>`);
+  const tr = options.trace && validTrace(options.trace) ? options.trace : undefined;
+  const image = tr ? add(`<< /Type /XObject /Subtype /Image /Width ${tr.width} /Height ${tr.height} /ImageMask true /BitsPerComponent 1 /Decode [1 0] /Length ${tr.bits.length} >>\nstream\n${binary(tr.bits)}\nendstream`) : 0;
+  const resources = `<< /Font << /F1 ${font} 0 R >>${image ? ` /XObject << /Trace ${image} 0 R >>` : ''} >>`;
+  const contentOptions = tr ? options : { ...options, trace: undefined };
   const kids: number[] = [];
   for (let i = 0; i < count; i++) {
     const plan = pdfPagePlan(r, options, i);
-    const content = pageContent(plan, options);
+    const content = pageContent(plan, contentOptions);
     const stream = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-    kids.push(add(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${f(plan.width * PT_PER_MM)} ${f(plan.height * PT_PER_MM)}] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${stream} 0 R >>`));
+    kids.push(add(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${f(plan.width * PT_PER_MM)} ${f(plan.height * PT_PER_MM)}] /Resources ${resources} /Contents ${stream} 0 R >>`));
   }
   objects[catalog - 1] = `<< /Type /Catalog /Pages ${pages} 0 R /ViewerPreferences << /PrintScaling /None >> >>`;
   objects[pages - 1] = `<< /Type /Pages /Kids [${kids.map((id) => `${id} 0 R`).join(' ')}] /Count ${kids.length} >>`;
@@ -152,7 +222,7 @@ export function rulingPdf(r: Ruling, options: PdfOptions = {}): Uint8Array {
   const xref = out.length;
   out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
   out += `trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  // Every character is below 256 (text is escaped), so one byte each.
+  // Every character is below 256 (text is escaped, images are bytes), so one byte each.
   const bytes = new Uint8Array(out.length);
   for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i);
   return bytes;

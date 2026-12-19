@@ -25,8 +25,8 @@ export interface RulingStyle {
     };
     /** Draw the ruling's tinted bands (default true). */
     bands?: boolean;
-    /** Hide slant guides (default: shown). */
-    slant?: boolean;
+    /** Hide slant guides (false), or set their angle in degrees from the baseline (calligraphy: 55 for a roundhand). */
+    slant?: boolean | number;
 }
 export interface GeometryOptions extends RulingStyle {
     /**
