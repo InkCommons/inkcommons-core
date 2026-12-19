@@ -1211,9 +1211,10 @@ var f = (v) => {
   return s === "-0" ? "0" : s;
 };
 var rgb = (hex) => [1, 3, 5].map((i) => f(parseInt(hex.slice(i, i + 2), 16) / 255)).join(" ");
+var FRACTIONS = { "\u215B": "1/8", "\u215C": "3/8", "\u215D": "5/8", "\u215E": "7/8", "\u2153": "1/3", "\u2154": "2/3" };
 function pdfText(text) {
   let out = "(";
-  for (const ch of text) {
+  for (const ch of text.replace(/[⅛⅜⅝⅞⅓⅔]/g, (f2) => FRACTIONS[f2])) {
     const c = ch.codePointAt(0);
     if (ch === "(" || ch === ")" || ch === "\\") out += "\\" + ch;
     else if (c >= 32 && c <= 126) out += ch;

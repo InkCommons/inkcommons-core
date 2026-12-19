@@ -77,9 +77,11 @@ const f = (v: number): string => {
 const rgb = (hex: string): string => [1, 3, 5].map((i) => f(parseInt(hex.slice(i, i + 2), 16) / 255)).join(' ');
 
 /** A PDF string in WinAnsi (Latin-1) for the standard Helvetica font; other characters become '?'. */
+const FRACTIONS: Record<string, string> = { '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8', '⅓': '1/3', '⅔': '2/3' };
+
 function pdfText(text: string): string {
   let out = '(';
-  for (const ch of text) {
+  for (const ch of text.replace(/[⅛⅜⅝⅞⅓⅔]/g, (f) => FRACTIONS[f]!)) {
     const c = ch.codePointAt(0)!;
     if (ch === '(' || ch === ')' || ch === '\\') out += '\\' + ch;
     else if (c >= 0x20 && c <= 0x7e) out += ch;

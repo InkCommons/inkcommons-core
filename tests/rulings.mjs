@@ -275,6 +275,7 @@ function hLines(page) {
   parsePdf(R.rulingPdf(r, { sections: [{ ruling: get('fr-seyes-3'), height: 48 }, { ruling: r }] }));
   // Text outside Latin-1 cannot break the file.
   parsePdf(R.rulingPdf(r, { footer: 'косая (линейка) \\ 田字格', title: 'x) /Evil' }));
+  assert.match(Buffer.from(R.rulingPdf(r, { footer: 'Primary ⅝ in ½' })).toString('latin1'), /\(Primary 5\/8 in \\275\) Tj/, 'fractions in the footer');
   // Every ruling makes a valid one-page PDF.
   for (const x of R.RULINGS) assert.equal(parsePdf(R.rulingPdf(x, { footer: x.names.en })).pages.length, 1);
 }
