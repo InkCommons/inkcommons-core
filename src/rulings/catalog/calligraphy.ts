@@ -16,8 +16,8 @@ const fmtFr = (v: number): string => fmt(v).replace('.', ',');
 const S = {
   slant: { title: 'Slant (handwriting), Wikipedia (en): slant table', url: 'https://en.wikipedia.org/wiki/Slant_(handwriting)', note: 'Roundhand about 55°.' },
   tugboat: { title: 'TUGboat 4 (1983), article on pointed-pen script geometry', url: 'https://tug.org/TUGboat/tb04-1/tb07tobin.pdf', note: 'A slant of about 54°.' },
-  spencerKey: { title: 'P. R. Spencer, Spencerian Key to Practical Penmanship (1869), excerpt', url: 'https://history.hanover.edu/courses/excerpts/234spencer.html', note: '52° with the horizontal line, the regular slant for all written letters.' },
-  spencer1873: { title: 'Payson, Dunton and Scribner manual of penmanship (1873), p. 43–44: the scale of thirds', url: 'https://archive.org/details/paysonduntonscri00paysrich', note: 'One space for short letters, stems 2, loops 3 above; stems 1.5 and loops 2 below.' },
+  ornamentalKey: { title: 'P. R. Spencer, key to practical penmanship (1869), excerpt', url: 'https://history.hanover.edu/courses/excerpts/234spencer.html', note: '52° with the horizontal line, the regular slant for all written letters.' },
+  manual1873: { title: 'A manual of penmanship (1873), p. 43–44: the scale of thirds', url: 'https://archive.org/details/paysonduntonscri00paysrich', note: 'One space for short letters, stems 2, loops 3 above; stems 1.5 and loops 2 below.' },
   italic: { title: 'Society for Italic Handwriting, history of italic', url: 'https://italic-handwriting.org/history', note: 'x-height about 5 pen widths, ascenders and descenders of a similar height, pen angle about 45°.' },
   italicSlant: { title: 'Society for Italic Handwriting, simple geometric aspects of italic', url: 'https://www.italic-handwriting.org/magazine/articles/technique/simple-geometric-aspects-of-italic', note: 'Slope not more than 10° from the vertical.' },
   johnston: { title: 'E. Johnston, Writing & Illuminating, & Lettering (1906), fig. 50', url: 'https://archive.org/details/writingilluminat00john_0', note: 'o about four thick strokes high; lines about three times the o height apart.' },
@@ -85,15 +85,19 @@ export function copperplate(x: number): Ruling {
   };
 }
 
-/** Spencerian guide sheet: one space of `x` mm for short letters, loops 3 spaces, descenders 2, slant 52°. */
-export function spencerian(x: number): Ruling {
+/**
+ * The 19th-century ornamental slanted hand (an American copybook style):
+ * one space of `x` mm for short letters, loops 3 spaces, descenders 2,
+ * slant 52°. Named by its look, not by the method that taught it.
+ */
+export function ornamentalSlanted(x: number): Ruling {
   const up = 2 * x, down = 2 * x;
   return {
     ...base,
-    id: `cal-spencerian-${fmt(x)}`, family: 'cal-spencerian',
+    id: `cal-ornamental-slanted-${fmt(x)}`, family: 'cal-ornamental-slanted',
     variant: L(`espace de ${fmtFr(x)} mm`, `${fmt(x)} mm space`),
-    names: { fr: `Écriture spencérienne, espace de ${fmtFr(x)} mm`, en: `Spencerian script, ${fmt(x)} mm space` },
-    level: adult, progression: { id: 'cal-spencerian', step: x },
+    names: { fr: `Cursive ornementale penchée du XIXᵉ s., espace de ${fmtFr(x)} mm`, en: `19th-century ornamental slanted copybook hand, ${fmt(x)} mm space` },
+    level: adult, progression: { id: 'cal-ornamental-slanted', step: x },
     period: up + x + down,
     lines: [line(0, 'ascender', 'guide', W.thin, [1, 1]), line(x, 'top', 'minor', W.thin), line(up, 'midline', 'minor', W.guide), line(up + x, 'baseline', 'major', W.main), line(up + 2 * x, 'bottom', 'minor', W.thin)],
     slant: [{ angle: 52, spacing: x, colour: 'slant', weight: W.slant }],
@@ -101,7 +105,7 @@ export function spencerian(x: number): Ruling {
     layout: { top: 15, bottom: 10 },
     description: L('L’échelle des tiers : lettres courtes sur un espace, hampes droites sur deux et boucles sur trois au-dessus de la ligne, jambages sur deux en dessous, pente de 52°.', 'The scale of thirds: short letters one space high, stems two and loops three above the line, descenders two below, a 52° slant.'),
     history: L('Écriture commerciale américaine du XIXe siècle, enseignée dans les écoles jusqu’au début du XXe.', 'The 19th-century American business hand, taught in schools until the early 20th century.'),
-    sources: [S.spencerKey, S.spencer1873],
+    sources: [S.ornamentalKey, S.manual1873],
     approximate: ['space size in mm'],
   };
 }
@@ -168,16 +172,16 @@ const COPYBOOKS: Ruling[] = [
     sources: [S.seyesHistory, S.copybook], approximate: ['the model line written by the teacher (classroom practice, no published layout)', 'interline (2.5 mm here)', 'margin', 'layout'],
   }),
   copybook({
-    id: 'hist-copybook-spencerian', family: 'hist-copybook',
-    names: { fr: 'Cahier d’exemples spencérien (États-Unis, XIXe siècle)', en: 'Spencerian copybook (United States, 19th century)' },
+    id: 'hist-copybook-us-slanted', family: 'hist-copybook',
+    names: { fr: 'Cahier d’exemples à cursive ornementale penchée (États-Unis, XIXᵉ s.)', en: '19th-century ornamental slanted copybook (United States)' },
     level: { fr: 'École, XIXe siècle', en: 'School, 19th century', ages: [8, 14] },
     region: 'CAL',
     progression: { id: 'hist', step: 3 },
-    ...(({ period, lines, zones }) => ({ period, lines, zones }))(spencerian(3)),
-    sources: [S.spencer1873, S.copybook],
+    ...(({ period, lines, zones }) => ({ period, lines, zones }))(ornamentalSlanted(3)),
+    sources: [S.manual1873, S.copybook],
     slant: [{ angle: 52, spacing: 6, colour: 'slant', weight: W.slant }],
     layout: { top: 15, bottom: 10, model: { rows: 1 } },
-    description: L('Ligne modèle imprimée, puis lignes d’exercice spencériennes avec obliques à 52°.', 'A printed model line, then Spencerian practice lines with 52° slant guides.'),
+    description: L('Ligne modèle imprimée, puis lignes d’exercice avec obliques à 52°.', 'A printed model line, then practice lines with 52° slant guides.'),
     history: L('Les cahiers d’exemples américains imprimaient une ligne modèle au-dessus des lignes à recopier.', 'American copybooks printed a model line above the lines to copy.'),
     approximate: ['space size in mm'],
   }),
@@ -205,7 +209,7 @@ export const CALLIGRAPHY_RULINGS: readonly Ruling[] = [
   prewriting(30, 1), prewriting(20, 2), prewriting(10, 3),
   ...COPYBOOKS,
   copperplate(4), copperplate(5), copperplate(7),
-  spencerian(3), spencerian(4),
+  ornamentalSlanted(3), ornamentalSlanted(4),
   italic(2), italic(3), italic(3.8),
   gothic(2), gothic(3.8),
   foundational(3), foundational(3.8),

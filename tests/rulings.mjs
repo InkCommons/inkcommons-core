@@ -291,8 +291,8 @@ function hLines(page) {
     assert.deepEqual([r.slant[0].angle, r.slant[0].spacing], [55, x]);
     assert.equal(R.copperplate(x).id, r.id, 'the factory builds the catalogue entry');
   }
-  // Spencerian: 1, 3 and 2 spaces at 52°.
-  const sp = get('cal-spencerian-4');
+  // The 19th-century ornamental slanted hand: 1, 3 and 2 spaces at 52°.
+  const sp = get('cal-ornamental-slanted-4');
   assert.deepEqual([sp.zones.unit.xHeight, sp.zones.unit.ascender, sp.zones.unit.descender], [1, 3, 2]);
   assert.equal(sp.slant[0].angle, 52);
   assert.equal(get('cal-italic-3').slant[0].angle, 82, 'italic: 8° from upright');

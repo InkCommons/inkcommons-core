@@ -35,7 +35,7 @@ Citation URLs are exempt from the check. Some point to a retailer's page because
 | Name | Decision | Basis |
 |---|---|---|
 | Copperplate | Generic: kept, always paired with "English roundhand" / « anglaise » | A style name in encyclopaedic use ([Slant (handwriting), Wikipedia](https://en.wikipedia.org/wiki/Slant_(handwriting))). Never written next to "Gothic", to avoid confusion with a typeface named "Copperplate Gothic". |
-| Spencerian | Generic: kept as "Spencerian script" / « écriture spencérienne » | Named after Platt Rogers Spencer's 19th-century system, in the public domain ([Spencerian Key, 1869](https://history.hanover.edu/courses/excerpts/234spencer.html)). A 19th-century pen company used the same word on nibs; no current registration was found, but the US register was not searched. **Listed for the maintainer.** |
+| Spencerian | **Not used** (maintainer decision): labelled "19th-century ornamental slanted copybook hand" / « cursive ornementale penchée du XIXᵉ s. », ids `cal-ornamental-slanted-*` and `hist-copybook-us-slanted` | A writing-method name; the project avoids method names by policy. Added to the hashed denylist. Sources are cited by author and date only. |
 | Italic, Gothic (textura), Foundational hand | Generic: kept | Palaeography and calligraphy style names. Typefaces with similar names exist, so the labels read as hands ("Italic, 3 mm nib"), never as font names. |
 | copybook, cahier d’écriture, graphisme | Generic: kept | Ordinary words ([Copybook (education), Wikipedia](https://en.wikipedia.org/wiki/Copybook_(education)); Eduscol). |
 | Commercial school-handwriting programmes listed in encyclopaedic slant tables | Omitted | Trademarks; not reused. |
@@ -77,7 +77,8 @@ There are no covers, header boxes, logos or product photos. Every ruling encodes
 - Printed sheets are blank by default: no footer, name or URL. The footer is opt-in. It shows the ruling's generic name, optionally followed by the address of the notebook atlas, in small grey Helvetica. There is no logo and no tagline.
 - The site's atlas and picker pages use the site's existing header, typography and colours.
 
-## Open questions for the maintainer
+## Maintainer decisions
 
-- Citation URLs on retailer domains: kept as citations (nominative use), or replaced by measurements of our own?
-- "Spencerian": keep it as a style name, or relabel it "52° American business hand"?
+- Retailers' product sheets and buying guides stay as citations, without naming the brand where possible. They carry `product: true`; the catalogue marks them "product sheet, approximate" and adds that note to the ruling's approximate dimensions. Our own measurements may replace them later.
+- Writing-method names are avoided: "Spencerian" became a descriptive label (above). The sky / grass / earth label stands in for the method name it replaces, and the Spanish maker stays omitted.
+- The opt-in footer reads "<ruling name> · inkcommons.github.io/papers/"; sheets stay blank by default.

@@ -1,4 +1,4 @@
-export { copperplate, spencerian, italic, gothic, foundational } from './catalog/calligraphy';
+export { copperplate, ornamentalSlanted, italic, gothic, foundational } from './catalog/calligraphy';
 import type { Localised, RegionId, Ruling, RulingScript } from './types';
 export * from './types';
 export * from './palette';
@@ -7,6 +7,7 @@ export * from './render';
 export * from './pdf';
 /** Every ruling, in catalogue order (by region, then school progression). */
 export declare const RULINGS: readonly Ruling[];
+export declare const PRODUCT_SHEET = "values from a product sheet (approximate)";
 /** The ruling with this id, or undefined. */
 export declare function getRuling(id: string): Ruling | undefined;
 /** Rulings of a family (the variants of one ruling), in progression order. */
