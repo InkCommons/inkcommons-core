@@ -3,8 +3,8 @@ import type { MermaidRenderer } from './mermaid';
 import type { Tool } from './editor';
 import { drawingStatus } from './digest';
 import type { Paper } from '../../paper';
-import { isDrawing } from './svg';
-export { drawingStatus, isDrawing };
+import { isDrawing, isWriterSvg } from './svg';
+export { drawingStatus, isDrawing, isWriterSvg };
 /** How the editor opens for the host. */
 export interface HostDrawOptions {
     /** Optional host-managed editor preferences and remembered signature storage. */

@@ -3,8 +3,10 @@
  * Language): one trace a stroke, its channels X and Y, F (the pressure, from
  * 0 to 1), and T (milliseconds from the start of the stroke) and OTx, OTy
  * (the tilt of the pen, in degrees) when the pen gave them; a brush for the
- * colour, the width and the transparency of each stroke. An InkML file opens
- * as a drawing of freehand strokes.
+ * colour, the width and the transparency of each stroke, and `highlighter`
+ * set to `true` for a highlighter stroke (MARK-002: drawn below the ink
+ * whatever its place among the traces). An InkML file opens as a drawing of
+ * freehand strokes.
  *
  * EMBED-024: a compact ink for a sketch kept in a note: X, Y and F only,
  * coordinates rounded to 0.1 and pressure to 0.01, without declaration nor

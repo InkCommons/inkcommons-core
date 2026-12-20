@@ -422,6 +422,7 @@ function inkElement(d, { compact = false } = {}) {
   const brushOf = (s) => {
     const props = [`<brushProperty name="color" value="${esc(s.stroke ?? "#000000")}"/>`, `<brushProperty name="width" value="${n(s.width ?? 2.5)}"/>`];
     if (s.opacity !== void 0 && s.opacity < 1) props.push(`<brushProperty name="transparency" value="${Math.round((1 - s.opacity) * 255)}"/>`);
+    if (s.highlight) props.push('<brushProperty name="highlighter" value="true"/>');
     const key = props.join("");
     if (!brushes.has(key)) brushes.set(key, `pwo-brush-${brushes.size + 1}`);
     return brushes.get(key);
@@ -599,6 +600,7 @@ function fromInkml(text, options = {}) {
     s.width = parseFloat(prop("width") ?? "") || 2.5;
     const transparency = parseFloat(prop("transparency") ?? "");
     if (transparency > 0) s.opacity = round(1 - Math.min(255, transparency) / 255, 1e3);
+    if (prop("highlighter") === "true") s.highlight = true;
     strokes.push(s);
   }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

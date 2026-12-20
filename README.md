@@ -36,6 +36,14 @@ Run `npm ci` and `npm run build`. With Playwright Chromium installed, run `npm r
 
 The optional editor can grow its canvas in all directions and accepts a grid spacing in drawing units, used for the snap and the default squares. Coordinate-preserving InkML import is opt-in; callers must still validate an input profile before rewriting it. For practical safety, expandable coordinates are limited to ±100,000 drawing units.
 
+### Highlighter strokes
+
+Highlighter strokes (`highlight: true`) are composited below the ink, whatever their place in `shapes`: while they are drawn, once saved, in `pictureSvg`, `toSvg`, the PNG and PDF exports and the previews of `drawingSvg`. Each goes down to just above the last picture, Mermaid diagram, kept SVG part or filled shape before it, so it never disappears under what it marks. Highlighter strokes keep their order among themselves; every other shape keeps its order. `compositeOrder(shapes)` returns that order. The stored order in `shapes` is the order of drawing and is not changed.
+
+- An SVG written now lists the highlighter strokes first in its body. An SVG written before, with the shapes in stored order, still opens for editing (`isWriterSvg`) and is previewed in the new order; once edited it is saved in the new order.
+- InkML marks a highlighter trace with the brush property `highlighter` set to `true`. Ink without highlighter strokes is written as before. Older ink did not keep the mark: its highlighter strokes open as translucent pen strokes in trace order.
+- With a pen and the pressure setting on, a highlighter stroke's width follows the pressure, as a pen stroke's does (DRAW-023).
+
 ### Paper backgrounds
 
 The editor draws a writing paper behind the drawing: `blank`, `squares`, `ruled`, `seyes` (French "grands carreaux": main squares crossed by three thin lines) or `dots`. A paper is `{ kind, spacing?, margin? }` in drawing units. `standardPaper(kind, { spacingMm, margin })` builds the usual ones: 5 mm squares and dots, 8 mm ruled lines and Seyès squares, and a margin line four squares or lines from the origin. The ruling is anchored at the drawing origin, so it stays in place when the canvas grows.

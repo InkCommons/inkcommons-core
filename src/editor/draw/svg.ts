@@ -163,9 +163,48 @@ export function shapeSvg(s: Shape): string {
   }
 }
 
+/**
+ * MARK-002: whether a shape hides what is under it, so that a highlighter
+ * stroke drawn over it stays above it: a picture, a Mermaid diagram, a part
+ * kept from another SVG, a filled shape.
+ */
+function hidesBelow(s: Shape): boolean {
+  if (s.kind === 'image' || s.kind === 'mermaid' || s.kind === 'raw') return true;
+  if (s.kind === 'rect' || s.kind === 'ellipse' || s.kind === 'path') return !!s.fill && s.fill !== 'none' && s.fill !== 'transparent';
+  return false;
+}
+
+/**
+ * MARK-002: the order shapes are composited in. Highlighter strokes are
+ * drawn below the ink (pen strokes, lines, text, symbols, outlines),
+ * whatever their order in the drawing: each goes down to just above the last
+ * shape before it that hides what is under it (a picture, a filled shape),
+ * so a highlighter never disappears under the picture it marks. Highlighter
+ * strokes keep their order among themselves, and every other shape its
+ * order. The stored order of the shapes is unchanged.
+ */
+export function compositeOrder(shapes: readonly Shape[]): Shape[] {
+  const out: Shape[] = [];
+  let marks: Shape[] = [];
+  let ink: Shape[] = [];
+  for (const s of shapes) {
+    if (s.kind === 'free' && s.highlight) marks.push(s);
+    else if (hidesBelow(s)) {
+      out.push(...marks, ...ink, s);
+      marks = [];
+      ink = [];
+    } else ink.push(s);
+  }
+  out.push(...marks, ...ink);
+  return out;
+}
+
+/** How the body of a drawing is written: `storedOrder`, the shapes in their stored order, as before MARK-002 composited highlighters below ink. */
+export interface BodyOptions { storedOrder?: boolean }
+
 /** The shapes, junction dots included, without the svg element. */
-export function drawingBody(d: Drawing): string {
-  let out = d.shapes.map(shapeSvg).join('');
+export function drawingBody(d: Drawing, { storedOrder = false }: BodyOptions = {}): string {
+  let out = (storedOrder ? d.shapes : compositeOrder(d.shapes)).map(shapeSvg).join('');
   for (const [x, y] of junctions(d)) out += `<circle cx="${n(x)}" cy="${n(y)}" r="3" fill="${DEFAULT_STROKE}" class="junction"/>`;
   return out;
 }
@@ -174,8 +213,8 @@ const svgOpen = (d: Drawing): string =>
   `<svg xmlns="${NS}" width="${n(d.width)}" height="${n(d.height)}" viewBox="${n(d.originX ?? 0)} ${n(d.originY ?? 0)} ${n(d.width)} ${n(d.height)}" font-family="sans-serif">`;
 
 /** EMBED-024: what a drawing shows, its title and its shapes, without the editable drawing. */
-export function pictureSvg(d: Drawing): string {
-  return `${svgOpen(d)}${d.alt ? `<title>${esc(d.alt)}</title>` : ''}${drawingBody(d)}</svg>`;
+export function pictureSvg(d: Drawing, options: BodyOptions = {}): string {
+  return `${svgOpen(d)}${d.alt ? `<title>${esc(d.alt)}</title>` : ''}${drawingBody(d, options)}</svg>`;
 }
 
 /**
@@ -184,20 +223,38 @@ export function pictureSvg(d: Drawing): string {
  * what it shows (DRAW-026). The editable drawing keeps the strokes too, so a
  * drawing whose InkML was taken out opens the same.
  */
-export function toSvg(d: Drawing): string {
+export function toSvg(d: Drawing, options: BodyOptions = {}): string {
   const json = esc(JSON.stringify(d));
   const open = svgOpen(d);
   const ink = inkElement(d);
-  const digest = digestOf(pictureSvg(d));
+  const digest = digestOf(pictureSvg(d, options));
   return (
     open +
     (d.alt ? `<title>${esc(d.alt)}</title>` : '') +
     `<metadata id="${META}">${json}</metadata>` +
     (ink ? `<metadata id="pwo-ink">${ink}</metadata>` : '') +
     (digest ? `<metadata id="${DIGEST_ID}">${digest}</metadata>` : '') +
-    drawingBody(d) +
+    drawingBody(d, options) +
     '</svg>'
   );
+}
+
+/**
+ * Whether an SVG is exactly what `toSvg` writes for the drawing it holds, so
+ * that editing it loses nothing: as written now, or as written before
+ * highlighter strokes were composited below ink (MARK-002), when they were
+ * written in their stored order. Such an older file, once edited, is saved
+ * in the new order.
+ */
+export function isWriterSvg(source: string): boolean {
+  let d: Drawing;
+  try {
+    d = fromSvg(source);
+  } catch {
+    return false;
+  }
+  if (toSvg(d) === source) return true;
+  return d.shapes.some((s) => s.kind === 'free' && s.highlight) && toSvg(d, { storedOrder: true }) === source;
 }
 
 /** Whether an SVG holds an editable drawing made here. */

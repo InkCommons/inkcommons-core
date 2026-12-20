@@ -7,17 +7,39 @@ export declare const DEFAULT_STROKE = "#000000";
 /** A smooth path through freehand points (quadratic curves through the midpoints). */
 export declare function smoothPath(pts: Pt[]): string;
 export declare function shapeSvg(s: Shape): string;
+/**
+ * MARK-002: the order shapes are composited in. Highlighter strokes are
+ * drawn below the ink (pen strokes, lines, text, symbols, outlines),
+ * whatever their order in the drawing: each goes down to just above the last
+ * shape before it that hides what is under it (a picture, a filled shape),
+ * so a highlighter never disappears under the picture it marks. Highlighter
+ * strokes keep their order among themselves, and every other shape its
+ * order. The stored order of the shapes is unchanged.
+ */
+export declare function compositeOrder(shapes: readonly Shape[]): Shape[];
+/** How the body of a drawing is written: `storedOrder`, the shapes in their stored order, as before MARK-002 composited highlighters below ink. */
+export interface BodyOptions {
+    storedOrder?: boolean;
+}
 /** The shapes, junction dots included, without the svg element. */
-export declare function drawingBody(d: Drawing): string;
+export declare function drawingBody(d: Drawing, { storedOrder }?: BodyOptions): string;
 /** EMBED-024: what a drawing shows, its title and its shapes, without the editable drawing. */
-export declare function pictureSvg(d: Drawing): string;
+export declare function pictureSvg(d: Drawing, options?: BodyOptions): string;
 /**
  * The SVG of a drawing: what it shows, the editable drawing in its metadata
  * (DRAW-003), its freehand strokes in InkML (DRAW-025), and the digest of
  * what it shows (DRAW-026). The editable drawing keeps the strokes too, so a
  * drawing whose InkML was taken out opens the same.
  */
-export declare function toSvg(d: Drawing): string;
+export declare function toSvg(d: Drawing, options?: BodyOptions): string;
+/**
+ * Whether an SVG is exactly what `toSvg` writes for the drawing it holds, so
+ * that editing it loses nothing: as written now, or as written before
+ * highlighter strokes were composited below ink (MARK-002), when they were
+ * written in their stored order. Such an older file, once edited, is saved
+ * in the new order.
+ */
+export declare function isWriterSvg(source: string): boolean;
 /** Whether an SVG holds an editable drawing made here. */
 export declare function isDrawing(svg: string): boolean;
 /**

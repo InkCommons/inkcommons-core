@@ -11,6 +11,8 @@ export interface FreeShape {
     timeSession?: number;
     timeOffset?: number;
     tilt?: Pt[];
+    /** MARK-002: a highlighter stroke, composited below the ink. */
+    highlight?: boolean;
 }
 export interface Drawing {
     width: number;
