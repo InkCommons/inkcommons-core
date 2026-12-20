@@ -3,8 +3,10 @@
  * Language): one trace a stroke, its channels X and Y, F (the pressure, from
  * 0 to 1), and T (milliseconds from the start of the stroke) and OTx, OTy
  * (the tilt of the pen, in degrees) when the pen gave them; a brush for the
- * colour, the width and the transparency of each stroke. An InkML file opens
- * as a drawing of freehand strokes.
+ * colour, the width and the transparency of each stroke, and `highlighter`
+ * set to `true` for a highlighter stroke (MARK-002: drawn below the ink
+ * whatever its place among the traces). An InkML file opens as a drawing of
+ * freehand strokes.
  *
  * EMBED-024: a compact ink for a sketch kept in a note: X, Y and F only,
  * coordinates rounded to 0.1 and pressure to 0.01, without declaration nor
@@ -28,6 +30,8 @@ export interface InkOptions {
   compact?: boolean;
   /** Pass the original fromInkml result when saving an edited copy. */
   original?: Drawing;
+  /** MARK-002: mark highlighter traces (on unless told otherwise; off only to recognise files written before). */
+  highlighterMark?: boolean;
 }
 
 /** The channels a stroke has: its pressure, time and tilt only when there is one value for each point. */
@@ -75,13 +79,15 @@ function traceValues(s: FreeShape, channels: Channel[], compact: boolean): strin
 }
 
 /** The ink element of the freehand strokes of a drawing; empty when it has none. */
-export function inkElement(d: Drawing, { compact = false }: InkOptions = {}): string {
+export function inkElement(d: Drawing, { compact = false, highlighterMark = true }: InkOptions = {}): string {
   const strokes = d.shapes.filter((s): s is FreeShape => s.kind === 'free' && s.points.length > 0);
   if (!strokes.length) return '';
   const brushes = new Map<string, string>();
   const brushOf = (s: FreeShape): string => {
     const props = [`<brushProperty name="color" value="${esc(s.stroke ?? '#000000')}"/>`, `<brushProperty name="width" value="${n(s.width ?? 2.5)}"/>`];
     if (s.opacity !== undefined && s.opacity < 1) props.push(`<brushProperty name="transparency" value="${Math.round((1 - s.opacity) * 255)}"/>`);
+    // MARK-002: a highlighter stroke, composited below the ink whatever its place.
+    if (s.highlight && highlighterMark) props.push('<brushProperty name="highlighter" value="true"/>');
     const key = props.join('');
     if (!brushes.has(key)) brushes.set(key, `pwo-brush-${brushes.size + 1}`);
     return brushes.get(key)!;
@@ -291,6 +297,7 @@ export function fromInkml(text: string, options: InkReadOptions = {}): Drawing {
     s.width = parseFloat(prop('width') ?? '') || 2.5;
     const transparency = parseFloat(prop('transparency') ?? '');
     if (transparency > 0) s.opacity = round(1 - Math.min(255, transparency) / 255, 1000);
+    if (prop('highlighter') === 'true') s.highlight = true;
     strokes.push(s);
   }
 

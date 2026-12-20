@@ -14163,13 +14163,14 @@ function traceValues(s, channels, compact) {
     }).join(" ")
   ).join(", ");
 }
-function inkElement(d, { compact = false } = {}) {
+function inkElement(d, { compact = false, highlighterMark = true } = {}) {
   const strokes = d.shapes.filter((s) => s.kind === "free" && s.points.length > 0);
   if (!strokes.length) return "";
   const brushes = /* @__PURE__ */ new Map();
   const brushOf = (s) => {
     const props = [`<brushProperty name="color" value="${esc3(s.stroke ?? "#000000")}"/>`, `<brushProperty name="width" value="${n(s.width ?? 2.5)}"/>`];
     if (s.opacity !== void 0 && s.opacity < 1) props.push(`<brushProperty name="transparency" value="${Math.round((1 - s.opacity) * 255)}"/>`);
+    if (s.highlight && highlighterMark) props.push('<brushProperty name="highlighter" value="true"/>');
     const key2 = props.join("");
     if (!brushes.has(key2)) brushes.set(key2, `pwo-brush-${brushes.size + 1}`);
     return brushes.get(key2);
@@ -14343,6 +14344,7 @@ function fromInkml(text, options = {}) {
     s.width = parseFloat(prop("width") ?? "") || 2.5;
     const transparency = parseFloat(prop("transparency") ?? "");
     if (transparency > 0) s.opacity = round(1 - Math.min(255, transparency) / 255, 1e3);
+    if (prop("highlighter") === "true") s.highlight = true;
     strokes.push(s);
   }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -14817,20 +14819,50 @@ function shapeSvg(s) {
       return `<g data-id="${esc4(s.id)}"${s.dx || s.dy ? ` transform="translate(${n2(s.dx ?? 0)} ${n2(s.dy ?? 0)})"` : ""}>${s.markup}</g>`;
   }
 }
-function drawingBody(d) {
-  let out2 = d.shapes.map(shapeSvg).join("");
+function hidesBelow(s) {
+  if (s.kind === "image" || s.kind === "mermaid" || s.kind === "raw") return true;
+  if (s.kind === "rect" || s.kind === "ellipse" || s.kind === "path") return !!s.fill && s.fill !== "none" && s.fill !== "transparent";
+  return false;
+}
+function compositeOrder(shapes) {
+  const out2 = [];
+  let marks = [];
+  let ink = [];
+  for (const s of shapes) {
+    if (s.kind === "free" && s.highlight) marks.push(s);
+    else if (hidesBelow(s)) {
+      out2.push(...marks, ...ink, s);
+      marks = [];
+      ink = [];
+    } else ink.push(s);
+  }
+  out2.push(...marks, ...ink);
+  return out2;
+}
+function drawingBody(d, { legacy = false } = {}) {
+  let out2 = (legacy ? d.shapes : compositeOrder(d.shapes)).map(shapeSvg).join("");
   for (const [x, y] of junctions(d)) out2 += `<circle cx="${n2(x)}" cy="${n2(y)}" r="3" fill="${DEFAULT_STROKE}" class="junction"/>`;
   return out2;
 }
-function pictureSvg(d) {
-  return `${svgOpen(d)}${d.alt ? `<title>${esc4(d.alt)}</title>` : ""}${drawingBody(d)}</svg>`;
+function pictureSvg(d, options = {}) {
+  return `${svgOpen(d)}${d.alt ? `<title>${esc4(d.alt)}</title>` : ""}${drawingBody(d, options)}</svg>`;
 }
-function toSvg(d) {
+function toSvg(d, options = {}) {
   const json = esc4(JSON.stringify(d));
   const open = svgOpen(d);
-  const ink = inkElement(d);
-  const digest = digestOf(pictureSvg(d));
-  return open + (d.alt ? `<title>${esc4(d.alt)}</title>` : "") + `<metadata id="${META2}">${json}</metadata>` + (ink ? `<metadata id="pwo-ink">${ink}</metadata>` : "") + (digest ? `<metadata id="${DIGEST_ID}">${digest}</metadata>` : "") + drawingBody(d) + "</svg>";
+  const ink = inkElement(d, { highlighterMark: !options.legacy });
+  const digest = digestOf(pictureSvg(d, options));
+  return open + (d.alt ? `<title>${esc4(d.alt)}</title>` : "") + `<metadata id="${META2}">${json}</metadata>` + (ink ? `<metadata id="pwo-ink">${ink}</metadata>` : "") + (digest ? `<metadata id="${DIGEST_ID}">${digest}</metadata>` : "") + drawingBody(d, options) + "</svg>";
+}
+function isWriterSvg(source) {
+  let d;
+  try {
+    d = fromSvg(source);
+  } catch {
+    return false;
+  }
+  if (toSvg(d) === source) return true;
+  return d.shapes.some((s) => s.kind === "free" && s.highlight) && toSvg(d, { legacy: true }) === source;
 }
 function readStyle(el2) {
   const props = {};
@@ -50392,7 +50424,15 @@ function editDrawing(host, initial, options = {}) {
         };
       } else if (tool === "highlight") {
         firstPress ??= e.timeStamp;
-        shape = { ...highlightShape(id, [p], style.stroke, style.width), opacity: highlighterOpacity, timeSession, timeOffset: Math.round(e.timeStamp - firstPress), time: [0], ...e.pointerType === "pen" ? { tilt: [tiltOf(e)] } : {} };
+        shape = {
+          ...highlightShape(id, [p], style.stroke, style.width),
+          opacity: highlighterOpacity,
+          timeSession,
+          timeOffset: Math.round(e.timeStamp - firstPress),
+          time: [0],
+          ...e.pointerType === "pen" ? { tilt: [tiltOf(e)] } : {},
+          ...e.pointerType === "pen" && pressure ? { pressure: [pressureOf(e)] } : {}
+        };
       } else if (tool === "text") {
         const hit = target.closest("[data-id]")?.getAttribute("data-id") ?? shapeAt(p);
         const old = hit ? shapeById(d, hit) : void 0;
@@ -50482,6 +50522,7 @@ function editDrawing(host, initial, options = {}) {
           s.points = [s.points[0], p];
           if (s.time) s.time = [0, Math.max(0, Math.round(e.timeStamp - drag.t0))];
           if (s.tilt) s.tilt = [s.tilt[0], tiltOf(e)];
+          if (s.pressure) s.pressure = [s.pressure[0], pressureOf(e)];
         } else if (s.kind === "free") {
           appendSamples(s, e, drag.t0);
           return drawStroke(s);
@@ -51756,8 +51797,7 @@ function drawingContent(source) {
       if (plain2 && children2.every((el2) => el2.namespaceURI === SVG_NS3 && !el2.children.length && (descriptions(el2) || ["rect", "circle", "ellipse", "line", "polygon", "polyline", "path", "text", "image"].includes(el2.localName)))) {
         return children2.some((el2) => !descriptions(el2)) ? "present" : "empty";
       }
-      const model = fromSvg(source);
-      if (toSvg(model) === source) return model.shapes.length ? "present" : "empty";
+      if (isWriterSvg(source)) return fromSvg(source).shapes.length ? "present" : "empty";
     }
   } catch {
   }
@@ -51772,7 +51812,7 @@ async function editDrawingResult(host, source, options = {}) {
   if (source !== null) {
     if (format === "svg") {
       initial = fromSvg(source);
-      if (toSvg(initial) !== source) throw unsupported2();
+      if (!isWriterSvg(source)) throw unsupported2();
     } else if (format === "inkml") {
       if (canEditInkTimeline(source)) {
         const { editInkTimeline: editInkTimeline2 } = await Promise.resolve().then(() => (init_ink_timeline_editor(), ink_timeline_editor_exports));
@@ -52058,6 +52098,7 @@ export {
   PAPER_MARGIN_STEPS,
   PAPER_SPACING_MM,
   PAPER_WIDTHS,
+  compositeOrder,
   drawingContent,
   drawingFormat,
   drawingStatus,
@@ -52069,6 +52110,7 @@ export {
   fromInkml,
   fromSvg,
   isRecognitionResult,
+  isWriterSvg,
   normalizePaper,
   paperSpacingMm,
   paperSvg,

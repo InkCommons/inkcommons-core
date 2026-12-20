@@ -14,9 +14,9 @@ import type { Drawing } from './model';
 import type { Paper } from '../../paper';
 import { canEditInkTimeline, InkTimeline } from './ink-timeline';
 import { drawingFromSvg } from './open';
-import { fromSvg, isDrawing, pictureSvg, toSvg } from './svg';
+import { fromSvg, isDrawing, isWriterSvg, pictureSvg, toSvg } from './svg';
 
-export { drawingStatus, isDrawing };
+export { drawingStatus, isDrawing, isWriterSvg };
 
 /** How the editor opens for the host. */
 export interface HostDrawOptions {
@@ -173,8 +173,7 @@ export function drawingContent(source: string): 'empty' | 'present' | 'unsupport
           (descriptions(el) || ['rect', 'circle', 'ellipse', 'line', 'polygon', 'polyline', 'path', 'text', 'image'].includes(el.localName)))) {
         return children.some(el => !descriptions(el)) ? 'present' : 'empty';
       }
-      const model = fromSvg(source);
-      if (toSvg(model) === source) return model.shapes.length ? 'present' : 'empty';
+      if (isWriterSvg(source)) return fromSvg(source).shapes.length ? 'present' : 'empty';
     }
   } catch {
     // Valid XML with an unrecognised or damaged drawing payload.
@@ -200,7 +199,7 @@ export async function editDrawingResult(host: HTMLElement, source: string | null
     if (format === 'svg') {
       initial = fromSvg(source);
       // The digest omits metadata and comments. Only accept the complete writer output here.
-      if (toSvg(initial) !== source) throw unsupported();
+      if (!isWriterSvg(source)) throw unsupported();
     } else if (format === 'inkml') {
       if (canEditInkTimeline(source)) {
         const { editInkTimeline } = await import('./ink-timeline-editor');

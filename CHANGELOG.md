@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+
+- Highlighter strokes are drawn below the ink, live while drawing and after, in the editor, the SVG and PNG exports, the PDF and the previews, instead of on top of the ink until sent to the back. `compositeOrder` gives the composite order. See "Highlighter strokes" in the README.
+
 ### Added
 
+- A highlighter stroke drawn with a pen follows its pressure, as a pen stroke does.
+- `isWriterSvg(source)`: whether an SVG is exactly what `toSvg` writes, now or before highlighters were composited below ink. Hosts that compare `toSvg(fromSvg(source))` with the source to allow editing should use it.
 - Rulings: retailer product sheets are marked (`Source.product`) and their values counted as approximate; method names give way to descriptive labels (`cal-ornamental-slanted-*`, `hist-copybook-us-slanted`).
 - Rulings, phase 3: character grids, Devanagari and Arabic.
   - China: pinyin four lines, pinyin above 田字格, 田字格 at the 14 mm minimum of GB 40070-2021, composition squares, and the 米字格, 九宫格 and 回宫格 calligraphy grids.
@@ -26,6 +32,8 @@
 
 ### Compatibility
 
+- The stored order of shapes is unchanged; only the order they are drawn in puts highlighter strokes below ink. SVG files written before keep opening for editing; they are previewed with their highlighters below the ink, and saved in that order once edited. Their digest still matches, as it is the digest of the file.
+- InkML gains the brush property `highlighter` (`true`) on highlighter traces. Ink without highlighter strokes is written byte for byte as before; other readers ignore the property.
 - An SVG drawing stores a chosen paper as an optional `paper` field of its editable drawing metadata, beside the existing `showGrid`. The paper is never drawn into the picture, the digest or the exports. Older SVG files open unchanged; older readers keep the field.
 - InkML output is unchanged: the paper is not written into ink files. Hosts that want to remember it use `onPaperChange`.
 ## 0.3.1

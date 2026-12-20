@@ -628,10 +628,14 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
           ...(e.pointerType === 'pen' && pressure ? { pressure: [pressureOf(e)] } : {}),
         };
       }
-      // MARK-002: the highlighter.
+      // MARK-002: the highlighter, drawn below the ink from its first point (see compositeOrder); its width follows a pen's pressure as a pen stroke's does.
       else if (tool === 'highlight') {
         firstPress ??= e.timeStamp;
-        shape = { ...highlightShape(id, [p], style.stroke, style.width), opacity: highlighterOpacity, timeSession, timeOffset: Math.round(e.timeStamp - firstPress), time: [0], ...(e.pointerType === 'pen' ? { tilt: [tiltOf(e)] } : {}) };
+        shape = {
+          ...highlightShape(id, [p], style.stroke, style.width), opacity: highlighterOpacity, timeSession, timeOffset: Math.round(e.timeStamp - firstPress), time: [0],
+          ...(e.pointerType === 'pen' ? { tilt: [tiltOf(e)] } : {}),
+          ...(e.pointerType === 'pen' && pressure ? { pressure: [pressureOf(e)] } : {}),
+        };
       }
       else if (tool === 'text') {
         // PDF-021: a text typed where it goes, on several lines; a press on a text edits it.
@@ -729,6 +733,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
           s.points = [s.points[0]!, p];
           if (s.time) s.time = [0, Math.max(0, Math.round(e.timeStamp - drag.t0))];
           if (s.tilt) s.tilt = [s.tilt[0]!, tiltOf(e)];
+          if (s.pressure) s.pressure = [s.pressure[0]!, pressureOf(e)];
         }
         else if (s.kind === 'free') {
           appendSamples(s, e, drag.t0);
