@@ -46,6 +46,33 @@ function applyLocale(locale: Locale): void {
   if (typeof document !== 'undefined') document.documentElement.lang = HTML_LANG[locale];
 }
 
+/** A supported locale from a code or a BCP 47 tag ('fr', 'fr-CA', 'zh-Hans'); undefined for any other. */
+export function supportedLocale(tag: unknown): Locale | undefined {
+  if (typeof tag !== 'string') return undefined;
+  const base = tag.toLowerCase().split('-')[0];
+  return base === 'en' || base === 'fr' || base === 'zh' ? base : undefined;
+}
+
+/** The BCP 47 tag of a locale, for a `lang` attribute. */
+export function localeTag(locale: Locale = current): string {
+  return HTML_LANG[locale];
+}
+
+/**
+ * EMBED-027: the language of the editor's interface, chosen by a host: kept
+ * for the rest of the page's life, neither stored nor written to the page's
+ * own `lang` (the editor's dialog carries its own). A code or a tag the editor
+ * does not support changes nothing. Returns the language the editor speaks.
+ */
+export function setEditorLocale(tag: string): Locale {
+  const locale = supportedLocale(tag);
+  if (locale && locale !== current) {
+    current = locale;
+    for (const l of listeners) l(locale);
+  }
+  return current;
+}
+
 export function setLocale(locale: Locale, { persist = true } = {}): void {
   applyLocale(locale);
   try {

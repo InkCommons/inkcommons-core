@@ -26,6 +26,12 @@ export interface HostDrawOptions {
     papers?: Paper[];
     /** Called when the drawing is kept with another paper than at opening; InkML cannot hold the paper. */
     onPaperChange?: (paper: Paper) => void;
+    /**
+     * EMBED-027: the language of the editor's interface ('en', 'fr', 'zh', or a
+     * tag such as 'fr-CA'), without storage; see `setEditorLocale`. When absent,
+     * the editor keeps the language it has.
+     */
+    locale?: string;
     /** Cancel an open editor when the host is unloaded or revoked. */
     signal?: AbortSignal;
     /** Open the source-preserving ordinal timeline for a flat, untimed XY InkML file. */

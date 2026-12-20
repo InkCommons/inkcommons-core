@@ -18,6 +18,7 @@
     },
     "./editor/styles.css": "./dist/styles.css",
     "./editor/timeline.css": "./dist/timeline.css",
+    "./editor/host.css": "./dist/host.css",
     "./editor/host": {
       "types": "./dist/types/editor/index.d.ts",
       "import": "./dist/editor-host.js"
