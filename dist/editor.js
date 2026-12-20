@@ -14163,14 +14163,14 @@ function traceValues(s, channels, compact) {
     }).join(" ")
   ).join(", ");
 }
-function inkElement(d, { compact = false } = {}) {
+function inkElement(d, { compact = false, highlighterMark = true } = {}) {
   const strokes = d.shapes.filter((s) => s.kind === "free" && s.points.length > 0);
   if (!strokes.length) return "";
   const brushes = /* @__PURE__ */ new Map();
   const brushOf = (s) => {
     const props = [`<brushProperty name="color" value="${esc3(s.stroke ?? "#000000")}"/>`, `<brushProperty name="width" value="${n(s.width ?? 2.5)}"/>`];
     if (s.opacity !== void 0 && s.opacity < 1) props.push(`<brushProperty name="transparency" value="${Math.round((1 - s.opacity) * 255)}"/>`);
-    if (s.highlight) props.push('<brushProperty name="highlighter" value="true"/>');
+    if (s.highlight && highlighterMark) props.push('<brushProperty name="highlighter" value="true"/>');
     const key2 = props.join("");
     if (!brushes.has(key2)) brushes.set(key2, `pwo-brush-${brushes.size + 1}`);
     return brushes.get(key2);
@@ -14839,8 +14839,8 @@ function compositeOrder(shapes) {
   out2.push(...marks, ...ink);
   return out2;
 }
-function drawingBody(d, { storedOrder = false } = {}) {
-  let out2 = (storedOrder ? d.shapes : compositeOrder(d.shapes)).map(shapeSvg).join("");
+function drawingBody(d, { legacy = false } = {}) {
+  let out2 = (legacy ? d.shapes : compositeOrder(d.shapes)).map(shapeSvg).join("");
   for (const [x, y] of junctions(d)) out2 += `<circle cx="${n2(x)}" cy="${n2(y)}" r="3" fill="${DEFAULT_STROKE}" class="junction"/>`;
   return out2;
 }
@@ -14850,7 +14850,7 @@ function pictureSvg(d, options = {}) {
 function toSvg(d, options = {}) {
   const json = esc4(JSON.stringify(d));
   const open = svgOpen(d);
-  const ink = inkElement(d);
+  const ink = inkElement(d, { highlighterMark: !options.legacy });
   const digest = digestOf(pictureSvg(d, options));
   return open + (d.alt ? `<title>${esc4(d.alt)}</title>` : "") + `<metadata id="${META2}">${json}</metadata>` + (ink ? `<metadata id="pwo-ink">${ink}</metadata>` : "") + (digest ? `<metadata id="${DIGEST_ID}">${digest}</metadata>` : "") + drawingBody(d, options) + "</svg>";
 }
@@ -14862,7 +14862,7 @@ function isWriterSvg(source) {
     return false;
   }
   if (toSvg(d) === source) return true;
-  return d.shapes.some((s) => s.kind === "free" && s.highlight) && toSvg(d, { storedOrder: true }) === source;
+  return d.shapes.some((s) => s.kind === "free" && s.highlight) && toSvg(d, { legacy: true }) === source;
 }
 function readStyle(el2) {
   const props = {};

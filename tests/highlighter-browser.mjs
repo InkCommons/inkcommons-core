@@ -39,7 +39,7 @@ try {
     const filled = { id: 'f', kind: 'rect', x: 0, y: 0, w: 50, h: 50, stroke: '#000', fill: '#ffffff' };
     const outline = { id: 'o', kind: 'rect', x: 0, y: 0, w: 50, h: 50, stroke: '#000', fill: 'none' };
     const drawing = { width: 240, height: 120, grid: 0, shapes: [ink('a', 40), mark('h1', 40), ink('b', 80), mark('h2', 80)] };
-    const legacy = toSvg(drawing, { storedOrder: true });
+    const legacy = toSvg(drawing, { legacy: true });
     const current = toSvg(drawing);
     const bodyIds = (text) => [...text.matchAll(/<path data-id="([^"]+)"/g)].map((m) => m[1]).join(' ');
     const inkml = toInkml(drawing);
@@ -64,6 +64,7 @@ try {
       inkRoundTrip: toInkml(fromInkml(inkml)) === inkml,
       inkFlags: fromInkml(inkml).shapes.map((s) => !!s.highlight).join(' '),
       plainHasFlag: plain.includes('highlighter'),
+      legacyHasFlag: legacy.includes('name="highlighter"'), currentHasFlag: current.includes('name="highlighter"'),
       reopened: fromSvg(current).shapes.map((s) => s.id).join(' '),
     };
   });
@@ -81,6 +82,8 @@ try {
   assert.equal(model.inkRoundTrip, true);
   assert.equal(model.inkFlags, 'false true false true');
   assert.equal(model.plainHasFlag, false, 'ink without highlighter is written as before');
+  assert.equal(model.legacyHasFlag, false, 'an older SVG has no highlighter mark in its ink');
+  assert.equal(model.currentHasFlag, true, 'a new SVG marks its highlighters in its ink');
   assert.equal(model.reopened, 'a h1 b h2', 'the editable drawing keeps the stored order');
   console.log('Highlighter composite order, SVG, InkML and previews: PASS');
 

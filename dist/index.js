@@ -415,14 +415,14 @@ function traceValues(s, channels, compact) {
     }).join(" ")
   ).join(", ");
 }
-function inkElement(d, { compact = false } = {}) {
+function inkElement(d, { compact = false, highlighterMark = true } = {}) {
   const strokes = d.shapes.filter((s) => s.kind === "free" && s.points.length > 0);
   if (!strokes.length) return "";
   const brushes = /* @__PURE__ */ new Map();
   const brushOf = (s) => {
     const props = [`<brushProperty name="color" value="${esc(s.stroke ?? "#000000")}"/>`, `<brushProperty name="width" value="${n(s.width ?? 2.5)}"/>`];
     if (s.opacity !== void 0 && s.opacity < 1) props.push(`<brushProperty name="transparency" value="${Math.round((1 - s.opacity) * 255)}"/>`);
-    if (s.highlight) props.push('<brushProperty name="highlighter" value="true"/>');
+    if (s.highlight && highlighterMark) props.push('<brushProperty name="highlighter" value="true"/>');
     const key = props.join("");
     if (!brushes.has(key)) brushes.set(key, `pwo-brush-${brushes.size + 1}`);
     return brushes.get(key);

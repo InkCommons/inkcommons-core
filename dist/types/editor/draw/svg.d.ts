@@ -17,21 +17,25 @@ export declare function shapeSvg(s: Shape): string;
  * order. The stored order of the shapes is unchanged.
  */
 export declare function compositeOrder(shapes: readonly Shape[]): Shape[];
-/** How the body of a drawing is written: `storedOrder`, the shapes in their stored order, as before MARK-002 composited highlighters below ink. */
-export interface BodyOptions {
-    storedOrder?: boolean;
+/**
+ * How a drawing is written: `legacy`, as before MARK-002 composited
+ * highlighters below ink: the shapes in their stored order, and its ink
+ * without the highlighter mark. Only to recognise files written then.
+ */
+export interface WriterOptions {
+    legacy?: boolean;
 }
 /** The shapes, junction dots included, without the svg element. */
-export declare function drawingBody(d: Drawing, { storedOrder }?: BodyOptions): string;
+export declare function drawingBody(d: Drawing, { legacy }?: WriterOptions): string;
 /** EMBED-024: what a drawing shows, its title and its shapes, without the editable drawing. */
-export declare function pictureSvg(d: Drawing, options?: BodyOptions): string;
+export declare function pictureSvg(d: Drawing, options?: WriterOptions): string;
 /**
  * The SVG of a drawing: what it shows, the editable drawing in its metadata
  * (DRAW-003), its freehand strokes in InkML (DRAW-025), and the digest of
  * what it shows (DRAW-026). The editable drawing keeps the strokes too, so a
  * drawing whose InkML was taken out opens the same.
  */
-export declare function toSvg(d: Drawing, options?: BodyOptions): string;
+export declare function toSvg(d: Drawing, options?: WriterOptions): string;
 /**
  * Whether an SVG is exactly what `toSvg` writes for the drawing it holds, so
  * that editing it loses nothing: as written now, or as written before

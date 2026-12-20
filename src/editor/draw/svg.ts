@@ -199,12 +199,16 @@ export function compositeOrder(shapes: readonly Shape[]): Shape[] {
   return out;
 }
 
-/** How the body of a drawing is written: `storedOrder`, the shapes in their stored order, as before MARK-002 composited highlighters below ink. */
-export interface BodyOptions { storedOrder?: boolean }
+/**
+ * How a drawing is written: `legacy`, as before MARK-002 composited
+ * highlighters below ink: the shapes in their stored order, and its ink
+ * without the highlighter mark. Only to recognise files written then.
+ */
+export interface WriterOptions { legacy?: boolean }
 
 /** The shapes, junction dots included, without the svg element. */
-export function drawingBody(d: Drawing, { storedOrder = false }: BodyOptions = {}): string {
-  let out = (storedOrder ? d.shapes : compositeOrder(d.shapes)).map(shapeSvg).join('');
+export function drawingBody(d: Drawing, { legacy = false }: WriterOptions = {}): string {
+  let out = (legacy ? d.shapes : compositeOrder(d.shapes)).map(shapeSvg).join('');
   for (const [x, y] of junctions(d)) out += `<circle cx="${n(x)}" cy="${n(y)}" r="3" fill="${DEFAULT_STROKE}" class="junction"/>`;
   return out;
 }
@@ -213,7 +217,7 @@ const svgOpen = (d: Drawing): string =>
   `<svg xmlns="${NS}" width="${n(d.width)}" height="${n(d.height)}" viewBox="${n(d.originX ?? 0)} ${n(d.originY ?? 0)} ${n(d.width)} ${n(d.height)}" font-family="sans-serif">`;
 
 /** EMBED-024: what a drawing shows, its title and its shapes, without the editable drawing. */
-export function pictureSvg(d: Drawing, options: BodyOptions = {}): string {
+export function pictureSvg(d: Drawing, options: WriterOptions = {}): string {
   return `${svgOpen(d)}${d.alt ? `<title>${esc(d.alt)}</title>` : ''}${drawingBody(d, options)}</svg>`;
 }
 
@@ -223,10 +227,10 @@ export function pictureSvg(d: Drawing, options: BodyOptions = {}): string {
  * what it shows (DRAW-026). The editable drawing keeps the strokes too, so a
  * drawing whose InkML was taken out opens the same.
  */
-export function toSvg(d: Drawing, options: BodyOptions = {}): string {
+export function toSvg(d: Drawing, options: WriterOptions = {}): string {
   const json = esc(JSON.stringify(d));
   const open = svgOpen(d);
-  const ink = inkElement(d);
+  const ink = inkElement(d, { highlighterMark: !options.legacy });
   const digest = digestOf(pictureSvg(d, options));
   return (
     open +
@@ -254,7 +258,7 @@ export function isWriterSvg(source: string): boolean {
     return false;
   }
   if (toSvg(d) === source) return true;
-  return d.shapes.some((s) => s.kind === 'free' && s.highlight) && toSvg(d, { storedOrder: true }) === source;
+  return d.shapes.some((s) => s.kind === 'free' && s.highlight) && toSvg(d, { legacy: true }) === source;
 }
 
 /** Whether an SVG holds an editable drawing made here. */

@@ -6,9 +6,11 @@ export interface InkOptions {
     compact?: boolean;
     /** Pass the original fromInkml result when saving an edited copy. */
     original?: Drawing;
+    /** MARK-002: mark highlighter traces (on unless told otherwise; off only to recognise files written before). */
+    highlighterMark?: boolean;
 }
 /** The ink element of the freehand strokes of a drawing; empty when it has none. */
-export declare function inkElement(d: Drawing, { compact }?: InkOptions): string;
+export declare function inkElement(d: Drawing, { compact, highlighterMark }?: InkOptions): string;
 /** An InkML file of the freehand strokes of a drawing; compact, a single ink element without declaration nor whitespace. */
 export declare function toInkml(d: Drawing, options?: InkOptions): string;
 export declare function encodeInkml(d: Drawing, options?: InkOptions): string;
