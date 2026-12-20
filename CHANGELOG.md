@@ -4,9 +4,16 @@
 
 ### Fixed
 
+- A pen that WebKit on macOS reports as a mouse records its pressure and tilt: a stroke of a "mouse" whose pressure takes a value other than 0, 0.5 and 1 counts as a pen stroke, from its first point. A real mouse still records neither.
+- `dist/styles.css` restyles the whole page (`*`, `html`, `body`, bare buttons, `:root`); hosts that open the editor in their own page now load `host.css`, with every rule confined to the editor.
+
 - Highlighter strokes are drawn below the ink, live while drawing and after, in the editor, the SVG and PNG exports, the PDF and the previews, instead of on top of the ink until sent to the back. `compositeOrder` gives the composite order. See "Highlighter strokes" in the README.
 
 ### Added
+
+- Sketch bar widths 0.5 and 1, before 2, 4, 8 and 16, for a fine pen on ruled paper; a sketch still starts at 2. Saved drawings are unchanged.
+- `@inkcommons/core/editor/host.css`: the editor's stylesheet for a host page, generated at build time; the build fails on a selector not confined to the editor (class `ic-editor` on each of its dialogs).
+- `locale` in the editor and host options, and `setEditorLocale`, `editorLocale`, `EDITOR_LOCALES`: the interface language from the host, without storage.
 
 - A highlighter stroke drawn with a pen follows its pressure, as a pen stroke does.
 - `isWriterSvg(source)`: whether an SVG is exactly what `toSvg` writes, now or before highlighters were composited below ink. Hosts that compare `toSvg(fromSvg(source))` with the source to allow editing should use it.

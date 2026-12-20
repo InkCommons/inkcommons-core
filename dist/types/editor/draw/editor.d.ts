@@ -26,6 +26,8 @@ export interface DrawOptions {
      * host remember the paper of a drawing whose format cannot hold it (InkML).
      */
     onPaperChange?: (paper: Paper) => void;
+    /** EMBED-027: the language of the interface ('en', 'fr', 'zh' or a tag), without storage; see `setEditorLocale`. */
+    locale?: string;
     /** Cancel an open editor when the host is unloaded or revoked. */
     signal?: AbortSignal;
     /** A picture under the drawing, the size of the drawing, not part of it. */

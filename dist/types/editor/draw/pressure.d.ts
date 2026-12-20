@@ -5,6 +5,13 @@
 import type { Pt } from './symbols';
 /** The pressure of a pointer that tells none (a mouse, a finger): the nominal width. */
 export declare const NOMINAL_PRESSURE = 0.5;
+/**
+ * DRAW-023: whether a pressure comes from a sensor. A mouse reports 0.5 while
+ * a button is down and 0 otherwise (1 on some systems); any other value comes
+ * from a pen, even one the browser reports as a mouse (WebKit on macOS with a
+ * pen tablet). The InkCommons site tells a pen the same way.
+ */
+export declare const sensedPressure: (p: number) => boolean;
 /** Half the width of a stroke of nominal `width` pressed at `p` (0 to 1): the width itself at 0.5, a fifth of it at 0, 1.8 times it at 1. */
 export declare function pressureRadius(width: number, p: number): number;
 /** The two sides of a stroke, point by point, and the half widths (smoothed, so that the edge does not shake). */

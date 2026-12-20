@@ -31,7 +31,7 @@ export async function editInkTimeline(host: HTMLElement, text: string, title?: s
     throw new Error(t('ink.unsupported'));
   }
   const label = title ?? t('ink.timeline');
-  const dialog = h('dialog', { class: 'ink-timeline', 'aria-label': label });
+  const dialog = h('dialog', { class: 'ink-timeline ic-editor', 'aria-label': label });
   const canvas = svg('svg', { role: 'img', 'aria-label': t('ink.preview') });
   const field = h('textarea', { rows: 3, spellcheck: 'false' });
   const order = h('select');

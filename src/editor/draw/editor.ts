@@ -6,20 +6,20 @@ import { attachZoomPan, zoomAt } from '../app/zoom-pan';
 import { button, h } from '../app/dom';
 import { immersive } from '../app/immersive';
 import { askSignature, fitSize, pngDataUrl, signButton } from '../app/mark';
-import { getLocale, t } from '../i18n';
+import { getLocale, localeTag, setEditorLocale, t } from '../i18n';
 import { segmentDistance } from '../ink-geometry/distance';
 import {
   bbox, connectionPoints, duplicate, emptyDrawing, formatValue, highlightShape, mirror, moveShapes, newId, placeSymbol, reconnect, remove, rotate, route, shapeById, snap, strokesHit,
   type Drawing, type End, type FreeShape, type LineShape, type Pt, type Shape, type TextRun, type TextShape,
 } from './model';
-import { NOMINAL_PRESSURE } from './pressure';
+import { NOMINAL_PRESSURE, sensedPressure } from './pressure';
 import { readBitmap } from './image-import';
 import { exportPng } from './raster';
 import { lineSizes, normalizeRuns, runsFromHtml, runsOf, runsToHtml, styleRuns } from './rich';
 import { drawingBody, shapeSvg, toSvg } from './svg';
 import { searchSymbols, symbolDef, type SymbolCategory, type SymbolDef } from './symbols';
 import { askConfirm } from '../app/dialogs';
-import { fitZoom, lassoPick, preferPressure, pressurePreferred, SKETCH_COLOURS, SKETCH_WIDTHS } from './sketch';
+import { fitZoom, lassoPick, preferPressure, pressurePreferred, SKETCH_COLOURS, SKETCH_START_WIDTH, SKETCH_WIDTHS, widthDot } from './sketch';
 import { keyCommand, withKey, type KeyCommand } from './keys';
 import { growCanvas } from '../../canvas';
 import { normalizePaper, paperSpacingMm, paperSvg, samePaper, standardPapers, type Paper } from '../../paper';
@@ -50,6 +50,8 @@ export interface DrawOptions {
    * host remember the paper of a drawing whose format cannot hold it (InkML).
    */
   onPaperChange?: (paper: Paper) => void;
+  /** EMBED-027: the language of the interface ('en', 'fr', 'zh' or a tag), without storage; see `setEditorLocale`. */
+  locale?: string;
   /** Cancel an open editor when the host is unloaded or revoked. */
   signal?: AbortSignal;
   /** A picture under the drawing, the size of the drawing, not part of it. */
@@ -95,6 +97,9 @@ const isPenEraser = (e: PointerEvent): boolean => (e.buttons & 32) !== 0 || (e.p
 /** DRAW-025: the tilt of a pen along x and y, in degrees. */
 const tiltOf = (e: PointerEvent): [number, number] => [Math.round(e.tiltX || 0), Math.round(e.tiltY || 0)];
 const pressureOf = (e: PointerEvent): number => (e.pressure > 0 ? Math.round(Math.min(1, e.pressure) * 100) / 100 : NOMINAL_PRESSURE);
+/** DRAW-023, DRAW-025: the tilt and, with `pressure` on, the pressure a pen gives from its first point; a pointer called a mouse waits for its pressure (see sensedPressure). */
+const penSamples = (e: PointerEvent, pressure: boolean): Partial<Pick<FreeShape, 'tilt' | 'pressure'>> =>
+  e.pointerType === 'pen' ? { tilt: [tiltOf(e)], ...(pressure ? { pressure: [pressureOf(e)] } : {}) } : {};
 /** DRAW-023: every move of a fast gesture, which the browser gives in one event. */
 const movesOf = (e: PointerEvent): PointerEvent[] => {
   const all = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
@@ -137,6 +142,7 @@ export function symbolPreview(def: SymbolDef): string {
 let paperIds = 0;
 
 export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawOptions = {}): Promise<Drawing | null> {
+  if (options.locale) setEditorLocale(options.locale);
   return new Promise((resolve) => {
     let d: Drawing = initial ? structuredClone(initial) : emptyDrawing();
     // A reopened drawing starts an independent clock; there is no measured gap between sessions.
@@ -171,8 +177,10 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     // DRAW-027: the sketch bar, and whether a pen's width follows its pressure (on, unless turned off on this device).
     const sketch = !!options.sketch;
     let pressure = sketch ? pressurePreferred(options.storage) : true;
-    // DRAW-027: the thinnest width of the bar, the one a stroke has at least.
-    if (sketch) style.width = 2;
+    // DRAW-027: the width a sketch starts with.
+    if (sketch) style.width = SKETCH_START_WIDTH;
+    // A free stroke is this wide at least: the thinnest width of the sketch bar, 2 elsewhere.
+    const minFreeWidth = sketch ? Math.min(...SKETCH_WIDTHS) : 2;
 
     // --- stage ---------------------------------------------------------------
     const svg = svgEl('svg', { class: 'draw-stage', tabindex: 0, role: 'application', 'aria-roledescription': t('draw.canvas'), 'aria-label': t('draw.canvas') });
@@ -486,10 +494,16 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       return best;
     };
 
+    /**
+     * DRAW-023: `probe`, the pressure and tilt of a stroke drawn with a pointer
+     * the browser calls a mouse, kept aside until a pressure shows a pen (see
+     * sensedPressure); a real mouse leaves the stroke without them.
+     */
+    type CreateDrag = { kind: 'create'; shape: Shape; from: Pt; t0: number; probe?: { pressure: number[]; tilt: [number, number][]; sensed: boolean } };
     type Drag =
       | { kind: 'move'; from: Pt; last: Pt; moved: boolean }
       | { kind: 'band'; from: Pt; el: SVGRectElement; add: boolean }
-      | { kind: 'create'; shape: Shape; from: Pt; t0: number }
+      | CreateDrag
       | { kind: 'resize'; id: string; from: Pt }
       | { kind: 'end'; id: string; which: 'start' | 'end' }
       | { kind: 'bend'; id: string; index: number }
@@ -622,10 +636,9 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       else if (tool === 'free') {
         firstPress ??= e.timeStamp;
         shape = {
-          id, kind: 'free', points: [p], ...st, width: Math.max(2, style.width),
+          id, kind: 'free', points: [p], ...st, width: Math.max(minFreeWidth, style.width),
           timeSession, timeOffset: Math.round(e.timeStamp - firstPress), time: [0],
-          ...(e.pointerType === 'pen' ? { tilt: [tiltOf(e)] } : {}),
-          ...(e.pointerType === 'pen' && pressure ? { pressure: [pressureOf(e)] } : {}),
+          ...penSamples(e, pressure),
         };
       }
       // MARK-002: the highlighter, drawn below the ink from its first point (see compositeOrder); its width follows a pen's pressure as a pen stroke's does.
@@ -633,8 +646,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         firstPress ??= e.timeStamp;
         shape = {
           ...highlightShape(id, [p], style.stroke, style.width), opacity: highlighterOpacity, timeSession, timeOffset: Math.round(e.timeStamp - firstPress), time: [0],
-          ...(e.pointerType === 'pen' ? { tilt: [tiltOf(e)] } : {}),
-          ...(e.pointerType === 'pen' && pressure ? { pressure: [pressureOf(e)] } : {}),
+          ...penSamples(e, pressure),
         };
       }
       else if (tool === 'text') {
@@ -660,18 +672,35 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         if (tool === 'wire') Object.assign(shape, { wire: true, ortho: true, stroke: style.stroke, width: 1.5 });
       }
       d.shapes.push(shape);
-      drag = { kind: 'create', shape, from: at, t0: e.timeStamp };
+      const created: CreateDrag = { kind: 'create', shape, from: at, t0: e.timeStamp };
+      // DRAW-023: a stroke of a pointer called a mouse keeps its pressure aside until it shows a pen.
+      if (shape.kind === 'free' && e.pointerType === 'mouse') created.probe = { pressure: [pressureOf(e)], tilt: [tiltOf(e)], sensed: sensedPressure(e.pressure) };
+      drag = created;
+      adoptProbe(created);
       render();
     });
 
-    const appendSamples = (s: FreeShape, e: PointerEvent, t0: number): void => {
+    /** DRAW-023: the stroke of a pointer called a mouse takes the pressure and tilt kept aside once a pressure has shown a pen. */
+    const adoptProbe = (dr: CreateDrag): void => {
+      const s = dr.shape;
+      if (!dr.probe?.sensed || s.kind !== 'free') return;
+      s.tilt = dr.probe.tilt;
+      if (pressure) s.pressure = dr.probe.pressure;
+      dr.probe = undefined;
+    };
+
+    const appendSamples = (dr: CreateDrag, s: FreeShape, e: PointerEvent): void => {
       const box = svg.getBoundingClientRect();
+      const probe = dr.probe;
       for (const sample of movesOf(e)) {
+        const p = sample.type === 'pointerup' ? sample.pressure : pressureOf(sample);
         s.points.push(point(sample, box));
-        s.time?.push(Math.max(0, Math.round(sample.timeStamp - t0)));
-        s.pressure?.push(sample.type === 'pointerup' ? sample.pressure : pressureOf(sample));
-        s.tilt?.push(tiltOf(sample));
+        s.time?.push(Math.max(0, Math.round(sample.timeStamp - dr.t0)));
+        (probe?.pressure ?? s.pressure)?.push(p);
+        (probe?.tilt ?? s.tilt)?.push(tiltOf(sample));
+        if (probe && sample.type !== 'pointerup') probe.sensed ||= sensedPressure(sample.pressure);
       }
+      adoptProbe(dr);
     };
 
     svg.addEventListener('pointermove', (e) => {
@@ -734,9 +763,15 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
           if (s.time) s.time = [0, Math.max(0, Math.round(e.timeStamp - drag.t0))];
           if (s.tilt) s.tilt = [s.tilt[0]!, tiltOf(e)];
           if (s.pressure) s.pressure = [s.pressure[0]!, pressureOf(e)];
+          if (drag.probe) {
+            drag.probe.pressure = [drag.probe.pressure[0]!, pressureOf(e)];
+            drag.probe.tilt = [drag.probe.tilt[0]!, tiltOf(e)];
+            drag.probe.sensed ||= sensedPressure(e.pressure);
+            adoptProbe(drag);
+          }
         }
         else if (s.kind === 'free') {
-          appendSamples(s, e, drag.t0);
+          appendSamples(drag, s, e);
           return drawStroke(s);
         } else if (s.kind === 'line') {
           const end = attachAt(p)?.at ?? q;
@@ -810,7 +845,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
       }
       if (dr.kind === 'create') {
         const s = dr.shape;
-        if (s.kind === 'free' && s.time && e.type === 'pointerup') appendSamples(s, e, dr.t0);
+        if (s.kind === 'free' && s.time && e.type === 'pointerup') appendSamples(dr, s, e);
         const tiny =
           ((s.kind === 'rect' || s.kind === 'ellipse') && (s.w < 2 || s.h < 2)) ||
           (s.kind === 'line' && s.points.length === 2 && s.points[0]![0] === s.points[1]![0] && s.points[0]![1] === s.points[1]![1]) ||
@@ -1492,7 +1527,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     const netlistBtn = named(button(t('draw.netlist'), () => void exportNetlist(), { title: t('draw.netlistTitle') }));
     const bomBtn = named(button(t('draw.bom'), () => void exportBom(), { title: t('draw.bomTitle') }));
 
-    const dialog = h('dialog', { class: 'dialog draw-dialog', 'aria-labelledby': 'draw-title' });
+    const dialog = h('dialog', { class: 'dialog draw-dialog ic-editor', 'aria-labelledby': 'draw-title', lang: localeTag() });
     const library = h('aside', { class: 'draw-library', 'aria-label': t('draw.symbols') }, search, category, list);
     const side = h('aside', { class: 'draw-side' }, h('h3', {}, t('draw.objects')), objects);
     // DRAW-022: panels over the drawing, shown on demand (hidden at first over a PDF page).
@@ -1567,7 +1602,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
         } catch { if (!controller.signal.aborted && mermaidDialog) message.textContent = 'Unable to render a safe Mermaid preview. The previous preview is unchanged.'; }
         finally { if (mermaidDialog && mermaidAbort === controller) submit.disabled = false; }
       })(); }, { text: 'Render and save' });
-      mermaidDialog = h('dialog', { class: 'dialog draw-mermaid-dialog', 'aria-label': 'Mermaid diagram' }, h('h2', {}, 'Mermaid diagram'), input, message, h('div', { class: 'dialog-actions' }, cancel, keep, submit));
+      mermaidDialog = h('dialog', { class: 'dialog draw-mermaid-dialog ic-editor', 'aria-label': 'Mermaid diagram' }, h('h2', {}, 'Mermaid diagram'), input, message, h('div', { class: 'dialog-actions' }, cancel, keep, submit));
       mermaidDialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
       dialog.append(mermaidDialog); mermaidDialog.showModal(); input.focus();
     };
@@ -1726,7 +1761,7 @@ export function editDrawing(host: HTMLElement, initial?: Drawing, options: DrawO
     anyInput.addEventListener('change', () => pickColour(anyInput.value));
     const widthDots = SKETCH_WIDTHS.map((w) => {
       const b = sketchButton(t('draw.sketch.width', { n: w }), () => pickWidth(w), '', { className: 'draw-dot' });
-      b.style.setProperty('--dot', `${Math.round(3 + w)}px`);
+      b.style.setProperty('--dot', `${widthDot(w)}px`);
       b.dataset.width = String(w);
       return b;
     });

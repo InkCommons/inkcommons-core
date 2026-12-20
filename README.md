@@ -2,7 +2,7 @@
 
 Shared, experimental browser-oriented drawing and handwriting components, licensed under MIT. Applications provide their own storage, note integration, lifecycle, and permissions.
 
-The main entry exports an InkML codec for freehand strokes. The `@inkcommons/core/editor` entry exports the drawing editor, SVG and InkML handling, and timing flattening. Applications can load `@inkcommons/core/editor/styles.css` and `@inkcommons/core/editor/timeline.css` in an isolated editor surface.
+The main entry exports an InkML codec for freehand strokes. The `@inkcommons/core/editor` entry exports the drawing editor, SVG and InkML handling, and timing flattening. Applications can load `@inkcommons/core/editor/styles.css` and `@inkcommons/core/editor/timeline.css` in an isolated editor surface. A host that opens the editor in its own page loads `@inkcommons/core/editor/host.css` instead (see "Embedding in a host page").
 
 The full InkML serializer supports coordinates, optional pressure, stroke-local timing, tilt and session offsets. Compact serialization drops timing and tilt. The parser normalizes some device coordinates and pressure and does not preserve all InkML constructs; do not treat it as a lossless editor for arbitrary InkML. The model and API are experimental. The codec and editor currently use separate models; the stroke codec must not be used to rewrite a composite drawing. The editor accepts an optional abort signal.
 
@@ -43,6 +43,24 @@ Highlighter strokes (`highlight: true`) are composited below the ink, whatever t
 - An SVG written now lists the highlighter strokes first in its body. An SVG written before, with the shapes in stored order, still opens for editing (`isWriterSvg`) and is previewed in the new order; once edited it is saved in the new order.
 - InkML marks a highlighter trace with the brush property `highlighter` set to `true`. Ink without highlighter strokes is written as before. Older ink did not keep the mark: its highlighter strokes open as translucent pen strokes in trace order.
 - With a pen and the pressure setting on, a highlighter stroke's width follows the pressure, as a pen stroke's does (DRAW-023).
+
+### Embedding in a host page
+
+- **Styles.** Load `@inkcommons/core/editor/host.css` only (not `styles.css` nor `timeline.css`). It is generated from both at build time with every rule confined to the editor's own elements: each dialog the editor adds to the page has the class `ic-editor`, and every selector matches only that element or what it contains. The page's `html`, `body`, buttons, inputs and focus ring are left alone; the build fails if a selector could match anything else. The theme variables (`--accent`, `--surface`, `--border`…) are set on `.ic-editor`, which a host may override; the editor follows `data-theme="dark"`/`"light"` on the root element, otherwise the system's colour scheme.
+- **Language.** Pass `locale: 'en' | 'fr' | 'zh'` (or a tag such as `fr-CA`) to `editDrawing`/`editDrawingResult`, or call `setEditorLocale(tag)` once. Nothing is stored and the page's `lang` is not changed; the editor's dialog carries its own `lang`. A language the editor does not have changes nothing; without the option the editor keeps its language (English unless set).
+- **Paper.** `paper` (the host's default, shown when a drawing has none), `papers: standardPapers()` (the paper menu) and `onPaperChange` (called when the user keeps a drawing with another paper). A host that keeps one paper per vault stores the `Paper` object as JSON, reads it back with `normalizePaper`, and decides in `onPaperChange` whether the choice becomes the vault's.
+- **Preferences.** With `@inkcommons/core/editor/host`, pass an `EditorStorage` to keep the pressure choice of the sketch bar.
+- **Pen pressure.** A pen whose browser reports it as a mouse (WebKit on macOS with a pen tablet) records pressure and tilt like a pen as soon as a stroke's pressure takes a value other than 0, 0.5 and 1, the constants of a mouse; until then they are kept aside, so the stroke gets them from its first point. A real mouse records neither.
+
+```ts
+import { editDrawing, standardPapers, normalizePaper } from '@inkcommons/core/editor/host';
+import '@inkcommons/core/editor/host.css';
+
+const text = await editDrawing(host, source, {
+  locale: appLanguage, storage, paper: normalizePaper(vault.paper), papers: standardPapers(),
+  onPaperChange: (paper) => { vault.paper = paper; },
+});
+```
 
 ### Paper backgrounds
 

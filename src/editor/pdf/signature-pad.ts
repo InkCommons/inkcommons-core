@@ -60,7 +60,7 @@ export function captureSignature(host: HTMLElement, storage?: EditorStorage): Pr
       empty = false;
     };
 
-    const dialog = h('dialog', { class: 'dialog signature-dialog', 'aria-labelledby': 'sig-title' });
+    const dialog = h('dialog', { class: 'dialog signature-dialog ic-editor', 'aria-labelledby': 'sig-title' });
     // PDF-014: remembered on this device only when the box is ticked.
     const remember = h('input', { type: 'checkbox' });
     const saved = loadSignature(storage);

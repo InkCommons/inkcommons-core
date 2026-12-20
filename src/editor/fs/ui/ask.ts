@@ -55,7 +55,7 @@ function ask<T>(question: string, body: HTMLElement[], how: Answers<T>): Promise
       form.prepend(label);
     }
     label.id = `ask-${++count}`;
-    const dialog = el('dialog', 'dialog ask-dialog');
+    const dialog = el('dialog', 'dialog ask-dialog ic-editor');
     dialog.setAttribute('aria-labelledby', label.id);
     dialog.append(form);
     let done = false;

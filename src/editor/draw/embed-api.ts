@@ -2,7 +2,7 @@
  * EMBED-022: the drawing editor for a host application, on the text of an SVG
  * or InkML file the host reads and writes itself.
  */
-import { t } from '../i18n';
+import { setEditorLocale, t } from '../i18n';
 import type { EditorStorage } from '../app/storage';
 import type { MermaidRenderer } from './mermaid';
 import type { Tool } from './editor';
@@ -39,6 +39,12 @@ export interface HostDrawOptions {
   papers?: Paper[];
   /** Called when the drawing is kept with another paper than at opening; InkML cannot hold the paper. */
   onPaperChange?: (paper: Paper) => void;
+  /**
+   * EMBED-027: the language of the editor's interface ('en', 'fr', 'zh', or a
+   * tag such as 'fr-CA'), without storage; see `setEditorLocale`. When absent,
+   * the editor keeps the language it has.
+   */
+  locale?: string;
   /** Cancel an open editor when the host is unloaded or revoked. */
   signal?: AbortSignal;
   /** Open the source-preserving ordinal timeline for a flat, untimed XY InkML file. */
@@ -98,6 +104,7 @@ function writerFormat(d: Drawing, source: string): 'compact' | 'full' | null {
  * the original capture format. Unsupported sources reject before editing.
  */
 export async function editDrawing(host: HTMLElement, text: string | null, options: HostDrawOptions = {}): Promise<string | null> {
+  if (options.locale) setEditorLocale(options.locale);
   const ink = !!text?.trim() && drawingFormat(text!) === 'inkml';
   let initial: Drawing | null | undefined;
   let compact = options.ink === 'compact';
@@ -190,6 +197,7 @@ export type DrawingEditResult =
 
 /** DRAW-038: edit only sources that the chosen editor can preserve. */
 export async function editDrawingResult(host: HTMLElement, source: string | null, options: HostDrawOptions = {}): Promise<DrawingEditResult> {
+  if (options.locale) setEditorLocale(options.locale);
   const format = source === null ? null : drawingFormat(source);
   const unsupported = () => new Error(t('draw.unsupportedEdit'));
   let initial: Drawing | undefined;

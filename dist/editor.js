@@ -12507,6 +12507,22 @@ var init_shortcut_keys = __esm({
 });
 
 // src/editor/i18n/index.ts
+function supportedLocale(tag) {
+  if (typeof tag !== "string") return void 0;
+  const base = tag.toLowerCase().split("-")[0];
+  return base === "en" || base === "fr" || base === "zh" ? base : void 0;
+}
+function localeTag(locale = current) {
+  return HTML_LANG[locale];
+}
+function setEditorLocale(tag) {
+  const locale = supportedLocale(tag);
+  if (locale && locale !== current) {
+    current = locale;
+    for (const l of listeners) l(locale);
+  }
+  return current;
+}
 function getLocale() {
   return current;
 }
@@ -12514,7 +12530,7 @@ function t(key2, params = {}) {
   const template = CATALOGS[current][key2] ?? en[key2] ?? key2;
   return shortcuts(template.replace(/\{(\w+)\}/g, (m, name) => name in params ? String(params[name]) : m));
 }
-var CATALOGS, current;
+var LOCALES, CATALOGS, HTML_LANG, current, listeners;
 var init_i18n = __esm({
   "src/editor/i18n/index.ts"() {
     "use strict";
@@ -12522,8 +12538,15 @@ var init_i18n = __esm({
     init_fr();
     init_zh();
     init_shortcut_keys();
+    LOCALES = [
+      { code: "en", label: "English" },
+      { code: "fr", label: "Fran\xE7ais" },
+      { code: "zh", label: "\u7B80\u4F53\u4E2D\u6587" }
+    ];
     CATALOGS = { en, fr, zh };
+    HTML_LANG = { en: "en", fr: "fr", zh: "zh-Hans" };
     current = "en";
+    listeners = /* @__PURE__ */ new Set();
   }
 });
 
@@ -13242,7 +13265,7 @@ function captureSignature(host, storage) {
       ctx.drawImage(bitmap, (canvas.width - w) / 2, (canvas.height - hh) / 2, w, hh);
       empty = false;
     };
-    const dialog = h("dialog", { class: "dialog signature-dialog", "aria-labelledby": "sig-title" });
+    const dialog = h("dialog", { class: "dialog signature-dialog ic-editor", "aria-labelledby": "sig-title" });
     const remember = h("input", { type: "checkbox" });
     const saved = loadSignature(storage);
     const done = (value) => {
@@ -13413,11 +13436,12 @@ function outlinePath(points, pressure, width) {
   const cap = (r, to) => `A${r2(r)} ${r2(r)} 0 0 1 ${pt(to)}`;
   return `M${pt(left[0])}${side(left)}${cap(radii[last2], right[last2])}${side([...right].reverse())}${cap(radii[0], left[0])}Z`;
 }
-var NOMINAL_PRESSURE, clamp, r2, pt;
+var NOMINAL_PRESSURE, sensedPressure, clamp, r2, pt;
 var init_pressure = __esm({
   "src/editor/draw/pressure.ts"() {
     "use strict";
     NOMINAL_PRESSURE = 0.5;
+    sensedPressure = (p) => Number.isFinite(p) && p > 0 && p < 1 && p !== NOMINAL_PRESSURE;
     clamp = (p) => Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : NOMINAL_PRESSURE;
     r2 = (v) => String(Math.round(v * 100) / 100);
     pt = ([x, y]) => `${r2(x)} ${r2(y)}`;
@@ -14537,7 +14561,7 @@ function ask(question, body, how) {
       form.prepend(label);
     }
     label.id = `ask-${++count}`;
-    const dialog = el("dialog", "dialog ask-dialog");
+    const dialog = el("dialog", "dialog ask-dialog ic-editor");
     dialog.setAttribute("aria-labelledby", label.id);
     dialog.append(form);
     let done = false;
@@ -14998,7 +15022,7 @@ async function editInkTimeline(host, text, title, allowRemove = false, signal) {
     throw new Error(t("ink.unsupported"));
   }
   const label = title ?? t("ink.timeline");
-  const dialog = h("dialog", { class: "ink-timeline", "aria-label": label });
+  const dialog = h("dialog", { class: "ink-timeline ic-editor", "aria-label": label });
   const canvas = svg("svg", { role: "img", "aria-label": t("ink.preview") });
   const field = h("textarea", { rows: 3, spellcheck: "false" });
   const order = h("select");
@@ -15606,7 +15630,7 @@ function lassoPick(shapes, loop, boxOf) {
     return !!b && insideLoop([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], loop);
   }).map((s) => s.id);
 }
-var SKETCH_COLOURS, SKETCH_WIDTHS, PRESSURE_KEY, MIN_ZOOM, MAX_ZOOM;
+var SKETCH_COLOURS, SKETCH_WIDTHS, SKETCH_START_WIDTH, widthDot, PRESSURE_KEY, MIN_ZOOM, MAX_ZOOM;
 var init_sketch = __esm({
   "src/editor/draw/sketch.ts"() {
     "use strict";
@@ -15622,7 +15646,9 @@ var init_sketch = __esm({
       { colour: "#8e24aa", name: "draw.sketch.purple" },
       { colour: "#000000", name: "draw.sketch.black" }
     ];
-    SKETCH_WIDTHS = [2, 4, 8, 16];
+    SKETCH_WIDTHS = [0.5, 1, 2, 4, 8, 16];
+    SKETCH_START_WIDTH = 2;
+    widthDot = (w) => Math.round(w < 2 ? 1 + 2 * w : 3 + w);
     PRESSURE_KEY = "pwo.draw.pressure";
     MIN_ZOOM = 0.1;
     MAX_ZOOM = 8;
@@ -49994,6 +50020,7 @@ function symbolPreview(def) {
   return `<svg xmlns="${SVG_NS2}" viewBox="${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}" width="44" height="32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${def.body}</g></svg>`;
 }
 function editDrawing(host, initial, options = {}) {
+  if (options.locale) setEditorLocale(options.locale);
   return new Promise((resolve) => {
     let d = initial ? structuredClone(initial) : emptyDrawing();
     const timeSession = 1 + d.shapes.reduce((last2, s) => s.kind === "free" ? Math.max(last2, s.timeSession ?? 0) : last2, 0);
@@ -50023,7 +50050,8 @@ function editDrawing(host, initial, options = {}) {
     let style = { stroke: "#000000", fill: "none", width: 1.5, dash: "", size: 16 };
     const sketch = !!options.sketch;
     let pressure = sketch ? pressurePreferred(options.storage) : true;
-    if (sketch) style.width = 2;
+    if (sketch) style.width = SKETCH_START_WIDTH;
+    const minFreeWidth = sketch ? Math.min(...SKETCH_WIDTHS) : 2;
     const svg2 = svgEl("svg", { class: "draw-stage", tabindex: 0, role: "application", "aria-roledescription": t("draw.canvas"), "aria-label": t("draw.canvas") });
     const paper = svgEl("rect", { x: 0, y: 0, fill: "#ffffff" });
     const ruling = svgEl("g", { class: "draw-paper", "pointer-events": "none" });
@@ -50415,12 +50443,11 @@ function editDrawing(host, initial, options = {}) {
           kind: "free",
           points: [p],
           ...st,
-          width: Math.max(2, style.width),
+          width: Math.max(minFreeWidth, style.width),
           timeSession,
           timeOffset: Math.round(e.timeStamp - firstPress),
           time: [0],
-          ...e.pointerType === "pen" ? { tilt: [tiltOf(e)] } : {},
-          ...e.pointerType === "pen" && pressure ? { pressure: [pressureOf(e)] } : {}
+          ...penSamples(e, pressure)
         };
       } else if (tool === "highlight") {
         firstPress ??= e.timeStamp;
@@ -50430,8 +50457,7 @@ function editDrawing(host, initial, options = {}) {
           timeSession,
           timeOffset: Math.round(e.timeStamp - firstPress),
           time: [0],
-          ...e.pointerType === "pen" ? { tilt: [tiltOf(e)] } : {},
-          ...e.pointerType === "pen" && pressure ? { pressure: [pressureOf(e)] } : {}
+          ...penSamples(e, pressure)
         };
       } else if (tool === "text") {
         const hit = target.closest("[data-id]")?.getAttribute("data-id") ?? shapeAt(p);
@@ -50442,9 +50468,9 @@ function editDrawing(host, initial, options = {}) {
           return openText(old, false);
         }
         const size = style.size;
-        const created = { id, kind: "text", x: at[0], y: snapPt([p[0], p[1] + size * 0.8], e.altKey || !d.grid)[1], text: "", size, fill: style.stroke };
-        d.shapes.push(created);
-        return openText(created, true);
+        const created2 = { id, kind: "text", x: at[0], y: snapPt([p[0], p[1] + size * 0.8], e.altKey || !d.grid)[1], text: "", size, fill: style.stroke };
+        d.shapes.push(created2);
+        return openText(created2, true);
       } else {
         const start = attachAt(p);
         const a = start?.at ?? at;
@@ -50453,17 +50479,31 @@ function editDrawing(host, initial, options = {}) {
         if (tool === "wire") Object.assign(shape, { wire: true, ortho: true, stroke: style.stroke, width: 1.5 });
       }
       d.shapes.push(shape);
-      drag = { kind: "create", shape, from: at, t0: e.timeStamp };
+      const created = { kind: "create", shape, from: at, t0: e.timeStamp };
+      if (shape.kind === "free" && e.pointerType === "mouse") created.probe = { pressure: [pressureOf(e)], tilt: [tiltOf(e)], sensed: sensedPressure(e.pressure) };
+      drag = created;
+      adoptProbe(created);
       render();
     });
-    const appendSamples = (s, e, t0) => {
+    const adoptProbe = (dr) => {
+      const s = dr.shape;
+      if (!dr.probe?.sensed || s.kind !== "free") return;
+      s.tilt = dr.probe.tilt;
+      if (pressure) s.pressure = dr.probe.pressure;
+      dr.probe = void 0;
+    };
+    const appendSamples = (dr, s, e) => {
       const box = svg2.getBoundingClientRect();
+      const probe = dr.probe;
       for (const sample of movesOf(e)) {
+        const p = sample.type === "pointerup" ? sample.pressure : pressureOf(sample);
         s.points.push(point(sample, box));
-        s.time?.push(Math.max(0, Math.round(sample.timeStamp - t0)));
-        s.pressure?.push(sample.type === "pointerup" ? sample.pressure : pressureOf(sample));
-        s.tilt?.push(tiltOf(sample));
+        s.time?.push(Math.max(0, Math.round(sample.timeStamp - dr.t0)));
+        (probe?.pressure ?? s.pressure)?.push(p);
+        (probe?.tilt ?? s.tilt)?.push(tiltOf(sample));
+        if (probe && sample.type !== "pointerup") probe.sensed ||= sensedPressure(sample.pressure);
       }
+      adoptProbe(dr);
     };
     svg2.addEventListener("pointermove", (e) => {
       if (!drag) {
@@ -50523,8 +50563,14 @@ function editDrawing(host, initial, options = {}) {
           if (s.time) s.time = [0, Math.max(0, Math.round(e.timeStamp - drag.t0))];
           if (s.tilt) s.tilt = [s.tilt[0], tiltOf(e)];
           if (s.pressure) s.pressure = [s.pressure[0], pressureOf(e)];
+          if (drag.probe) {
+            drag.probe.pressure = [drag.probe.pressure[0], pressureOf(e)];
+            drag.probe.tilt = [drag.probe.tilt[0], tiltOf(e)];
+            drag.probe.sensed ||= sensedPressure(e.pressure);
+            adoptProbe(drag);
+          }
         } else if (s.kind === "free") {
-          appendSamples(s, e, drag.t0);
+          appendSamples(drag, s, e);
           return drawStroke(s);
         } else if (s.kind === "line") {
           const end = attachAt(p)?.at ?? q;
@@ -50594,7 +50640,7 @@ function editDrawing(host, initial, options = {}) {
       }
       if (dr.kind === "create") {
         const s = dr.shape;
-        if (s.kind === "free" && s.time && e.type === "pointerup") appendSamples(s, e, dr.t0);
+        if (s.kind === "free" && s.time && e.type === "pointerup") appendSamples(dr, s, e);
         const tiny = (s.kind === "rect" || s.kind === "ellipse") && (s.w < 2 || s.h < 2) || s.kind === "line" && s.points.length === 2 && s.points[0][0] === s.points[1][0] && s.points[0][1] === s.points[1][1] || s.kind === "free" && s.points.length < 2;
         if (tiny) {
           remove(d, [s.id]);
@@ -51232,7 +51278,7 @@ function editDrawing(host, initial, options = {}) {
     };
     const netlistBtn = named(button(t("draw.netlist"), () => void exportNetlist(), { title: t("draw.netlistTitle") }));
     const bomBtn = named(button(t("draw.bom"), () => void exportBom(), { title: t("draw.bomTitle") }));
-    const dialog = h("dialog", { class: "dialog draw-dialog", "aria-labelledby": "draw-title" });
+    const dialog = h("dialog", { class: "dialog draw-dialog ic-editor", "aria-labelledby": "draw-title", lang: localeTag() });
     const library = h("aside", { class: "draw-library", "aria-label": t("draw.symbols") }, search, category, list);
     const side2 = h("aside", { class: "draw-side" }, h("h3", {}, t("draw.objects")), objects);
     const panelToggle = (panel, label, text) => {
@@ -51334,7 +51380,7 @@ function editDrawing(host, initial, options = {}) {
           }
         })();
       }, { text: "Render and save" });
-      mermaidDialog = h("dialog", { class: "dialog draw-mermaid-dialog", "aria-label": "Mermaid diagram" }, h("h2", {}, "Mermaid diagram"), input, message, h("div", { class: "dialog-actions" }, cancel, keep, submit));
+      mermaidDialog = h("dialog", { class: "dialog draw-mermaid-dialog ic-editor", "aria-label": "Mermaid diagram" }, h("h2", {}, "Mermaid diagram"), input, message, h("div", { class: "dialog-actions" }, cancel, keep, submit));
       mermaidDialog.addEventListener("cancel", (event) => {
         event.preventDefault();
         close();
@@ -51492,7 +51538,7 @@ function editDrawing(host, initial, options = {}) {
     anyInput.addEventListener("change", () => pickColour(anyInput.value));
     const widthDots = SKETCH_WIDTHS.map((w) => {
       const b = sketchButton(t("draw.sketch.width", { n: w }), () => pickWidth(w), "", { className: "draw-dot" });
-      b.style.setProperty("--dot", `${Math.round(3 + w)}px`);
+      b.style.setProperty("--dot", `${widthDot(w)}px`);
       b.dataset.width = String(w);
       return b;
     });
@@ -51658,7 +51704,7 @@ function simplify(points, tolerance) {
   if (max <= tolerance) return [a, b];
   return [...simplify(points.slice(0, index2 + 1), tolerance).slice(0, -1), ...simplify(points.slice(index2), tolerance)];
 }
-var TEXT_SIZES, SVG_NS2, svgEl, CATEGORIES, ATTACH, ERASER, isPenEraser, tiltOf, pressureOf, movesOf, paperIds;
+var TEXT_SIZES, SVG_NS2, svgEl, CATEGORIES, ATTACH, ERASER, isPenEraser, tiltOf, pressureOf, penSamples, movesOf, paperIds;
 var init_editor = __esm({
   "src/editor/draw/editor.ts"() {
     "use strict";
@@ -51694,6 +51740,7 @@ var init_editor = __esm({
     isPenEraser = (e) => (e.buttons & 32) !== 0 || e.pointerType === "pen" && e.button === 5;
     tiltOf = (e) => [Math.round(e.tiltX || 0), Math.round(e.tiltY || 0)];
     pressureOf = (e) => e.pressure > 0 ? Math.round(Math.min(1, e.pressure) * 100) / 100 : NOMINAL_PRESSURE;
+    penSamples = (e, pressure) => e.pointerType === "pen" ? { tilt: [tiltOf(e)], ...pressure ? { pressure: [pressureOf(e)] } : {} } : {};
     movesOf = (e) => {
       const all = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
       return all.length ? all : [e];
@@ -51739,6 +51786,7 @@ function writerFormat(d, source) {
   return encodeInkml(d) === bare ? "full" : null;
 }
 async function editDrawing2(host, text, options = {}) {
+  if (options.locale) setEditorLocale(options.locale);
   const ink = !!text?.trim() && drawingFormat(text) === "inkml";
   let initial;
   let compact = options.ink === "compact";
@@ -51804,6 +51852,7 @@ function drawingContent(source) {
   return "unsupported";
 }
 async function editDrawingResult(host, source, options = {}) {
+  if (options.locale) setEditorLocale(options.locale);
   const format = source === null ? null : drawingFormat(source);
   const unsupported2 = () => new Error(t("draw.unsupportedEdit"));
   let initial;
@@ -52085,6 +52134,7 @@ init_svg();
 init_inkml();
 init_model();
 init_paper();
+init_i18n();
 init_mermaid();
 
 // src/recognition-api.ts
@@ -52092,6 +52142,7 @@ init_recognition();
 init_recognition_ink();
 init_inkml_profile();
 export {
+  LOCALES as EDITOR_LOCALES,
   PAPER_COLOURS,
   PAPER_COLOURS_DARK,
   PAPER_KINDS,
@@ -52105,6 +52156,7 @@ export {
   drawingSvg,
   editDrawing2 as editDrawing,
   editDrawingResult,
+  getLocale as editorLocale,
   emptyDrawing,
   flattenInkTiming,
   fromInkml,
@@ -52119,6 +52171,7 @@ export {
   readInkmlAnnotations,
   readRecognitionInk,
   samePaper,
+  setEditorLocale,
   standardPaper,
   standardPapers,
   toInkml,

@@ -18,8 +18,18 @@ export const SKETCH_COLOURS: readonly { colour: string; name: string }[] = [
   { colour: '#000000', name: 'draw.sketch.black' },
 ];
 
-/** DRAW-027: the widths of the bar. */
-export const SKETCH_WIDTHS: readonly number[] = [2, 4, 8, 16];
+/**
+ * DRAW-027: the widths of the bar. 0.5 and 1 are a fine pen on ruled paper
+ * (an 8 mm ruling is about 30 units high); 2, the width a sketch starts with.
+ * A saved stroke keeps its own width: the list only offers widths.
+ */
+export const SKETCH_WIDTHS: readonly number[] = [0.5, 1, 2, 4, 8, 16];
+
+/** DRAW-027: the width a sketch starts with. */
+export const SKETCH_START_WIDTH = 2;
+
+/** DRAW-027: the diameter of the dot of a width on the bar, in pixels: as before from 2 up, and apart below. */
+export const widthDot = (w: number): number => Math.round(w < 2 ? 1 + 2 * w : 3 + w);
 
 /** DRAW-027: where the pressure choice is kept on the device. */
 export const PRESSURE_KEY = 'pwo.draw.pressure';
