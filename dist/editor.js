@@ -12486,15 +12486,15 @@ var init_zh = __esm({
 function applePlatform(platform = typeof navigator === "undefined" ? void 0 : navigator.platform) {
   return /Mac|iP(hone|[oa]d)/.test(platform ?? "");
 }
-function appleShortcuts(text) {
-  return text.replace(SHORTCUT, (_m, before, mods) => {
+function appleShortcuts(text2) {
+  return text2.replace(SHORTCUT, (_m, before, mods) => {
     const symbols = [...new Set(mods.split("+").filter(Boolean).map((m) => SYMBOL[m]))];
     return before + symbols.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join("");
   });
 }
-function shortcuts(text) {
+function shortcuts(text2) {
   apple ??= applePlatform();
-  return apple && text.includes("+") ? appleShortcuts(text) : text;
+  return apple && text2.includes("+") ? appleShortcuts(text2) : text2;
 }
 var SYMBOL, ORDER, SHORTCUT, apple;
 var init_shortcut_keys = __esm({
@@ -12551,8 +12551,8 @@ var init_i18n = __esm({
 });
 
 // src/editor/draw/digest.ts
-function sha256(text) {
-  const data = new TextEncoder().encode(text);
+function sha256(text2) {
+  const data = new TextEncoder().encode(text2);
   const bits = data.length * 8;
   const blocks = Math.ceil((data.length + 9) / 64);
   const bytes = new Uint8Array(blocks * 64);
@@ -12587,8 +12587,8 @@ function canonicalAttrs(el2) {
 }
 function canonicalNode(node) {
   if (node.nodeType === 3 || node.nodeType === 4) {
-    const text = (node.nodeValue ?? "").replace(/\s+/g, " ").trim();
-    return text ? esc(text) : "";
+    const text2 = (node.nodeValue ?? "").replace(/\s+/g, " ").trim();
+    return text2 ? esc(text2) : "";
   }
   if (node.nodeType !== 1) return "";
   const el2 = node;
@@ -12724,10 +12724,10 @@ function languageTag(value) {
 function fields(value, ...keys) {
   return typeof value === "object" && value !== null && !Array.isArray(value) && Object.keys(value).length === keys.length && keys.every((k) => Object.hasOwn(value, k));
 }
-function validSpans(spans, text, counts) {
+function validSpans(spans, text2, counts) {
   if (!Array.isArray(spans)) return false;
   if (!spans.length) return true;
-  const length = Array.from(text).length;
+  const length = Array.from(text2).length;
   for (const span of spans) {
     if (!fields(span, "kind", "chars", "ink")) return false;
     const { kind, chars: chars3, ink } = span;
@@ -12768,7 +12768,7 @@ function inkRoot(source) {
   }
   return root;
 }
-function sourceTraces(root, { samples, allowEmpty } = {}) {
+function sourceTraces(root, { samples, texts, allowEmpty } = {}) {
   const ids = /* @__PURE__ */ new Set();
   for (const el2 of [root, ...root.getElementsByTagName("*")]) {
     const id = xmlId(el2);
@@ -12825,6 +12825,7 @@ function sourceTraces(root, { samples, allowEmpty } = {}) {
       });
     }
     samples?.push(stroke2);
+    texts?.push(channels.join(" ") + "\n" + (el2.textContent ?? ""));
     counts.push(points.length);
     traceIds.push(xmlId(el2));
   }
@@ -12904,8 +12905,8 @@ function annotations(root) {
       if (type !== PROFILE) delete values2[type];
     } else if (type !== PROFILE) {
       const key2 = type;
-      const text = el2.textContent ?? "";
-      if (validPlain(key2, text)) values2[key2] = text;
+      const text2 = el2.textContent ?? "";
+      if (validPlain(key2, text2)) values2[key2] = text2;
       else invalid = true;
     }
   }
@@ -12928,26 +12929,26 @@ function readInkmlAnnotations(source) {
   return annotations(inkRoot(source)).values;
 }
 function childRanges(source, root) {
-  const ranges = /* @__PURE__ */ new Map();
+  const ranges2 = /* @__PURE__ */ new Map();
   const tags2 = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<(?:[^<>"']|"[^"]*"|'[^']*')*>/g;
   let depth = 0, start = 0, content = 0;
-  for (const { 0: tag, index: index2 } of source.matchAll(tags2)) {
+  for (const { 0: tag, index: index3 } of source.matchAll(tags2)) {
     if (tag.startsWith("<!") || tag.startsWith("<?")) continue;
     if (tag.startsWith("</")) depth--;
     else {
       if (depth === 1) {
-        start = index2;
-        content = index2 + tag.length;
+        start = index3;
+        content = index3 + tag.length;
       }
       if (!tag.endsWith("/>")) {
         depth++;
         continue;
       }
     }
-    if (depth === 1) ranges.set(root.children[ranges.size], { start, content, end: index2 + tag.length });
+    if (depth === 1) ranges2.set(root.children[ranges2.size], { start, content, end: index3 + tag.length });
   }
-  if (depth || ranges.size !== root.children.length) throw new Error("Cannot locate InkML annotations");
-  return ranges;
+  if (depth || ranges2.size !== root.children.length) throw new Error("Cannot locate InkML annotations");
+  return ranges2;
 }
 function updateInkmlProfile(source, update) {
   const root = inkRoot(source);
@@ -12978,14 +12979,14 @@ function updateInkmlProfile(source, update) {
   const payload = encode(profile);
   if (!previous || encode(previous) !== payload) changes.set(PROFILE, payload);
   if (!changes.size) return source;
-  const ranges = childRanges(source, root);
+  const ranges2 = childRanges(source, root);
   const name = root.prefix ? root.prefix + ":annotation" : "annotation";
   const edits = [];
   let added = "";
   for (const [type, value] of changes) {
     const el2 = elements.get(type);
     if (el2) {
-      const { start, content, end } = ranges.get(el2);
+      const { start, content, end } = ranges2.get(el2);
       const open = source.slice(start, content).replace(/\/>$/, ">");
       edits.push([start, end, value === null ? "" : open + escape(value) + `</${el2.tagName}>`]);
     } else if (value !== null) {
@@ -12993,7 +12994,7 @@ function updateInkmlProfile(source, update) {
       added += `<${name} type="${type}"${encoding}>${escape(value)}</${name}>`;
     }
   }
-  const first = ranges.get(root.firstElementChild).start;
+  const first = ranges2.get(root.firstElementChild).start;
   if (added) edits.push([first, first, added]);
   for (const [start, end, xml] of edits.sort((a, b) => b[0] - a[0])) {
     source = source.slice(0, start) + xml + source.slice(end);
@@ -13011,9 +13012,9 @@ function invalidateProfile(root, profile) {
   else profile.textContent = encode({ version: 1, traceIds: idTable(traceIds), truthSpans: [], recognition: null });
 }
 function withoutAnnotations(source, root) {
-  const ranges = childRanges(source, root);
+  const ranges2 = childRanges(source, root);
   let bare = "", offset = 0;
-  for (const [el2, { start, end }] of ranges) {
+  for (const [el2, { start, end }] of ranges2) {
     if (el2.namespaceURI === INKML_NS2 && el2.localName === "annotation") {
       bare += source.slice(offset, start);
       offset = end;
@@ -13057,6 +13058,9 @@ function saveProfiledDrawing(d, original, compact, generate) {
   const target = inkRoot(xml);
   const first = target.firstChild;
   for (const el2 of [...root.children]) {
+    if (el2.localName === "annotation" && el2.getAttribute("type") === "inkcommons-math") {
+      throw new Error("Cannot transfer maths regions to regenerated strokes");
+    }
     if (el2.localName === "annotation" || el2.localName === "annotationXML") {
       target.insertBefore(el2, first);
     } else if (el2.getElementsByTagNameNS(INKML_NS2, "annotation").length || el2.getElementsByTagNameNS(INKML_NS2, "annotationXML").length) {
@@ -13217,10 +13221,10 @@ function captureSignature(host, storage) {
     const canvas = h("canvas", { class: "signature-canvas", width: "600", height: "200", "aria-label": t("sig.area") });
     const ctx = canvas.getContext("2d");
     let drawing = false;
-    let empty = true;
+    let empty2 = true;
     const clear = () => {
       ctx?.clearRect(0, 0, canvas.width, canvas.height);
-      empty = true;
+      empty2 = true;
     };
     const point = (e) => {
       const r = canvas.getBoundingClientRect();
@@ -13242,7 +13246,7 @@ function captureSignature(host, storage) {
       if (e.pointerType === "pen") ctx.lineWidth = Math.max(1.5, e.pressure * 5);
       ctx.lineTo(...point(e));
       ctx.stroke();
-      empty = false;
+      empty2 = false;
     });
     const stop = () => {
       drawing = false;
@@ -13263,7 +13267,7 @@ function captureSignature(host, storage) {
       const w = bitmap.width * scale2;
       const hh = bitmap.height * scale2;
       ctx.drawImage(bitmap, (canvas.width - w) / 2, (canvas.height - hh) / 2, w, hh);
-      empty = false;
+      empty2 = false;
     };
     const dialog = h("dialog", { class: "dialog signature-dialog ic-editor", "aria-labelledby": "sig-title" });
     const remember = h("input", { type: "checkbox" });
@@ -13284,7 +13288,7 @@ function captureSignature(host, storage) {
       })
     ) : void 0;
     const finish = async (ok) => {
-      if (!ok || empty) {
+      if (!ok || empty2) {
         dialog.close();
         dialog.remove();
         resolve(null);
@@ -13506,13 +13510,13 @@ function runsToHtml(runs, scale2) {
 }
 function runsFromHtml(root, scale2, base) {
   const out2 = [];
-  const push = (text, look) => {
-    out2.push({ text, ...look });
+  const push = (text2, look) => {
+    out2.push({ text: text2, ...look });
   };
   const walk = (node, look) => {
     if (node.nodeType === Node.TEXT_NODE) {
-      const text = (node.textContent ?? "").replace(/ /g, " ");
-      if (text) push(text, look);
+      const text2 = (node.textContent ?? "").replace(/ /g, " ");
+      if (text2) push(text2, look);
       return;
     }
     if (!(node instanceof HTMLElement)) return;
@@ -13582,7 +13586,7 @@ var init_symbols = __esm({
       return `<path d="${d}"/>`;
     };
     C = (x, y, r, fill2 = false) => `<circle cx="${x}" cy="${y}" r="${r}"${fill2 ? ' fill="currentColor"' : ""}/>`;
-    T = (x, y, text, size = 10) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="currentColor" stroke="none">${text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</text>`;
+    T = (x, y, text2, size = 10) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="currentColor" stroke="none">${text2.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</text>`;
     arrowHead = (x, y, angle, size = 5) => {
       const a = angle * Math.PI / 180;
       const p = (da) => `${(x - size * Math.cos(a + da)).toFixed(1)} ${(y - size * Math.sin(a + da)).toFixed(1)}`;
@@ -14234,8 +14238,8 @@ function encodeInkml(d, options = {}) {
 ${ink}
 `;
 }
-function isInkml(text) {
-  return INKML_START.test(text);
+function isInkml(text2) {
+  return INKML_START.test(text2);
 }
 function readFormat(el2) {
   const channels = [...kids(el2, "channel"), ...kids(el2, "intermittentChannels").flatMap((c) => kids(c, "channel"))].map((c) => {
@@ -14244,12 +14248,12 @@ function readFormat(el2) {
   });
   return { channels };
 }
-function readTrace(text, count2) {
+function readTrace(text2, count2) {
   const mode = Array(count2).fill("!");
   const last2 = Array(count2).fill(0);
   const speed = Array(count2).fill(0);
   const out2 = [];
-  for (const raw of text.split(",")) {
+  for (const raw of text2.split(",")) {
     if (!raw.trim()) continue;
     const point = [];
     let i2 = 0;
@@ -14281,8 +14285,8 @@ function readTrace(text, count2) {
   }
   return out2;
 }
-function fromInkml(text, options = {}) {
-  const doc = new DOMParser().parseFromString(text, "application/xml");
+function fromInkml(text2, options = {}) {
+  const doc = new DOMParser().parseFromString(text2, "application/xml");
   const root = doc.documentElement;
   if (root.localName !== "ink" || doc.querySelector("parsererror")) throw new Error("Not an InkML file");
   const formats = /* @__PURE__ */ new Map();
@@ -14389,7 +14393,7 @@ function fromInkml(text, options = {}) {
     if (originY) d2.originY = originY;
     d2.showGrid = false;
     for (const s of strokes) d2.shapes.push({ id: newId(d2), ...s });
-    rememberProfile(d2, root, text);
+    rememberProfile(d2, root, text2);
     return d2;
   }
   const extent = Math.max(x1 - x0, y1 - y0);
@@ -14399,7 +14403,7 @@ function fromInkml(text, options = {}) {
   const d = strokes.length ? emptyDrawing(Math.max(50, Math.ceil(x1 * scale2 + dx + 20)), Math.max(50, Math.ceil(y1 * scale2 + dy + 20))) : emptyDrawing();
   d.showGrid = false;
   for (const s of strokes) d.shapes.push({ id: newId(d), ...s });
-  rememberProfile(d, root, text);
+  rememberProfile(d, root, text2);
   return d;
 }
 var INKML_NS3, INKML_TYPE, esc3, n, n1, CHANNEL_ATTRS, channelAttrs, traceFormat, idOf, ref, kids, round;
@@ -14432,16 +14436,16 @@ var init_inkml = __esm({
 });
 
 // src/editor/draw/ink-timeline.ts
-function timelinePoints(text) {
-  return text.split(",").map((pair) => {
+function timelinePoints(text2) {
+  return text2.split(",").map((pair) => {
     const parts = pair.trim().split(/\s+/);
     if (parts.length !== 2 || parts.some((p) => !number.test(p) || !Number.isFinite(Number(p)))) throw new Error("Invalid XY pair");
     return [Number(parts[0]), Number(parts[1])];
   });
 }
-function canEditInkTimeline(text) {
+function canEditInkTimeline(text2) {
   try {
-    new InkTimeline(text);
+    new InkTimeline(text2);
     return true;
   } catch {
     return false;
@@ -14495,32 +14499,32 @@ var init_ink_timeline = __esm({
       get traces() {
         return [...this.root.children].filter((c) => c.localName === "trace");
       }
-      move(index2, step) {
+      move(index3, step) {
         const traces = this.traces;
-        const trace = traces[index2];
-        const other = traces[index2 + step];
+        const trace = traces[index3];
+        const other = traces[index3 + step];
         if (!trace || !other) return;
         const marker = this.doc.createTextNode("");
         trace.replaceWith(marker);
         other.replaceWith(trace);
         marker.replaceWith(other);
       }
-      setPoints(index2, text) {
-        timelinePoints(text);
-        const trace = this.traces[index2];
+      setPoints(index3, text2) {
+        timelinePoints(text2);
+        const trace = this.traces[index3];
         if (!trace) throw new RangeError("Unknown trace");
-        if (trace.textContent !== text) trace.textContent = text;
+        if (trace.textContent !== text2) trace.textContent = text2;
       }
-      remove(index2) {
-        const trace = this.traces[index2];
+      remove(index3) {
+        const trace = this.traces[index3];
         if (!trace) throw new RangeError("Unknown trace");
         trace.remove();
       }
-      append(text) {
-        timelinePoints(text);
+      append(text2) {
+        timelinePoints(text2);
         const name = this.root.prefix ? this.root.prefix + ":trace" : "trace";
         const trace = this.doc.createElementNS(INKML_NS3, name);
-        trace.textContent = text;
+        trace.textContent = text2;
         this.root.append(trace);
       }
       serialize() {
@@ -14532,8 +14536,8 @@ var init_ink_timeline = __esm({
         if (!this.profile) return xml;
         const doc = this.doc.cloneNode(true);
         const copy = doc.documentElement;
-        const index2 = [...this.root.children].indexOf(this.profile);
-        invalidateProfile(copy, copy.children[index2]);
+        const index3 = [...this.root.children].indexOf(this.profile);
+        invalidateProfile(copy, copy.children[index3]);
         return new XMLSerializer().serializeToString(doc).replaceAll("\r", "&#13;");
       }
     };
@@ -14541,10 +14545,10 @@ var init_ink_timeline = __esm({
 });
 
 // src/editor/fs/ui/ask.ts
-function el(tag, className, text) {
+function el(tag, className, text2) {
   const e = document.createElement(tag);
   if (className) e.className = className;
-  if (text !== void 0) e.textContent = text;
+  if (text2 !== void 0) e.textContent = text2;
   return e;
 }
 function ask(question, body, how) {
@@ -14742,9 +14746,9 @@ function smoothPath(pts) {
   const last2 = pts[pts.length - 1];
   return `${d}L${n2(last2[0])} ${n2(last2[1])}`;
 }
-function textEl(x, y, text, size, color, anchor = "start", extra = "") {
-  const lines = text.split("\n");
-  const tspans = lines.length === 1 ? esc4(text) : lines.map((l, i2) => `<tspan x="${n2(x)}" dy="${i2 ? n2(size * 1.2) : 0}">${esc4(l)}</tspan>`).join("");
+function textEl(x, y, text2, size, color, anchor = "start", extra = "") {
+  const lines = text2.split("\n");
+  const tspans = lines.length === 1 ? esc4(text2) : lines.map((l, i2) => `<tspan x="${n2(x)}" dy="${i2 ? n2(size * 1.2) : 0}">${esc4(l)}</tspan>`).join("");
   return `<text x="${n2(x)}" y="${n2(y)}" font-size="${n2(size)}" fill="${esc4(color)}"${anchor === "start" ? "" : ` text-anchor="${anchor}"`}${extra}>${tspans}</text>`;
 }
 function richTextEl(s, extra) {
@@ -14770,7 +14774,7 @@ function symbolSvg(s) {
   const t2 = `translate(${n2(s.x)} ${n2(s.y)})${s.rot ? ` rotate(${s.rot})` : ""}${s.mirror ? " scale(-1 1)" : ""}`;
   let out2 = `<g data-id="${esc4(s.id)}" class="symbol" transform="${t2}" color="${esc4(color)}"${styleAttrs({ ...s, stroke: "currentColor" })} stroke-linejoin="round">${def?.body ?? '<rect x="-10" y="-10" width="20" height="20"/>'}</g>`;
   const box = bbox(s);
-  const label = (x, y, text, anchor) => textEl(x, y, text, 11, color, anchor, ` data-for="${esc4(s.id)}"`);
+  const label = (x, y, text2, anchor) => textEl(x, y, text2, 11, color, anchor, ` data-for="${esc4(s.id)}"`);
   if (def?.inside) {
     if (s.value) out2 += textEl(s.x, s.y + 4, s.value, 12, color, "middle", ` data-for="${esc4(s.id)}"`);
     return out2;
@@ -14939,8 +14943,8 @@ function importElement(el2, id) {
       return raw();
   }
 }
-function fromSvg(text, opts = {}) {
-  const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+function fromSvg(text2, opts = {}) {
+  const doc = new DOMParser().parseFromString(text2, "image/svg+xml");
   const root = doc.documentElement;
   if (root.localName !== "svg" || doc.querySelector("parsererror")) throw new Error("Not an SVG picture");
   const meta = opts.foreign ? null : root.querySelector(`metadata#${META2}`);
@@ -15014,10 +15018,10 @@ function frame(lines) {
   const pad = Math.max(5, Math.max(right - left, bottom - top) * 0.07);
   return [left - pad, top - pad, right - left + 2 * pad, bottom - top + 2 * pad];
 }
-async function editInkTimeline(host, text, title, allowRemove = false, signal) {
+async function editInkTimeline(host, text2, title, allowRemove = false, signal) {
   let ink;
   try {
-    ink = new InkTimeline(text);
+    ink = new InkTimeline(text2);
   } catch {
     throw new Error(t("ink.unsupported"));
   }
@@ -16015,11 +16019,11 @@ var require_trees = __commonJS({
         s.bi_valid += length;
       }
     }
-    function send_code2(s, c, tree) {
+    function send_code2(s, c, tree2) {
       send_bits2(
         s,
-        tree[c * 2],
-        tree[c * 2 + 1]
+        tree2[c * 2],
+        tree2[c * 2 + 1]
         /*.Len*/
       );
     }
@@ -16044,7 +16048,7 @@ var require_trees = __commonJS({
       }
     }
     function gen_bitlen2(s, desc) {
-      var tree = desc.dyn_tree;
+      var tree2 = desc.dyn_tree;
       var max_code = desc.max_code;
       var stree = desc.stat_desc.static_tree;
       var has_stree = desc.stat_desc.has_stree;
@@ -16060,15 +16064,15 @@ var require_trees = __commonJS({
       for (bits = 0; bits <= MAX_BITS2; bits++) {
         s.bl_count[bits] = 0;
       }
-      tree[s.heap[s.heap_max] * 2 + 1] = 0;
+      tree2[s.heap[s.heap_max] * 2 + 1] = 0;
       for (h2 = s.heap_max + 1; h2 < HEAP_SIZE2; h2++) {
         n5 = s.heap[h2];
-        bits = tree[tree[n5 * 2 + 1] * 2 + 1] + 1;
+        bits = tree2[tree2[n5 * 2 + 1] * 2 + 1] + 1;
         if (bits > max_length) {
           bits = max_length;
           overflow++;
         }
-        tree[n5 * 2 + 1] = bits;
+        tree2[n5 * 2 + 1] = bits;
         if (n5 > max_code) {
           continue;
         }
@@ -16077,7 +16081,7 @@ var require_trees = __commonJS({
         if (n5 >= base) {
           xbits = extra[n5 - base];
         }
-        f = tree[n5 * 2];
+        f = tree2[n5 * 2];
         s.opt_len += f * (bits + xbits);
         if (has_stree) {
           s.static_len += f * (stree[n5 * 2 + 1] + xbits);
@@ -16103,15 +16107,15 @@ var require_trees = __commonJS({
           if (m > max_code) {
             continue;
           }
-          if (tree[m * 2 + 1] !== bits) {
-            s.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
-            tree[m * 2 + 1] = bits;
+          if (tree2[m * 2 + 1] !== bits) {
+            s.opt_len += (bits - tree2[m * 2 + 1]) * tree2[m * 2];
+            tree2[m * 2 + 1] = bits;
           }
           n5--;
         }
       }
     }
-    function gen_codes2(tree, max_code, bl_count) {
+    function gen_codes2(tree2, max_code, bl_count) {
       var next_code = new Array(MAX_BITS2 + 1);
       var code = 0;
       var bits;
@@ -16120,11 +16124,11 @@ var require_trees = __commonJS({
         next_code[bits] = code = code + bl_count[bits - 1] << 1;
       }
       for (n5 = 0; n5 <= max_code; n5++) {
-        var len = tree[n5 * 2 + 1];
+        var len = tree2[n5 * 2 + 1];
         if (len === 0) {
           continue;
         }
-        tree[n5 * 2] = bi_reverse2(next_code[len]++, len);
+        tree2[n5 * 2] = bi_reverse2(next_code[len]++, len);
       }
     }
     function tr_static_init2() {
@@ -16222,19 +16226,19 @@ var require_trees = __commonJS({
       utils.arraySet(s.pending_buf, s.window, buf, len, s.pending);
       s.pending += len;
     }
-    function smaller2(tree, n5, m, depth) {
+    function smaller2(tree2, n5, m, depth) {
       var _n2 = n5 * 2;
       var _m2 = m * 2;
-      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n5] <= depth[m];
+      return tree2[_n2] < tree2[_m2] || tree2[_n2] === tree2[_m2] && depth[n5] <= depth[m];
     }
-    function pqdownheap2(s, tree, k) {
+    function pqdownheap2(s, tree2, k) {
       var v = s.heap[k];
       var j = k << 1;
       while (j <= s.heap_len) {
-        if (j < s.heap_len && smaller2(tree, s.heap[j + 1], s.heap[j], s.depth)) {
+        if (j < s.heap_len && smaller2(tree2, s.heap[j + 1], s.heap[j], s.depth)) {
           j++;
         }
-        if (smaller2(tree, v, s.heap[j], s.depth)) {
+        if (smaller2(tree2, v, s.heap[j], s.depth)) {
           break;
         }
         s.heap[k] = s.heap[j];
@@ -16278,7 +16282,7 @@ var require_trees = __commonJS({
       send_code2(s, END_BLOCK2, ltree);
     }
     function build_tree2(s, desc) {
-      var tree = desc.dyn_tree;
+      var tree2 = desc.dyn_tree;
       var stree = desc.stat_desc.static_tree;
       var has_stree = desc.stat_desc.has_stree;
       var elems = desc.stat_desc.elems;
@@ -16288,16 +16292,16 @@ var require_trees = __commonJS({
       s.heap_len = 0;
       s.heap_max = HEAP_SIZE2;
       for (n5 = 0; n5 < elems; n5++) {
-        if (tree[n5 * 2] !== 0) {
+        if (tree2[n5 * 2] !== 0) {
           s.heap[++s.heap_len] = max_code = n5;
           s.depth[n5] = 0;
         } else {
-          tree[n5 * 2 + 1] = 0;
+          tree2[n5 * 2 + 1] = 0;
         }
       }
       while (s.heap_len < 2) {
         node = s.heap[++s.heap_len] = max_code < 2 ? ++max_code : 0;
-        tree[node * 2] = 1;
+        tree2[node * 2] = 1;
         s.depth[node] = 0;
         s.opt_len--;
         if (has_stree) {
@@ -16306,7 +16310,7 @@ var require_trees = __commonJS({
       }
       desc.max_code = max_code;
       for (n5 = s.heap_len >> 1; n5 >= 1; n5--) {
-        pqdownheap2(s, tree, n5);
+        pqdownheap2(s, tree2, n5);
       }
       node = elems;
       do {
@@ -16320,7 +16324,7 @@ var require_trees = __commonJS({
         ] = s.heap[s.heap_len--];
         pqdownheap2(
           s,
-          tree,
+          tree2,
           1
           /*SMALLEST*/
         );
@@ -16330,16 +16334,16 @@ var require_trees = __commonJS({
         ];
         s.heap[--s.heap_max] = n5;
         s.heap[--s.heap_max] = m;
-        tree[node * 2] = tree[n5 * 2] + tree[m * 2];
+        tree2[node * 2] = tree2[n5 * 2] + tree2[m * 2];
         s.depth[node] = (s.depth[n5] >= s.depth[m] ? s.depth[n5] : s.depth[m]) + 1;
-        tree[n5 * 2 + 1] = tree[m * 2 + 1] = node;
+        tree2[n5 * 2 + 1] = tree2[m * 2 + 1] = node;
         s.heap[
           1
           /*SMALLEST*/
         ] = node++;
         pqdownheap2(
           s,
-          tree,
+          tree2,
           1
           /*SMALLEST*/
         );
@@ -16349,13 +16353,13 @@ var require_trees = __commonJS({
         /*SMALLEST*/
       ];
       gen_bitlen2(s, desc);
-      gen_codes2(tree, max_code, s.bl_count);
+      gen_codes2(tree2, max_code, s.bl_count);
     }
-    function scan_tree2(s, tree, max_code) {
+    function scan_tree2(s, tree2, max_code) {
       var n5;
       var prevlen = -1;
       var curlen;
-      var nextlen = tree[0 * 2 + 1];
+      var nextlen = tree2[0 * 2 + 1];
       var count2 = 0;
       var max_count = 7;
       var min_count = 4;
@@ -16363,10 +16367,10 @@ var require_trees = __commonJS({
         max_count = 138;
         min_count = 3;
       }
-      tree[(max_code + 1) * 2 + 1] = 65535;
+      tree2[(max_code + 1) * 2 + 1] = 65535;
       for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n5 + 1) * 2 + 1];
+        nextlen = tree2[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) {
           continue;
         } else if (count2 < min_count) {
@@ -16395,11 +16399,11 @@ var require_trees = __commonJS({
         }
       }
     }
-    function send_tree2(s, tree, max_code) {
+    function send_tree2(s, tree2, max_code) {
       var n5;
       var prevlen = -1;
       var curlen;
-      var nextlen = tree[0 * 2 + 1];
+      var nextlen = tree2[0 * 2 + 1];
       var count2 = 0;
       var max_count = 7;
       var min_count = 4;
@@ -16409,7 +16413,7 @@ var require_trees = __commonJS({
       }
       for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n5 + 1) * 2 + 1];
+        nextlen = tree2[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) {
           continue;
         } else if (count2 < min_count) {
@@ -20555,8 +20559,8 @@ var init_pako = __esm({
         s.bi_valid += length;
       }
     };
-    send_code = (s, c, tree) => {
-      send_bits(s, tree[c * 2], tree[c * 2 + 1]);
+    send_code = (s, c, tree2) => {
+      send_bits(s, tree2[c * 2], tree2[c * 2 + 1]);
     };
     bi_reverse = (code, len) => {
       let res = 0;
@@ -20579,7 +20583,7 @@ var init_pako = __esm({
       }
     };
     gen_bitlen = (s, desc) => {
-      const tree = desc.dyn_tree;
+      const tree2 = desc.dyn_tree;
       const max_code = desc.max_code;
       const stree = desc.stat_desc.static_tree;
       const has_stree = desc.stat_desc.has_stree;
@@ -20593,20 +20597,20 @@ var init_pako = __esm({
       let f;
       let overflow = 0;
       for (bits = 0; bits <= MAX_BITS; bits++) s.bl_count[bits] = 0;
-      tree[s.heap[s.heap_max] * 2 + 1] = 0;
+      tree2[s.heap[s.heap_max] * 2 + 1] = 0;
       for (h2 = s.heap_max + 1; h2 < HEAP_SIZE$1; h2++) {
         n5 = s.heap[h2];
-        bits = tree[tree[n5 * 2 + 1] * 2 + 1] + 1;
+        bits = tree2[tree2[n5 * 2 + 1] * 2 + 1] + 1;
         if (bits > max_length) {
           bits = max_length;
           overflow++;
         }
-        tree[n5 * 2 + 1] = bits;
+        tree2[n5 * 2 + 1] = bits;
         if (n5 > max_code) continue;
         s.bl_count[bits]++;
         xbits = 0;
         if (n5 >= base) xbits = extra[n5 - base];
-        f = tree[n5 * 2];
+        f = tree2[n5 * 2];
         s.opt_len += f * (bits + xbits);
         if (has_stree) s.static_len += f * (stree[n5 * 2 + 1] + xbits);
       }
@@ -20624,15 +20628,15 @@ var init_pako = __esm({
         while (n5 !== 0) {
           m = s.heap[--h2];
           if (m > max_code) continue;
-          if (tree[m * 2 + 1] !== bits) {
-            s.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
-            tree[m * 2 + 1] = bits;
+          if (tree2[m * 2 + 1] !== bits) {
+            s.opt_len += (bits - tree2[m * 2 + 1]) * tree2[m * 2];
+            tree2[m * 2 + 1] = bits;
           }
           n5--;
         }
       }
     };
-    gen_codes = (tree, max_code, bl_count) => {
+    gen_codes = (tree2, max_code, bl_count) => {
       const next_code = new Array(16);
       let code = 0;
       let bits;
@@ -20642,9 +20646,9 @@ var init_pako = __esm({
         next_code[bits] = code;
       }
       for (n5 = 0; n5 <= max_code; n5++) {
-        let len = tree[n5 * 2 + 1];
+        let len = tree2[n5 * 2 + 1];
         if (len === 0) continue;
-        tree[n5 * 2] = bi_reverse(next_code[len]++, len);
+        tree2[n5 * 2] = bi_reverse(next_code[len]++, len);
       }
     };
     tr_static_init = () => {
@@ -20716,17 +20720,17 @@ var init_pako = __esm({
       s.bi_buf = 0;
       s.bi_valid = 0;
     };
-    smaller = (tree, n5, m, depth) => {
+    smaller = (tree2, n5, m, depth) => {
       const _n2 = n5 * 2;
       const _m2 = m * 2;
-      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n5] <= depth[m];
+      return tree2[_n2] < tree2[_m2] || tree2[_n2] === tree2[_m2] && depth[n5] <= depth[m];
     };
-    pqdownheap = (s, tree, k) => {
+    pqdownheap = (s, tree2, k) => {
       const v = s.heap[k];
       let j = k << 1;
       while (j <= s.heap_len) {
-        if (j < s.heap_len && smaller(tree, s.heap[j + 1], s.heap[j], s.depth)) j++;
-        if (smaller(tree, v, s.heap[j], s.depth)) break;
+        if (j < s.heap_len && smaller(tree2, s.heap[j + 1], s.heap[j], s.depth)) j++;
+        if (smaller(tree2, v, s.heap[j], s.depth)) break;
         s.heap[k] = s.heap[j];
         k = j;
         j <<= 1;
@@ -20765,7 +20769,7 @@ var init_pako = __esm({
       send_code(s, END_BLOCK, ltree);
     };
     build_tree = (s, desc) => {
-      const tree = desc.dyn_tree;
+      const tree2 = desc.dyn_tree;
       const stree = desc.stat_desc.static_tree;
       const has_stree = desc.stat_desc.has_stree;
       const elems = desc.stat_desc.elems;
@@ -20774,42 +20778,42 @@ var init_pako = __esm({
       let node;
       s.heap_len = 0;
       s.heap_max = HEAP_SIZE$1;
-      for (n5 = 0; n5 < elems; n5++) if (tree[n5 * 2] !== 0) {
+      for (n5 = 0; n5 < elems; n5++) if (tree2[n5 * 2] !== 0) {
         s.heap[++s.heap_len] = max_code = n5;
         s.depth[n5] = 0;
-      } else tree[n5 * 2 + 1] = 0;
+      } else tree2[n5 * 2 + 1] = 0;
       while (s.heap_len < 2) {
         node = s.heap[++s.heap_len] = max_code < 2 ? ++max_code : 0;
-        tree[node * 2] = 1;
+        tree2[node * 2] = 1;
         s.depth[node] = 0;
         s.opt_len--;
         if (has_stree) s.static_len -= stree[node * 2 + 1];
       }
       desc.max_code = max_code;
-      for (n5 = s.heap_len >> 1; n5 >= 1; n5--) pqdownheap(s, tree, n5);
+      for (n5 = s.heap_len >> 1; n5 >= 1; n5--) pqdownheap(s, tree2, n5);
       node = elems;
       do {
         n5 = s.heap[1];
         s.heap[1] = s.heap[s.heap_len--];
-        pqdownheap(s, tree, 1);
+        pqdownheap(s, tree2, 1);
         m = s.heap[1];
         s.heap[--s.heap_max] = n5;
         s.heap[--s.heap_max] = m;
-        tree[node * 2] = tree[n5 * 2] + tree[m * 2];
+        tree2[node * 2] = tree2[n5 * 2] + tree2[m * 2];
         s.depth[node] = (s.depth[n5] >= s.depth[m] ? s.depth[n5] : s.depth[m]) + 1;
-        tree[n5 * 2 + 1] = tree[m * 2 + 1] = node;
+        tree2[n5 * 2 + 1] = tree2[m * 2 + 1] = node;
         s.heap[1] = node++;
-        pqdownheap(s, tree, 1);
+        pqdownheap(s, tree2, 1);
       } while (s.heap_len >= 2);
       s.heap[--s.heap_max] = s.heap[1];
       gen_bitlen(s, desc);
-      gen_codes(tree, max_code, s.bl_count);
+      gen_codes(tree2, max_code, s.bl_count);
     };
-    scan_tree = (s, tree, max_code) => {
+    scan_tree = (s, tree2, max_code) => {
       let n5;
       let prevlen = -1;
       let curlen;
-      let nextlen = tree[1];
+      let nextlen = tree2[1];
       let count2 = 0;
       let max_count = 7;
       let min_count = 4;
@@ -20817,10 +20821,10 @@ var init_pako = __esm({
         max_count = 138;
         min_count = 3;
       }
-      tree[(max_code + 1) * 2 + 1] = 65535;
+      tree2[(max_code + 1) * 2 + 1] = 65535;
       for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n5 + 1) * 2 + 1];
+        nextlen = tree2[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) continue;
         else if (count2 < min_count) s.bl_tree[curlen * 2] += count2;
         else if (curlen !== 0) {
@@ -20842,11 +20846,11 @@ var init_pako = __esm({
         }
       }
     };
-    send_tree = (s, tree, max_code) => {
+    send_tree = (s, tree2, max_code) => {
       let n5;
       let prevlen = -1;
       let curlen;
-      let nextlen = tree[1];
+      let nextlen = tree2[1];
       let count2 = 0;
       let max_count = 7;
       let min_count = 4;
@@ -20856,7 +20860,7 @@ var init_pako = __esm({
       }
       for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n5 + 1) * 2 + 1];
+        nextlen = tree2[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) continue;
         else if (count2 < min_count) do
           send_code(s, curlen, s.bl_tree);
@@ -22458,11 +22462,11 @@ var require_trees2 = __commonJS({
         s.bi_valid += length;
       }
     }
-    function send_code2(s, c, tree) {
+    function send_code2(s, c, tree2) {
       send_bits2(
         s,
-        tree[c * 2],
-        tree[c * 2 + 1]
+        tree2[c * 2],
+        tree2[c * 2 + 1]
         /*.Len*/
       );
     }
@@ -22487,7 +22491,7 @@ var require_trees2 = __commonJS({
       }
     }
     function gen_bitlen2(s, desc) {
-      var tree = desc.dyn_tree;
+      var tree2 = desc.dyn_tree;
       var max_code = desc.max_code;
       var stree = desc.stat_desc.static_tree;
       var has_stree = desc.stat_desc.has_stree;
@@ -22503,15 +22507,15 @@ var require_trees2 = __commonJS({
       for (bits = 0; bits <= MAX_BITS2; bits++) {
         s.bl_count[bits] = 0;
       }
-      tree[s.heap[s.heap_max] * 2 + 1] = 0;
+      tree2[s.heap[s.heap_max] * 2 + 1] = 0;
       for (h2 = s.heap_max + 1; h2 < HEAP_SIZE2; h2++) {
         n5 = s.heap[h2];
-        bits = tree[tree[n5 * 2 + 1] * 2 + 1] + 1;
+        bits = tree2[tree2[n5 * 2 + 1] * 2 + 1] + 1;
         if (bits > max_length) {
           bits = max_length;
           overflow++;
         }
-        tree[n5 * 2 + 1] = bits;
+        tree2[n5 * 2 + 1] = bits;
         if (n5 > max_code) {
           continue;
         }
@@ -22520,7 +22524,7 @@ var require_trees2 = __commonJS({
         if (n5 >= base) {
           xbits = extra[n5 - base];
         }
-        f = tree[n5 * 2];
+        f = tree2[n5 * 2];
         s.opt_len += f * (bits + xbits);
         if (has_stree) {
           s.static_len += f * (stree[n5 * 2 + 1] + xbits);
@@ -22546,15 +22550,15 @@ var require_trees2 = __commonJS({
           if (m > max_code) {
             continue;
           }
-          if (tree[m * 2 + 1] !== bits) {
-            s.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
-            tree[m * 2 + 1] = bits;
+          if (tree2[m * 2 + 1] !== bits) {
+            s.opt_len += (bits - tree2[m * 2 + 1]) * tree2[m * 2];
+            tree2[m * 2 + 1] = bits;
           }
           n5--;
         }
       }
     }
-    function gen_codes2(tree, max_code, bl_count) {
+    function gen_codes2(tree2, max_code, bl_count) {
       var next_code = new Array(MAX_BITS2 + 1);
       var code = 0;
       var bits;
@@ -22563,11 +22567,11 @@ var require_trees2 = __commonJS({
         next_code[bits] = code = code + bl_count[bits - 1] << 1;
       }
       for (n5 = 0; n5 <= max_code; n5++) {
-        var len = tree[n5 * 2 + 1];
+        var len = tree2[n5 * 2 + 1];
         if (len === 0) {
           continue;
         }
-        tree[n5 * 2] = bi_reverse2(next_code[len]++, len);
+        tree2[n5 * 2] = bi_reverse2(next_code[len]++, len);
       }
     }
     function tr_static_init2() {
@@ -22665,19 +22669,19 @@ var require_trees2 = __commonJS({
       utils.arraySet(s.pending_buf, s.window, buf, len, s.pending);
       s.pending += len;
     }
-    function smaller2(tree, n5, m, depth) {
+    function smaller2(tree2, n5, m, depth) {
       var _n2 = n5 * 2;
       var _m2 = m * 2;
-      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n5] <= depth[m];
+      return tree2[_n2] < tree2[_m2] || tree2[_n2] === tree2[_m2] && depth[n5] <= depth[m];
     }
-    function pqdownheap2(s, tree, k) {
+    function pqdownheap2(s, tree2, k) {
       var v = s.heap[k];
       var j = k << 1;
       while (j <= s.heap_len) {
-        if (j < s.heap_len && smaller2(tree, s.heap[j + 1], s.heap[j], s.depth)) {
+        if (j < s.heap_len && smaller2(tree2, s.heap[j + 1], s.heap[j], s.depth)) {
           j++;
         }
-        if (smaller2(tree, v, s.heap[j], s.depth)) {
+        if (smaller2(tree2, v, s.heap[j], s.depth)) {
           break;
         }
         s.heap[k] = s.heap[j];
@@ -22721,7 +22725,7 @@ var require_trees2 = __commonJS({
       send_code2(s, END_BLOCK2, ltree);
     }
     function build_tree2(s, desc) {
-      var tree = desc.dyn_tree;
+      var tree2 = desc.dyn_tree;
       var stree = desc.stat_desc.static_tree;
       var has_stree = desc.stat_desc.has_stree;
       var elems = desc.stat_desc.elems;
@@ -22731,16 +22735,16 @@ var require_trees2 = __commonJS({
       s.heap_len = 0;
       s.heap_max = HEAP_SIZE2;
       for (n5 = 0; n5 < elems; n5++) {
-        if (tree[n5 * 2] !== 0) {
+        if (tree2[n5 * 2] !== 0) {
           s.heap[++s.heap_len] = max_code = n5;
           s.depth[n5] = 0;
         } else {
-          tree[n5 * 2 + 1] = 0;
+          tree2[n5 * 2 + 1] = 0;
         }
       }
       while (s.heap_len < 2) {
         node = s.heap[++s.heap_len] = max_code < 2 ? ++max_code : 0;
-        tree[node * 2] = 1;
+        tree2[node * 2] = 1;
         s.depth[node] = 0;
         s.opt_len--;
         if (has_stree) {
@@ -22749,7 +22753,7 @@ var require_trees2 = __commonJS({
       }
       desc.max_code = max_code;
       for (n5 = s.heap_len >> 1; n5 >= 1; n5--) {
-        pqdownheap2(s, tree, n5);
+        pqdownheap2(s, tree2, n5);
       }
       node = elems;
       do {
@@ -22763,7 +22767,7 @@ var require_trees2 = __commonJS({
         ] = s.heap[s.heap_len--];
         pqdownheap2(
           s,
-          tree,
+          tree2,
           1
           /*SMALLEST*/
         );
@@ -22773,16 +22777,16 @@ var require_trees2 = __commonJS({
         ];
         s.heap[--s.heap_max] = n5;
         s.heap[--s.heap_max] = m;
-        tree[node * 2] = tree[n5 * 2] + tree[m * 2];
+        tree2[node * 2] = tree2[n5 * 2] + tree2[m * 2];
         s.depth[node] = (s.depth[n5] >= s.depth[m] ? s.depth[n5] : s.depth[m]) + 1;
-        tree[n5 * 2 + 1] = tree[m * 2 + 1] = node;
+        tree2[n5 * 2 + 1] = tree2[m * 2 + 1] = node;
         s.heap[
           1
           /*SMALLEST*/
         ] = node++;
         pqdownheap2(
           s,
-          tree,
+          tree2,
           1
           /*SMALLEST*/
         );
@@ -22792,13 +22796,13 @@ var require_trees2 = __commonJS({
         /*SMALLEST*/
       ];
       gen_bitlen2(s, desc);
-      gen_codes2(tree, max_code, s.bl_count);
+      gen_codes2(tree2, max_code, s.bl_count);
     }
-    function scan_tree2(s, tree, max_code) {
+    function scan_tree2(s, tree2, max_code) {
       var n5;
       var prevlen = -1;
       var curlen;
-      var nextlen = tree[0 * 2 + 1];
+      var nextlen = tree2[0 * 2 + 1];
       var count2 = 0;
       var max_count = 7;
       var min_count = 4;
@@ -22806,10 +22810,10 @@ var require_trees2 = __commonJS({
         max_count = 138;
         min_count = 3;
       }
-      tree[(max_code + 1) * 2 + 1] = 65535;
+      tree2[(max_code + 1) * 2 + 1] = 65535;
       for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n5 + 1) * 2 + 1];
+        nextlen = tree2[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) {
           continue;
         } else if (count2 < min_count) {
@@ -22838,11 +22842,11 @@ var require_trees2 = __commonJS({
         }
       }
     }
-    function send_tree2(s, tree, max_code) {
+    function send_tree2(s, tree2, max_code) {
       var n5;
       var prevlen = -1;
       var curlen;
-      var nextlen = tree[0 * 2 + 1];
+      var nextlen = tree2[0 * 2 + 1];
       var count2 = 0;
       var max_count = 7;
       var min_count = 4;
@@ -22852,7 +22856,7 @@ var require_trees2 = __commonJS({
       }
       for (n5 = 0; n5 <= max_code; n5++) {
         curlen = nextlen;
-        nextlen = tree[(n5 + 1) * 2 + 1];
+        nextlen = tree2[(n5 + 1) * 2 + 1];
         if (++count2 < max_count && curlen === nextlen) {
           continue;
         } else if (count2 < min_count) {
@@ -26508,7 +26512,7 @@ var init_UPNG = __esm({
       if (out2.tabs.acTL == null) return [UPNG.toRGBA8.decodeImage(out2.data, w, h2, out2).buffer];
       var frms = [];
       if (out2.frames[0].data == null) out2.frames[0].data = out2.data;
-      var len = w * h2 * 4, img = new Uint8Array(len), empty = new Uint8Array(len), prev = new Uint8Array(len);
+      var len = w * h2 * 4, img = new Uint8Array(len), empty2 = new Uint8Array(len), prev = new Uint8Array(len);
       for (var i2 = 0; i2 < out2.frames.length; i2++) {
         var frm = out2.frames[i2];
         var fx = frm.rect.x, fy = frm.rect.y, fw = frm.rect.width, fh = frm.rect.height;
@@ -26518,7 +26522,7 @@ var init_UPNG = __esm({
         else if (frm.blend == 1) UPNG._copyTile(fdata, fw, fh, img, w, h2, fx, fy, 1);
         frms.push(img.buffer.slice(0));
         if (frm.dispose == 0) {
-        } else if (frm.dispose == 1) UPNG._copyTile(empty, fw, fh, img, w, h2, fx, fy, 0);
+        } else if (frm.dispose == 1) UPNG._copyTile(empty2, fw, fh, img, w, h2, fx, fy, 0);
         else if (frm.dispose == 2) for (var j = 0; j < len; j++) img[j] = prev[j];
       }
       return frms;
@@ -26690,8 +26694,8 @@ var init_UPNG = __esm({
           if (out2.tabs[type] == null) out2.tabs[type] = {};
           var nz = bin.nextZero(data, offset);
           var keyw = bin.readASCII(data, offset, nz - offset);
-          var text = bin.readASCII(data, nz + 1, offset + len - nz - 1);
-          out2.tabs[type][keyw] = text;
+          var text2 = bin.readASCII(data, nz + 1, offset + len - nz - 1);
+          out2.tabs[type][keyw] = text2;
         } else if (type == "iTXt") {
           if (out2.tabs[type] == null) out2.tabs[type] = {};
           var nz = 0, off = offset;
@@ -26706,8 +26710,8 @@ var init_UPNG = __esm({
           nz = bin.nextZero(data, off);
           var tkeyw = bin.readUTF8(data, off, nz - off);
           off = nz + 1;
-          var text = bin.readUTF8(data, off, len - (off - offset));
-          out2.tabs[type][keyw] = text;
+          var text2 = bin.readUTF8(data, off, len - (off - offset));
+          out2.tabs[type][keyw] = text2;
         } else if (type == "PLTE") {
           out2.tabs[type] = bin.readBytes(data, offset, len);
         } else if (type == "hIST") {
@@ -29593,7 +29597,7 @@ var require_commonjs = __commonJS({
       return __assign.apply(this, arguments);
     };
     Object.defineProperty(exports, "__esModule", { value: true });
-    exports.encode = encode2;
+    exports.encode = encode3;
     exports.decodeEntity = decodeEntity;
     exports.decode = decode;
     var named_references_js_1 = require_named_references();
@@ -29612,15 +29616,15 @@ var require_commonjs = __commonJS({
       level: "all",
       numeric: "decimal"
     };
-    function encode2(text, _a) {
+    function encode3(text2, _a) {
       var _b = _a === void 0 ? defaultEncodeOptions : _a, _c = _b.mode, mode = _c === void 0 ? "specialChars" : _c, _d = _b.numeric, numeric2 = _d === void 0 ? "decimal" : _d, _e = _b.level, level = _e === void 0 ? "all" : _e;
-      if (!text) {
+      if (!text2) {
         return "";
       }
       var encodeRegExp = encodeRegExps[mode];
       var references = allNamedReferences[level].characters;
       var isHex = numeric2 === "hexadecimal";
-      return String.prototype.replace.call(text, encodeRegExp, function(input) {
+      return String.prototype.replace.call(text2, encodeRegExp, function(input) {
         var result = references[input];
         if (!result) {
           var code = input.length > 1 ? (0, surrogate_pairs_js_1.getCodePoint)(input, 0) : input.charCodeAt(0);
@@ -29684,16 +29688,16 @@ var require_commonjs = __commonJS({
       }
       return getDecodedEntity(entity, allNamedReferences[level].entities, false, false);
     }
-    function decode(text, _a) {
+    function decode(text2, _a) {
       var _b = _a === void 0 ? defaultDecodeOptions : _a, _c = _b.level, level = _c === void 0 ? "all" : _c, _d = _b.scope, scope = _d === void 0 ? level === "xml" ? "strict" : "body" : _d;
-      if (!text) {
+      if (!text2) {
         return "";
       }
       var decodeRegExp = decodeRegExps[level][scope];
       var references = allNamedReferences[level].entities;
       var isAttribute = scope === "attribute";
       var isStrict = scope === "strict";
-      return text.replace(decodeRegExp, function(entity) {
+      return text2.replace(decodeRegExp, function(entity) {
         return getDecodedEntity(entity, references, isAttribute, isStrict);
       });
     }
@@ -29840,9 +29844,9 @@ var require_src = __commonJS({
        * @param {HTMLElement} newNode     new node
        */
       exchangeChild(oldNode, newNode) {
-        const index2 = this.childNodes.findIndex((node) => node === oldNode);
-        if (index2 >= 0) {
-          this.childNodes[index2] = newNode;
+        const index3 = this.childNodes.findIndex((node) => node === oldNode);
+        if (index3 >= 0) {
+          this.childNodes[index3] = newNode;
           if (oldNode instanceof _HTMLElement)
             oldNode.parentNode = null;
         }
@@ -29881,12 +29885,12 @@ var require_src = __commonJS({
             if (node.isWhitespace) {
               currentBlock.prependWhitespace = true;
             } else {
-              let text = node.text;
+              let text2 = node.text;
               if (currentBlock.prependWhitespace) {
-                text = " " + text;
+                text2 = " " + text2;
                 currentBlock.prependWhitespace = false;
               }
-              currentBlock.push(text);
+              currentBlock.push(text2);
             }
           }
         }
@@ -29952,9 +29956,9 @@ var require_src = __commonJS({
           if (childNode.nodeType === NodeType2.ELEMENT_NODE) {
             childNode.trimRight(pattern);
           } else {
-            const index2 = childNode.rawText.search(pattern);
-            if (index2 > -1) {
-              childNode.value = childNode.rawText.substr(0, index2);
+            const index3 = childNode.rawText.search(pattern);
+            if (index3 > -1) {
+              childNode.value = childNode.rawText.substr(0, index3);
               this.childNodes.length = i2 + 1;
             }
           }
@@ -30448,18 +30452,18 @@ var require_src = __commonJS({
         if (debug)
           console.log("match", match[0]);
         if (lastTextPos + match[0].length < kMarkupPattern.lastIndex) {
-          const text = data.substring(lastTextPos, kMarkupPattern.lastIndex - match[0].length);
+          const text2 = data.substring(lastTextPos, kMarkupPattern.lastIndex - match[0].length);
           if (debug)
-            console.log("text node", text);
-          currentParent.appendChild(new TextNode(text));
+            console.log("text node", text2);
+          currentParent.appendChild(new TextNode(text2));
         }
         lastTextPos = kMarkupPattern.lastIndex;
         if (match[0][1] == "!") {
           if (options.comment) {
-            const text = data.substring(lastTextPos - 3, lastTextPos - match[0].length + 4);
+            const text2 = data.substring(lastTextPos - 3, lastTextPos - match[0].length + 4);
             if (debug)
-              console.log("comment node", text);
-            currentParent.appendChild(new CommentNode(text));
+              console.log("comment node", text2);
+            currentParent.appendChild(new CommentNode(text2));
           }
           continue;
         }
@@ -30482,25 +30486,25 @@ var require_src = __commonJS({
             const closePattern = new RegExp("</" + match[2] + "\\s*>", "ig");
             closePattern.lastIndex = kMarkupPattern.lastIndex;
             const closeMatch = closePattern.exec(data);
-            const index2 = closeMatch ? closeMatch.index : -1;
+            const index3 = closeMatch ? closeMatch.index : -1;
             const closeLength = closeMatch ? closeMatch[0].length : 0;
             if (options[match[2]]) {
-              let text;
-              if (index2 == -1) {
-                text = data.slice(kMarkupPattern.lastIndex);
+              let text2;
+              if (index3 == -1) {
+                text2 = data.slice(kMarkupPattern.lastIndex);
               } else {
-                text = data.substring(kMarkupPattern.lastIndex, index2);
+                text2 = data.substring(kMarkupPattern.lastIndex, index3);
               }
-              if (text.length > 0) {
+              if (text2.length > 0) {
                 if (debug)
                   console.log("add text node as child of", match[2]);
-                currentParent.appendChild(new TextNode(text));
+                currentParent.appendChild(new TextNode(text2));
               }
             }
-            if (index2 == -1) {
+            if (index3 == -1) {
               lastTextPos = kMarkupPattern.lastIndex = data.length + 1;
             } else {
-              lastTextPos = kMarkupPattern.lastIndex = index2 + closeLength;
+              lastTextPos = kMarkupPattern.lastIndex = index3 + closeLength;
               match[1] = "true";
             }
           }
@@ -30728,31 +30732,31 @@ var init_dist = __esm({
       return length;
     };
     escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    cleanText = (text) => text.replace(/\t|\u0085|\u2028|\u2029/g, "    ").replace(/[\b\v]/g, "");
+    cleanText = (text2) => text2.replace(/\t|\u0085|\u2028|\u2029/g, "    ").replace(/[\b\v]/g, "");
     escapedNewlineChars = [
       "\\n",
       "\\f",
       "\\r",
       "\\v"
     ];
-    isNewlineChar = (text) => /^[\n\f\r\v]$/.test(text);
-    lineSplit = (text) => text.split(/[\n\f\r\v]/);
-    mergeLines = (text) => text.replace(/[\n\f\r\v]/g, " ");
-    charAtIndex = (text, index2) => {
-      const cuFirst = text.charCodeAt(index2);
+    isNewlineChar = (text2) => /^[\n\f\r\v]$/.test(text2);
+    lineSplit = (text2) => text2.split(/[\n\f\r\v]/);
+    mergeLines = (text2) => text2.replace(/[\n\f\r\v]/g, " ");
+    charAtIndex = (text2, index3) => {
+      const cuFirst = text2.charCodeAt(index3);
       let cuSecond;
-      const nextIndex = index2 + 1;
+      const nextIndex = index3 + 1;
       let length = 1;
-      if (cuFirst >= 55296 && cuFirst <= 56319 && text.length > nextIndex) {
-        cuSecond = text.charCodeAt(nextIndex);
+      if (cuFirst >= 55296 && cuFirst <= 56319 && text2.length > nextIndex) {
+        cuSecond = text2.charCodeAt(nextIndex);
         if (cuSecond >= 56320 && cuSecond <= 57343) length = 2;
       }
-      return [text.slice(index2, index2 + length), length];
+      return [text2.slice(index3, index3 + length), length];
     };
-    charSplit = (text) => {
+    charSplit = (text2) => {
       const chars3 = [];
-      for (let idx = 0, len = text.length; idx < len; ) {
-        const [c, cLen] = charAtIndex(text, idx);
+      for (let idx = 0, len = text2.length; idx < len; ) {
+        const [c, cLen] = charAtIndex(text2, idx);
         chars3.push(c);
         idx += cLen;
       }
@@ -30769,9 +30773,9 @@ var init_dist = __esm({
       const breakRules = escapedRules.join("|");
       return new RegExp(`(${newlineCharUnion})|((.*?)(${breakRules}))`, "gm");
     };
-    breakTextIntoLines = (text, wordBreaks, maxWidth, computeWidthOfText) => {
+    breakTextIntoLines = (text2, wordBreaks, maxWidth, computeWidthOfText) => {
       const regex = buildWordBreakRegex(wordBreaks);
-      const words = cleanText(text).match(regex);
+      const words = cleanText(text2).match(regex);
       let currLine = "";
       let currWidth = 0;
       const lines = [];
@@ -31182,13 +31186,13 @@ var init_dist = __esm({
       for (const { name, test } of MARK_CRITICAL_SCRIPTS) if (test.test(ch)) return name;
       return "default";
     };
-    splitTextIntoShapingRuns = (text) => {
-      if (text.length === 0) return [];
-      if (!MARK_CRITICAL_ANY.test(text)) return [text];
+    splitTextIntoShapingRuns = (text2) => {
+      if (text2.length === 0) return [];
+      if (!MARK_CRITICAL_ANY.test(text2)) return [text2];
       const runs = [];
       let current2 = "";
       let currentClass = null;
-      for (const ch of text) {
+      for (const ch of text2) {
         const cls = classifyCodePoint(ch);
         if (!(cls === null || currentClass === null || currentClass === cls) && current2.length > 0) {
           runs.push(current2);
@@ -31293,8 +31297,8 @@ var init_dist = __esm({
       }
     };
     IndexOutOfBoundsError = class extends Error {
-      constructor(index2, min, max) {
-        const msg = `index should be at least ${min} and at most ${max}, but was actually ${index2}`;
+      constructor(index3, min, max) {
+        const msg = `index should be at least ${min} and at most ${max}, but was actually ${index3}`;
         super(msg);
       }
     };
@@ -31537,27 +31541,27 @@ var init_dist = __esm({
       push(object) {
         this.array.push(object);
       }
-      insert(index2, object) {
-        this.array.splice(index2, 0, object);
+      insert(index3, object) {
+        this.array.splice(index3, 0, object);
       }
       indexOf(object) {
-        const index2 = this.array.indexOf(object);
-        return index2 === -1 ? void 0 : index2;
+        const index3 = this.array.indexOf(object);
+        return index3 === -1 ? void 0 : index3;
       }
-      remove(index2) {
-        this.array.splice(index2, 1);
+      remove(index3) {
+        this.array.splice(index3, 1);
       }
       set(idx, object) {
         this.array[idx] = object;
       }
-      get(index2) {
-        return this.array[index2];
+      get(index3) {
+        return this.array[index3];
       }
-      lookupMaybe(index2, ...types) {
-        return this.context.lookupMaybe(this.get(index2), ...types);
+      lookupMaybe(index3, ...types) {
+        return this.context.lookupMaybe(this.get(index3), ...types);
       }
-      lookup(index2, ...types) {
-        return this.context.lookup(this.get(index2), ...types);
+      lookup(index3, ...types) {
+        return this.context.lookup(this.get(index3), ...types);
       }
       asRectangle() {
         if (this.size() !== 4) throw new PDFArrayIsNotRectangleError(this.size());
@@ -32151,7 +32155,7 @@ var init_dist = __esm({
       return PDFOperatorNames2;
     })(PDFOperatorNames || {});
     PDFFlateStream = class extends PDFStream {
-      constructor(dict, encode2) {
+      constructor(dict, encode3) {
         super(dict);
         _defineProperty(this, "contentsCache", void 0);
         _defineProperty(this, "encode", void 0);
@@ -32159,8 +32163,8 @@ var init_dist = __esm({
           const unencodedContents = this.getUnencodedContents();
           return this.encode ? deflate(unencodedContents) : unencodedContents;
         });
-        this.encode = encode2;
-        if (encode2) dict.set(PDFName.of("Filter"), PDFName.of("FlateDecode"));
+        this.encode = encode3;
+        if (encode3) dict.set(PDFName.of("Filter"), PDFName.of("FlateDecode"));
         this.contentsCache = Cache.populatedBy(this.computeContents);
       }
       getContents() {
@@ -32174,8 +32178,8 @@ var init_dist = __esm({
       }
     };
     PDFContentStream = class PDFContentStream2 extends PDFFlateStream {
-      constructor(dict, operators, encode2 = true) {
-        super(dict, encode2);
+      constructor(dict, operators, encode3 = true) {
+        super(dict, encode3);
         _defineProperty(this, "operators", void 0);
         this.operators = operators;
       }
@@ -32185,8 +32189,8 @@ var init_dist = __esm({
       clone(context) {
         const operators = Array(this.operators.length);
         for (let idx = 0, len = this.operators.length; idx < len; idx++) operators[idx] = this.operators[idx].clone(context);
-        const { dict, encode: encode2 } = this;
-        return PDFContentStream2.of(dict.clone(context), operators, encode2);
+        const { dict, encode: encode3 } = this;
+        return PDFContentStream2.of(dict.clone(context), operators, encode3);
       }
       getContentsString() {
         let value = "";
@@ -32210,7 +32214,7 @@ var init_dist = __esm({
       }
     };
     _PDFContentStream = PDFContentStream;
-    _defineProperty(PDFContentStream, "of", (dict, operators, encode2 = true) => new _PDFContentStream(dict, operators, encode2));
+    _defineProperty(PDFContentStream, "of", (dict, operators, encode3 = true) => new _PDFContentStream(dict, operators, encode3));
     SimpleRNG = class {
       constructor(seed) {
         _defineProperty(this, "seed", void 0);
@@ -32445,8 +32449,8 @@ var init_dist = __esm({
       }
       removeAnnot(annotRef) {
         const { Annots } = this.normalizedEntries();
-        const index2 = Annots.indexOf(annotRef);
-        if (index2 !== void 0) Annots.remove(index2);
+        const index3 = Annots.indexOf(annotRef);
+        if (index3 !== void 0) Annots.remove(index3);
       }
       setFontDictionary(name, fontDictRef) {
         const { Font: Font2 } = this.normalizedEntries();
@@ -32801,8 +32805,8 @@ ${this.dict.toString()}`;
     _PDFTrailerDict = PDFTrailerDict;
     _defineProperty(PDFTrailerDict, "of", (dict) => new _PDFTrailerDict(dict));
     PDFObjectStream = class PDFObjectStream2 extends PDFFlateStream {
-      constructor(context, objects, encode2 = true) {
-        super(context.obj({}), encode2);
+      constructor(context, objects, encode3 = true) {
+        super(context.obj({}), encode3);
         _defineProperty(this, "objects", void 0);
         _defineProperty(this, "offsets", void 0);
         _defineProperty(this, "offsetsString", void 0);
@@ -32861,7 +32865,7 @@ ${this.dict.toString()}`;
       }
     };
     _PDFObjectStream = PDFObjectStream;
-    _defineProperty(PDFObjectStream, "withContextAndObjects", (context, objects, encode2 = true) => new _PDFObjectStream(context, objects, encode2));
+    _defineProperty(PDFObjectStream, "withContextAndObjects", (context, objects, encode3 = true) => new _PDFObjectStream(context, objects, encode3));
     PDFWriter = class {
       constructor(context, objectsPerTick) {
         _defineProperty(this, "context", void 0);
@@ -32984,8 +32988,8 @@ ${this.dict.toString()}`;
     _PDFInvalidObject = PDFInvalidObject;
     _defineProperty(PDFInvalidObject, "of", (data) => new _PDFInvalidObject(data));
     PDFCrossRefStream = class PDFCrossRefStream2 extends PDFFlateStream {
-      constructor(dict, entries, encode2 = true) {
-        super(dict, encode2);
+      constructor(dict, entries, encode3 = true) {
+        super(dict, encode3);
         _defineProperty(this, "entries", void 0);
         _defineProperty(this, "entryTuplesCache", void 0);
         _defineProperty(this, "maxByteWidthsCache", void 0);
@@ -33028,11 +33032,11 @@ ${this.dict.toString()}`;
               ];
             }
             if (entry.type === 2) {
-              const { type, objectStreamRef, index: index2 } = entry;
+              const { type, objectStreamRef, index: index3 } = entry;
               entryTuples[idx] = [
                 type,
                 objectStreamRef.objectNumber,
-                index2
+                index3
               ];
             }
           }
@@ -33084,12 +33088,12 @@ ${this.dict.toString()}`;
         this.indexCache.invalidate();
         this.contentsCache.invalidate();
       }
-      addCompressedEntry(ref2, objectStreamRef, index2) {
+      addCompressedEntry(ref2, objectStreamRef, index3) {
         this.entries.push({
           type: 2,
           ref: ref2,
           objectStreamRef,
-          index: index2
+          index: index3
         });
         this.entryTuplesCache.invalidate();
         this.maxByteWidthsCache.invalidate();
@@ -33097,8 +33101,8 @@ ${this.dict.toString()}`;
         this.contentsCache.invalidate();
       }
       clone(context) {
-        const { dict, entries, encode: encode2 } = this;
-        return PDFCrossRefStream2.of(dict.clone(context), entries.slice(), encode2);
+        const { dict, entries, encode: encode3 } = this;
+        return PDFCrossRefStream2.of(dict.clone(context), entries.slice(), encode3);
       }
       getContentsString() {
         const entryTuples = this.entryTuplesCache.access();
@@ -33137,19 +33141,19 @@ ${this.dict.toString()}`;
       updateDict() {
         super.updateDict();
         const byteWidths = this.maxByteWidthsCache.access();
-        const index2 = this.indexCache.access();
+        const index3 = this.indexCache.access();
         const { context } = this.dict;
         this.dict.set(PDFName.of("W"), context.obj(byteWidths));
-        this.dict.set(PDFName.of("Index"), context.obj(index2));
+        this.dict.set(PDFName.of("Index"), context.obj(index3));
       }
     };
     _PDFCrossRefStream = PDFCrossRefStream;
-    _defineProperty(PDFCrossRefStream, "create", (dict, encode2 = true) => {
-      const stream2 = new _PDFCrossRefStream(dict, [], encode2);
+    _defineProperty(PDFCrossRefStream, "create", (dict, encode3 = true) => {
+      const stream2 = new _PDFCrossRefStream(dict, [], encode3);
       stream2.addDeletedEntry(PDFRef.of(0, 65535), 0);
       return stream2;
     });
-    _defineProperty(PDFCrossRefStream, "of", (dict, entries, encode2 = true) => new _PDFCrossRefStream(dict, entries, encode2));
+    _defineProperty(PDFCrossRefStream, "of", (dict, entries, encode3 = true) => new _PDFCrossRefStream(dict, entries, encode3));
     PDFStreamWriter = class extends PDFWriter {
       constructor(context, objectsPerTick, encodeStreams, objectsPerStream) {
         super(context, objectsPerTick);
@@ -33241,9 +33245,9 @@ ${this.dict.toString()}`;
         return pdfDocEncodingDecode(bytes);
       }
       decodeDate() {
-        const text = this.decodeText();
-        const date = parseDate(text);
-        if (!date) throw new InvalidPDFDateStringError(text);
+        const text2 = this.decodeText();
+        const date = parseDate(text2);
+        if (!date) throw new InvalidPDFDateStringError(text2);
         return date;
       }
       asString() {
@@ -33294,14 +33298,14 @@ ${this.dict.toString()}`;
       * Unicode, but standard fonts use either WinAnsi, ZapfDingbats, or Symbol
       * encodings)
       */
-      encodeText(text) {
-        const glyphs = this.encodeTextAsGlyphs(text);
+      encodeText(text2) {
+        const glyphs = this.encodeTextAsGlyphs(text2);
         const hexCodes = Array(glyphs.length);
         for (let idx = 0, len = glyphs.length; idx < len; idx++) hexCodes[idx] = toHexString(glyphs[idx].code);
         return PDFHexString.of(hexCodes.join(""));
       }
-      widthOfTextAtSize(text, size) {
-        const glyphs = this.encodeTextAsGlyphs(text);
+      widthOfTextAtSize(text2, size) {
+        const glyphs = this.encodeTextAsGlyphs(text2);
         let totalWidth = 0;
         for (let idx = 0, len = glyphs.length; idx < len; idx++) {
           const left = glyphs[idx].name;
@@ -33340,8 +33344,8 @@ ${this.dict.toString()}`;
       widthOfGlyph(glyphName) {
         return this.font.getWidthOfGlyph(glyphName) || 250;
       }
-      encodeTextAsGlyphs(text) {
-        const codePoints = Array.from(text);
+      encodeTextAsGlyphs(text2) {
+        const codePoints = Array.from(text2);
         const glyphs = Array(codePoints.length);
         for (let idx = 0, len = codePoints.length; idx < len; idx++) {
           const codePoint = toCodePoint(codePoints[idx]);
@@ -33469,9 +33473,9 @@ end`;
         return pdfDocEncodingDecode(bytes);
       }
       decodeDate() {
-        const text = this.decodeText();
-        const date = parseDate(text);
-        if (!date) throw new InvalidPDFDateStringError(text);
+        const text2 = this.decodeText();
+        const date = parseDate(text2);
+        if (!date) throw new InvalidPDFDateStringError(text2);
         return date;
       }
       asString() {
@@ -33591,14 +33595,14 @@ end`;
       * Encode the JavaScript string into this font. (JavaScript encodes strings in
       * Unicode, but embedded fonts use their own custom encodings)
       */
-      encodeText(text) {
-        const glyphs = this.layoutGlyphs(text);
+      encodeText(text2) {
+        const glyphs = this.layoutGlyphs(text2);
         const hexCodes = Array(glyphs.length);
         for (let idx = 0, len = glyphs.length; idx < len; idx++) hexCodes[idx] = toHexStringOfMinLength(glyphs[idx].id, 4);
         return PDFHexString.of(hexCodes.join(""));
       }
-      widthOfTextAtSize(text, size) {
-        const glyphs = this.layoutGlyphs(text);
+      widthOfTextAtSize(text2, size) {
+        const glyphs = this.layoutGlyphs(text2);
         let totalWidth = 0;
         for (let idx = 0, len = glyphs.length; idx < len; idx++) totalWidth += glyphs[idx].advanceWidth * this.scale;
         const scale2 = size / 1e3;
@@ -33610,8 +33614,8 @@ end`;
       * A script tag is never passed — each run has one strong script, so fontkit
       * auto-detection matches the script we would have specified.
       */
-      layoutGlyphs(text) {
-        const runs = splitTextIntoShapingRuns(text);
+      layoutGlyphs(text2) {
+        const runs = splitTextIntoShapingRuns(text2);
         let glyphs;
         if (runs.length <= 1) glyphs = this.font.layout(runs[0] ?? "", this.fontFeatures).glyphs;
         else {
@@ -33771,8 +33775,8 @@ end`;
       }
       registerShapedGlyphs(_glyphs) {
       }
-      encodeText(text) {
-        const glyphs = this.layoutGlyphs(text);
+      encodeText(text2) {
+        const glyphs = this.layoutGlyphs(text2);
         const hexCodes = Array(glyphs.length);
         for (let idx = 0, len = glyphs.length; idx < len; idx++) {
           const glyph = glyphs[idx];
@@ -36716,9 +36720,9 @@ end`;
       removeField(field) {
         const parent = field.getParent();
         const fields2 = parent === void 0 ? this.normalizedEntries().Fields : parent.Kids();
-        const index2 = fields2?.indexOf(field.ref);
-        if (fields2 === void 0 || index2 === void 0) throw new Error(`Tried to remove inexistent field ${field.getFullyQualifiedName()}`);
-        fields2.remove(index2);
+        const index3 = fields2?.indexOf(field.ref);
+        if (fields2 === void 0 || index3 === void 0) throw new Error(`Tried to remove inexistent field ${field.getFullyQualifiedName()}`);
+        fields2.remove(index3);
         if (parent !== void 0 && fields2.size() === 0) this.removeField(parent);
       }
       normalizedEntries() {
@@ -36781,12 +36785,12 @@ end`;
       *
       * Returns the ref of the PDFPageTree node into which `leafRef` was inserted.
       */
-      insertLeafNode(leafRef, index2) {
+      insertLeafNode(leafRef, index3) {
         const pagesRef = this.get(PDFName.of("Pages"));
-        return this.Pages().insertLeafNode(leafRef, index2) || pagesRef;
+        return this.Pages().insertLeafNode(leafRef, index3) || pagesRef;
       }
-      removeLeafNode(index2) {
-        this.Pages().removeLeafNode(index2);
+      removeLeafNode(index3) {
+        this.Pages().removeLeafNode(index3);
       }
     };
     _PDFCatalog = PDFCatalog;
@@ -37833,7 +37837,7 @@ end`;
     fillAndStroke = () => PDFOperator.of(PDFOperatorNames.FillNonZeroAndStroke);
     endPath = () => PDFOperator.of(PDFOperatorNames.EndPath);
     nextLine = () => PDFOperator.of(PDFOperatorNames.NextLine);
-    showText = (text) => PDFOperator.of(PDFOperatorNames.ShowText, [text]);
+    showText = (text2) => PDFOperator.of(PDFOperatorNames.ShowText, [text2]);
     beginText = () => PDFOperator.of(PDFOperatorNames.BeginText);
     endText = () => PDFOperator.of(PDFOperatorNames.EndText);
     setFontAndSize = (name, size) => PDFOperator.of(PDFOperatorNames.SetFontAndSize, [asPDFName(name), asPDFNumber(size)]);
@@ -38849,8 +38853,8 @@ end`;
         remainder: void 0
       };
     };
-    layoutMultilineText = (text, { alignment, fontSize, font, bounds: bounds2 }) => {
-      const lines = lineSplit(cleanText(text));
+    layoutMultilineText = (text2, { alignment, fontSize, font, bounds: bounds2 }) => {
+      const lines = lineSplit(cleanText(text2));
       if (fontSize === void 0 || fontSize === 0) fontSize = computeFontSize(lines, font, bounds2, true);
       const height = font.heightAtSize(fontSize);
       const lineHeight = height + height * 0.2;
@@ -38893,8 +38897,8 @@ end`;
         }
       };
     };
-    layoutCombedText = (text, { fontSize, font, bounds: bounds2, cellCount }) => {
-      const line = mergeLines(cleanText(text));
+    layoutCombedText = (text2, { fontSize, font, bounds: bounds2, cellCount }) => {
+      const line = mergeLines(cleanText(text2));
       if (line.length > cellCount) throw new CombedTextLayoutError(line.length, cellCount);
       if (fontSize === void 0 || fontSize === 0) fontSize = computeCombedFontSize(line, font, bounds2, cellCount);
       const cellWidth = bounds2.width / cellCount;
@@ -38938,8 +38942,8 @@ end`;
         }
       };
     };
-    layoutSinglelineText = (text, { alignment, fontSize, font, bounds: bounds2 }) => {
-      const line = mergeLines(cleanText(text));
+    layoutSinglelineText = (text2, { alignment, fontSize, font, bounds: bounds2 }) => {
+      const line = mergeLines(cleanText(text2));
       if (fontSize === void 0 || fontSize === 0) fontSize = computeFontSize([line], font, bounds2);
       const encoded = font.encodeText(line);
       const width = font.widthOfTextAtSize(line, fontSize);
@@ -39172,7 +39176,7 @@ end`;
       const rectangle = widget.getRectangle();
       const ap = widget.getAppearanceCharacteristics();
       const bs = widget.getBorderStyle();
-      const text = textField.getText() ?? "";
+      const text2 = textField.getText() ?? "";
       const borderWidth = bs?.getWidth() ?? 0;
       const rotation = reduceRotation(ap?.getRotation());
       const { width, height } = adjustDimsForRotation(rectangle, rotation);
@@ -39193,7 +39197,7 @@ end`;
         height: height - (borderWidth + padding) * 2
       };
       if (textField.isMultiline()) {
-        const layout2 = layoutMultilineText(text, {
+        const layout2 = layoutMultilineText(text2, {
           alignment: textField.getAlignment(),
           fontSize: widgetFontSize ?? fieldFontSize,
           font,
@@ -39202,7 +39206,7 @@ end`;
         textLines = layout2.lines;
         fontSize = layout2.fontSize;
       } else if (textField.isCombed()) {
-        const layout2 = layoutCombedText(text, {
+        const layout2 = layoutCombedText(text2, {
           fontSize: widgetFontSize ?? fieldFontSize,
           font,
           bounds: bounds2,
@@ -39211,7 +39215,7 @@ end`;
         textLines = layout2.cells;
         fontSize = layout2.fontSize;
       } else {
-        const layout2 = layoutSinglelineText(text, {
+        const layout2 = layoutSinglelineText(text2, {
           alignment: textField.getAlignment(),
           fontSize: widgetFontSize ?? fieldFontSize,
           font,
@@ -39247,7 +39251,7 @@ end`;
       const rectangle = widget.getRectangle();
       const ap = widget.getAppearanceCharacteristics();
       const bs = widget.getBorderStyle();
-      const text = dropdown.getSelected()[0] ?? "";
+      const text2 = dropdown.getSelected()[0] ?? "";
       const borderWidth = bs?.getWidth() ?? 0;
       const rotation = reduceRotation(ap?.getRotation());
       const { width, height } = adjustDimsForRotation(rectangle, rotation);
@@ -39265,7 +39269,7 @@ end`;
         width: width - (borderWidth + padding) * 2,
         height: height - (borderWidth + padding) * 2
       };
-      const { line, fontSize } = layoutSinglelineText(text, {
+      const { line, fontSize } = layoutSinglelineText(text2, {
         alignment: TextAlignment.Left,
         fontSize: widgetFontSize ?? fieldFontSize,
         font,
@@ -39310,10 +39314,10 @@ end`;
       const options = optionList.getOptions();
       const selected = optionList.getSelected();
       if (optionList.isSorted()) options.sort();
-      let text = "";
+      let text2 = "";
       for (let idx = 0, len = options.length; idx < len; idx++) {
-        text += options[idx];
-        if (idx < len - 1) text += "\n";
+        text2 += options[idx];
+        if (idx < len - 1) text2 += "\n";
       }
       const padding = 1;
       const bounds2 = {
@@ -39322,7 +39326,7 @@ end`;
         width: width - (borderWidth + padding) * 2,
         height: height - (borderWidth + padding) * 2
       };
-      const { lines, fontSize, lineHeight } = layoutMultilineText(text, {
+      const { lines, fontSize, lineHeight } = layoutMultilineText(text2, {
         alignment: TextAlignment.Left,
         fontSize: widgetFontSize ?? fieldFontSize,
         font,
@@ -39483,10 +39487,10 @@ end`;
       * @param text The text to be encoded.
       * @returns The encoded text as a hex string.
       */
-      encodeText(text) {
-        assertIs(text, "text", ["string"]);
+      encodeText(text2) {
+        assertIs(text2, "text", ["string"]);
         this.modified = true;
-        return this.embedder.encodeText(text);
+        return this.embedder.encodeText(text2);
       }
       /**
       * Measure the width of a string of text drawn in this font at a given size.
@@ -39499,10 +39503,10 @@ end`;
       * @returns The width of the string of text when drawn in this font at the
       *          given size.
       */
-      widthOfTextAtSize(text, size) {
-        assertIs(text, "text", ["string"]);
+      widthOfTextAtSize(text2, size) {
+        assertIs(text2, "text", ["string"]);
         assertIs(size, "size", ["number"]);
-        return this.embedder.widthOfTextAtSize(text, size);
+        return this.embedder.widthOfTextAtSize(text2, size);
       }
       /**
       * Measure the height of this font at a given size. For example:
@@ -41560,13 +41564,13 @@ end`;
       *
       * @param text The text this field should contain.
       */
-      setText(text) {
-        assertOrUndefined(text, "text", ["string"]);
+      setText(text2) {
+        assertOrUndefined(text2, "text", ["string"]);
         const maxLength = this.getMaxLength();
-        if (maxLength !== void 0 && text && text.length > maxLength) throw new ExceededMaxLengthError(text.length, maxLength, this.getName());
+        if (maxLength !== void 0 && text2 && text2.length > maxLength) throw new ExceededMaxLengthError(text2.length, maxLength, this.getName());
         this.markAsDirty();
         this.disableRichFormatting();
-        if (text) this.acroField.setValue(PDFHexString.fromText(text));
+        if (text2) this.acroField.setValue(PDFHexString.fromText(text2));
         else this.acroField.removeValue();
       }
       /**
@@ -41652,8 +41656,8 @@ end`;
         this.markAsDirty();
         if (maxLength === void 0) this.acroField.removeMaxLength();
         else {
-          const text = this.getText();
-          if (text && text.length > maxLength) throw new InvalidMaxLengthError(text.length, maxLength, this.getName());
+          const text2 = this.getText();
+          if (text2 && text2.length > maxLength) throw new InvalidMaxLengthError(text2.length, maxLength, this.getName());
           this.acroField.setMaxLength(maxLength);
         }
       }
@@ -42546,10 +42550,10 @@ end`;
         assertIs(name, "name", ["string"]);
         const nameParts = splitFieldName(name);
         const parent = this.findOrCreateNonTerminals(nameParts.nonTerminal);
-        const text = PDFAcroText.create(this.doc.context);
-        text.setPartialName(nameParts.terminal);
-        addFieldToParent(parent, [text, text.ref], nameParts.terminal);
-        return PDFTextField.of(text, text.ref, this.doc);
+        const text2 = PDFAcroText.create(this.doc.context);
+        text2.setPartialName(nameParts.terminal);
+        addFieldToParent(parent, [text2, text2.ref], nameParts.terminal);
+        return PDFTextField.of(text2, text2.ref, this.doc);
       }
       /**
       * Flatten all fields in this [[PDFForm]].
@@ -45961,10 +45965,10 @@ end`;
       * ```
       * @returns The [[PDFPage]] rendered at the given `index` of the document.
       */
-      getPage(index2) {
+      getPage(index3) {
         const pages = this.getPages();
-        assertRange(index2, "index", 0, pages.length - 1);
-        return pages[index2];
+        assertRange(index3, "index", 0, pages.length - 1);
+        return pages[index3];
       }
       /**
       * Get an array of indices for all the pages contained in this document. The
@@ -45995,11 +45999,11 @@ end`;
       * in the document.
       * @param index The index of the page to be removed.
       */
-      removePage(index2) {
+      removePage(index3) {
         const pageCount = this.getPageCount();
         if (this.pageCount === 0) throw new RemovePageFromEmptyDocumentError();
-        assertRange(index2, "index", 0, pageCount - 1);
-        this.catalog.removeLeafNode(index2);
+        assertRange(index3, "index", 0, pageCount - 1);
+        this.catalog.removeLeafNode(index3);
         this.pageCount = pageCount - 1;
       }
       /**
@@ -46073,9 +46077,9 @@ end`;
       * @param page Optionally, the desired dimensions or existing page.
       * @returns The newly created (or existing) page.
       */
-      insertPage(index2, page) {
+      insertPage(index3, page) {
         const pageCount = this.getPageCount();
-        assertRange(index2, "index", 0, pageCount);
+        assertRange(index3, "index", 0, pageCount);
         assertIs(page, "page", [
           "undefined",
           [PDFPage, "PDFPage"],
@@ -46086,7 +46090,7 @@ end`;
           page = PDFPage.create(this);
           page.setSize(...dims);
         } else if (page.doc !== this) throw new ForeignPageError();
-        const parentRef = this.catalog.insertLeafNode(page.ref, index2);
+        const parentRef = this.catalog.insertLeafNode(page.ref, index3);
         page.node.setParent(parentRef);
         this.pageMap.set(page.node, page);
         this.pageCache.invalidate();
@@ -46761,7 +46765,7 @@ end`;
       async text(element) {
         const anchor = element.svgAttributes.textAnchor;
         const dominantBaseline = element.svgAttributes.dominantBaseline;
-        const text = element.text.trim().replace(/\s/g, " ");
+        const text2 = element.text.trim().replace(/\s/g, " ");
         const fontSize = element.svgAttributes.fontSize || 12;
         function getBestFont(style, fonts) {
           const family = style.fontFamily;
@@ -46773,11 +46777,11 @@ end`;
           return getFont(isBold, isItalic, family) || getFont(isBold, false, family) || getFont(false, isItalic, family) || getFont(false, false, family) || (matchingFontFamily ? fonts[matchingFontFamily] : void 0);
         }
         const font = options.fonts && getBestFont(element.svgAttributes, options.fonts);
-        const textWidth = (font || page.getFont()[0]).widthOfTextAtSize(text, fontSize);
+        const textWidth = (font || page.getFont()[0]).widthOfTextAtSize(text2, fontSize);
         const textHeight = (font || page.getFont()[0]).heightAtSize(fontSize);
         const offsetX = anchor === "middle" ? textWidth / 2 : anchor === "end" ? textWidth : 0;
         const offsetY = dominantBaseline === "text-before-edge" ? textHeight : dominantBaseline === "text-after-edge" ? -textHeight : dominantBaseline === "middle" ? textHeight / 2 : 0;
-        page.drawText(text, {
+        page.drawText(text2, {
           x: -offsetX,
           y: -offsetY,
           font,
@@ -48166,8 +48170,8 @@ end`;
       * @param text The text to be drawn.
       * @param options The options to be used when drawing the text.
       */
-      drawText(text, options = {}) {
-        assertIs(text, "text", ["string"]);
+      drawText(text2, options = {}) {
+        assertIs(text2, "text", ["string"]);
         assertOrUndefined(options.color, "options.color", [[Object, "Color"]]);
         assertRangeOrUndefined(options.opacity, "opacity.opacity", 0, 1);
         assertOrUndefined(options.font, "options.font", [[PDFFont, "PDFFont"]]);
@@ -48185,7 +48189,7 @@ end`;
         const fontSize = options.size || this.fontSize;
         const wordBreaks = options.wordBreaks || this.doc.defaultWordBreaks;
         const textWidth = (t2) => newFont.widthOfTextAtSize(t2, fontSize);
-        const lines = options.maxWidth === void 0 ? lineSplit(cleanText(text)) : breakTextIntoLines(text, wordBreaks, options.maxWidth, textWidth);
+        const lines = options.maxWidth === void 0 ? lineSplit(cleanText(text2)) : breakTextIntoLines(text2, wordBreaks, options.maxWidth, textWidth);
         const encodedLines = Array(lines.length);
         for (let idx = 0, len = lines.length; idx < len; idx++) encodedLines[idx] = newFont.encodeText(lines[idx]);
         const graphicsStateKey = this.maybeEmbedGraphicsState({
@@ -48813,8 +48817,8 @@ end`;
       * @param page The page to which this button widget should be added.
       * @param options The options to be used when adding this button widget.
       */
-      addToPage(text, page, options) {
-        assertOrUndefined(text, "text", ["string"]);
+      addToPage(text2, page, options) {
+        assertOrUndefined(text2, "text", ["string"]);
         assertOrUndefined(page, "page", [[PDFPage, "PDFPage"]]);
         assertFieldAppearanceOptions(options);
         const widget = this.createWidget({
@@ -48827,7 +48831,7 @@ end`;
           borderColor: options?.borderColor,
           borderWidth: options?.borderWidth ?? 0,
           rotate: options?.rotate ?? degrees(0),
-          caption: text,
+          caption: text2,
           hidden: options?.hidden,
           page: page.ref
         });
@@ -49246,7 +49250,7 @@ function drawingOps(d, font) {
   if (root.localName !== "svg" || doc.querySelector("parsererror")) return null;
   const out2 = [];
   const states = {};
-  let text = false;
+  let text2 = false;
   const state = (alpha) => {
     const name = `GS${Math.round(alpha * 100)}`;
     states[name] = Math.round(alpha * 100) / 100;
@@ -49292,7 +49296,7 @@ function drawingOps(d, font) {
     const w = widths.reduce((a, b) => a + b, 0);
     const fill2 = parseColor2(p.fill, p.color);
     if (!fill2) return w;
-    text = true;
+    text2 = true;
     const dx = !anchored ? 0 : p.anchor === "middle" ? -w / 2 : p.anchor === "end" ? -w : 0;
     const color = `${fill2.map(n4).join(" ")}`;
     out2.push("q", ...p.opacity < 1 ? [state(p.opacity)] : [], `${color} rg`, "BT");
@@ -49386,7 +49390,7 @@ function drawingOps(d, font) {
     return ok;
   };
   for (const child of Array.from(root.children)) if (!walk(child, base)) return null;
-  return { ops: out2.join("\n"), text, faces: [...faces], states, images };
+  return { ops: out2.join("\n"), text: text2, faces: [...faces], states, images };
 }
 function faceOf(p) {
   const bold = p.weight === "bold" || p.weight === "bolder" || Number(p.weight) >= 600;
@@ -49450,8 +49454,8 @@ var init_vector = __esm({
     winAnsi = (c) => c >= " " && c <= "~" || c >= "\xA0" && c <= "\xFF" || WIN_ANSI_EXTRA.includes(c) || c === "\n" || c === "	";
     SYMBOL2 = /^[\u0391-\u03a9\u03b1-\u03c9\u03d1\u03d2\u03d5\u03d6\u2126\u2022\u2026\u2032\u2033\u2190-\u2195\u21d0-\u21d4\u2200-\u22c5\u2320\u2321\u25ca\u2660-\u2666]$/u;
     WIN_ANSI = {
-      encode: (text, face) => [...text].every((c) => face === "S" ? SYMBOL2.test(c) || c === " " : winAnsi(c)) ? "<>" : null,
-      width: (text, size) => text.length * size * 0.5
+      encode: (text2, face) => [...text2].every((c) => face === "S" ? SYMBOL2.test(c) || c === " " : winAnsi(c)) ? "<>" : null,
+      width: (text2, size) => text2.length * size * 0.5
     };
   }
 });
@@ -49586,7 +49590,7 @@ async function inspectPdf(bytes, options = {}) {
 }
 function takeDrawings(doc) {
   const found = [];
-  doc.getPages().forEach((page, index2) => {
+  doc.getPages().forEach((page, index3) => {
     const annots = page.node.Annots();
     if (!annots) return;
     for (let i2 = annots.size() - 1; i2 >= 0; i2--) {
@@ -49597,7 +49601,7 @@ function takeDrawings(doc) {
       try {
         const drawing = JSON.parse(json);
         if (!Array.isArray(drawing.shapes)) continue;
-        found.unshift({ page: index2, drawing });
+        found.unshift({ page: index3, drawing });
         annots.remove(i2);
       } catch {
       }
@@ -49621,14 +49625,14 @@ async function writeDrawings(doc, drawings, flatten) {
   for (const face of new Set(drawings.flatMap((dr) => drawingFaces(dr.drawing)))) fonts.set(face, await doc.embedFont(STANDARD[face]));
   const fontOf = (face = "R") => fonts.get(face) ?? fonts.get("R");
   const vectorFont = {
-    encode: (text, face) => {
+    encode: (text2, face) => {
       try {
-        return fontOf(face).encodeText(text).toString();
+        return fontOf(face).encodeText(text2).toString();
       } catch {
         return null;
       }
     },
-    width: (text, size, face) => fontOf(face).widthOfTextAtSize(text, size)
+    width: (text2, size, face) => fontOf(face).widthOfTextAtSize(text2, size)
   };
   for (const [i2, dr] of drawings.entries()) {
     const page = pages[dr.page];
@@ -49783,8 +49787,8 @@ function applySettings(field, s) {
   if (field instanceof PDFTextField) {
     if (s.maxLength !== void 0) {
       if (s.maxLength > 0) {
-        const text = field.getText() ?? "";
-        if (text.length > s.maxLength) field.setText(text.slice(0, s.maxLength));
+        const text2 = field.getText() ?? "";
+        if (text2.length > s.maxLength) field.setText(text2.slice(0, s.maxLength));
         field.setMaxLength(s.maxLength);
       } else {
         if (field.isCombed()) field.disableCombing();
@@ -49850,7 +49854,7 @@ __export(netlist_exports, {
 });
 function nets(d) {
   const parent = /* @__PURE__ */ new Map();
-  const find = (k) => {
+  const find2 = (k) => {
     let r = k;
     while (parent.get(r) !== r) r = parent.get(r);
     parent.set(k, r);
@@ -49860,7 +49864,7 @@ function nets(d) {
   const union = (a, b) => {
     add(a);
     add(b);
-    parent.set(find(a), find(b));
+    parent.set(find2(a), find2(b));
   };
   const wires = d.shapes.filter((s) => s.kind === "line" && !!s.wire);
   const symbols = d.shapes.filter((s) => s.kind === "symbol" && !!symbolDef(s.sym));
@@ -49875,11 +49879,11 @@ function nets(d) {
   }
   const names = /* @__PURE__ */ new Map();
   for (const s of symbols) {
-    if (s.sym === "ground" || s.sym === "protective-earth") for (const p of pinsOf(s)) names.set(find(key(p)), "0");
+    if (s.sym === "ground" || s.sym === "protective-earth") for (const p of pinsOf(s)) names.set(find2(key(p)), "0");
   }
   for (const s of symbols) {
     if (s.sym === "connection" && s.value?.trim()) {
-      const root = find(key(pinsOf(s)[0]));
+      const root = find2(key(pinsOf(s)[0]));
       if (!names.has(root)) names.set(root, s.value.trim().replace(/\s+/g, "_"));
     }
   }
@@ -49890,7 +49894,7 @@ function nets(d) {
     out2.set(
       s.id,
       pinsOf(s).map((p) => {
-        const root = find(key(p));
+        const root = find2(key(p));
         if (!names.has(root)) names.set(root, `N${++n5}`);
         return names.get(root);
       })
@@ -50073,8 +50077,8 @@ function editDrawing(host, initial, options = {}) {
     const textInput = h("input", { type: "text", size: 18, "aria-label": t("draw.label") });
     const textSize = h("select", { "aria-label": t("draw.textSize") }, ...TEXT_SIZES.map((v) => h("option", { value: String(v), selected: v === style.size }, String(v))));
     const textSizeLabel = h("label", {}, `${t("draw.textSize")} `, textSize);
-    const lookButton = (look2, text, key2) => {
-      const b = button(t(`draw.${look2}`), () => setLook(look2), { text, title: `${t(`draw.${look2}`)} (Ctrl+${key2})`, className: `draw-look draw-${look2}` });
+    const lookButton = (look2, text2, key2) => {
+      const b = button(t(`draw.${look2}`), () => setLook(look2), { text: text2, title: `${t(`draw.${look2}`)} (Ctrl+${key2})`, className: `draw-look draw-${look2}` });
       b.addEventListener("mousedown", (e) => e.preventDefault());
       return b;
     };
@@ -50411,8 +50415,8 @@ function editDrawing(host, initial, options = {}) {
       const handle = target.closest("[data-handle]")?.dataset.handle;
       if (handle && selected.length === 1) {
         snapshot2();
-        const index2 = Number(target.closest("[data-handle]")?.dataset.index);
-        drag = handle === "resize" ? { kind: "resize", id: selected[0], from: p } : handle === "bend" ? { kind: "bend", id: selected[0], index: index2 } : { kind: "end", id: selected[0], which: handle };
+        const index3 = Number(target.closest("[data-handle]")?.dataset.index);
+        drag = handle === "resize" ? { kind: "resize", id: selected[0], from: p } : handle === "bend" ? { kind: "bend", id: selected[0], index: index3 } : { kind: "end", id: selected[0], which: handle };
         return;
       }
       if (tool === "select") {
@@ -50754,19 +50758,19 @@ function editDrawing(host, initial, options = {}) {
       const s = shapeById(d, ed.id);
       if (s?.kind === "text") {
         const runs = typedRuns(s);
-        const text = runs.map((r) => r.text).join("");
-        if (!text.trim()) {
+        const text2 = runs.map((r) => r.text).join("");
+        if (!text2.trim()) {
           remove(d, [s.id]);
           selected = [];
           if (ed.created) undo.pop();
         } else {
-          const next = { ...s, text };
+          const next = { ...s, text: text2 };
           const rich = normalizeRuns(runs);
           if (rich) next.runs = rich;
           else delete next.runs;
           if (look(next) !== ed.before) {
             if (!ed.created) snapshot2();
-            s.text = text;
+            s.text = text2;
             if (rich) s.runs = rich;
             else delete s.runs;
           }
@@ -50863,10 +50867,10 @@ function editDrawing(host, initial, options = {}) {
       }
     });
     textEditor.addEventListener("paste", (e) => {
-      const text = e.clipboardData?.getData("text/plain");
-      if (text === void 0) return;
+      const text2 = e.clipboardData?.getData("text/plain");
+      if (text2 === void 0) return;
       e.preventDefault();
-      document.execCommand("insertText", false, text);
+      document.execCommand("insertText", false, text2);
     });
     textEditor.addEventListener("pointerdown", (e) => e.stopPropagation());
     stage.append(textEditor);
@@ -51165,10 +51169,10 @@ function editDrawing(host, initial, options = {}) {
       ruling.innerHTML = paperSvg(shown, box, { id: paperId });
       ruling.dataset.paper = shown.kind;
       paperOptions = paperChoices.some((p) => samePaper(p, shown)) ? paperChoices : [...paperChoices, shown];
-      const index2 = paperOptions.findIndex((p) => samePaper(p, shown));
+      const index3 = paperOptions.findIndex((p) => samePaper(p, shown));
       for (const menu of paperMenus) {
-        menu.replaceChildren(...paperOptions.map((p, i2) => h("option", { value: String(i2), selected: i2 === index2 }, paperLabel(p))));
-        menu.value = String(index2);
+        menu.replaceChildren(...paperOptions.map((p, i2) => h("option", { value: String(i2), selected: i2 === index3 }, paperLabel(p))));
+        menu.value = String(index3);
       }
     }
     function setPaper(chosen) {
@@ -51281,12 +51285,12 @@ function editDrawing(host, initial, options = {}) {
     const dialog = h("dialog", { class: "dialog draw-dialog ic-editor", "aria-labelledby": "draw-title", lang: localeTag() });
     const library = h("aside", { class: "draw-library", "aria-label": t("draw.symbols") }, search, category, list);
     const side2 = h("aside", { class: "draw-side" }, h("h3", {}, t("draw.objects")), objects);
-    const panelToggle = (panel, label, text) => {
+    const panelToggle = (panel, label, text2) => {
       panel.hidden = !!options.full || sketch;
       const b = button(label, () => {
         panel.hidden = !panel.hidden;
         b.setAttribute("aria-pressed", String(!panel.hidden));
-      }, { text, title: label });
+      }, { text: text2, title: label });
       b.setAttribute("aria-pressed", String(!panel.hidden));
       return b;
     };
@@ -51694,15 +51698,15 @@ function editDrawing(host, initial, options = {}) {
 function simplify(points, tolerance) {
   if (points.length < 3) return points;
   const [a, b] = [points[0], points[points.length - 1]];
-  let [index2, max] = [0, 0];
+  let [index3, max] = [0, 0];
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
   for (let i2 = 1; i2 < points.length - 1; i2++) {
     const p = points[i2];
     const dist = len ? Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / len : Math.hypot(p[0] - a[0], p[1] - a[1]);
-    if (dist > max) [index2, max] = [i2, dist];
+    if (dist > max) [index3, max] = [i2, dist];
   }
   if (max <= tolerance) return [a, b];
-  return [...simplify(points.slice(0, index2 + 1), tolerance).slice(0, -1), ...simplify(points.slice(index2), tolerance)];
+  return [...simplify(points.slice(0, index3 + 1), tolerance).slice(0, -1), ...simplify(points.slice(index3), tolerance)];
 }
 var TEXT_SIZES, SVG_NS2, svgEl, CATEGORIES, ATTACH, ERASER, isPenEraser, tiltOf, pressureOf, penSamples, movesOf, paperIds;
 var init_editor = __esm({
@@ -51771,9 +51775,9 @@ async function drawingFromSvg(svg2) {
 
 // src/editor/draw/embed-api.ts
 init_svg();
-function drawingFormat(text) {
-  if (!text.trim()) return null;
-  const doc = new DOMParser().parseFromString(text, "application/xml");
+function drawingFormat(text2) {
+  if (!text2.trim()) return null;
+  const doc = new DOMParser().parseFromString(text2, "application/xml");
   const root = doc.documentElement;
   if (!root || doc.getElementsByTagName("parsererror").length) return null;
   if (root.localName === "svg") return "svg";
@@ -51785,30 +51789,30 @@ function writerFormat(d, source) {
   if (encodeInkml(d, { compact: true }) === bare) return "compact";
   return encodeInkml(d) === bare ? "full" : null;
 }
-async function editDrawing2(host, text, options = {}) {
+async function editDrawing2(host, text2, options = {}) {
   if (options.locale) setEditorLocale(options.locale);
-  const ink = !!text?.trim() && drawingFormat(text) === "inkml";
+  const ink = !!text2?.trim() && drawingFormat(text2) === "inkml";
   let initial;
   let compact = options.ink === "compact";
   if (ink) {
-    const xml = new DOMParser().parseFromString(text, "application/xml");
+    const xml = new DOMParser().parseFromString(text2, "application/xml");
     const ns = "http://www.w3.org/XML/1998/namespace";
     const protectedInk = xml.getElementsByTagNameNS(INKML_NS3, "annotation").length > 0 || xml.getElementsByTagNameNS(INKML_NS3, "annotationXML").length > 0 || [...xml.getElementsByTagNameNS(INKML_NS3, "trace")].some((trace) => trace.hasAttributeNS(ns, "id"));
     if (!options.timeline && (!protectedInk || hasInkmlProfile(xml.documentElement))) {
-      initial = fromInkml(text, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
+      initial = fromInkml(text2, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
       if (protectedInk) {
-        const format = writerFormat(initial, text);
+        const format = writerFormat(initial, text2);
         if (!format) initial = void 0;
         else compact = format === "compact";
       }
     }
     if (!initial) {
       const { editInkTimeline: editInkTimeline2 } = await Promise.resolve().then(() => (init_ink_timeline_editor(), ink_timeline_editor_exports));
-      return editInkTimeline2(host, text, options.title, false, options.signal);
+      return editInkTimeline2(host, text2, options.title, false, options.signal);
     }
   } else {
     if (options.timeline) throw new Error(t("ink.unsupported"));
-    initial = text?.trim() ? await drawingFromSvg(text) : void 0;
+    initial = text2?.trim() ? await drawingFromSvg(text2) : void 0;
   }
   if (initial === null) return null;
   const drawing = await editModel(host, initial, ink, options);
@@ -51907,15 +51911,15 @@ function harmless(root) {
   }
   return found;
 }
-async function drawingSvg(text) {
-  const format = drawingFormat(text);
-  if (format === "inkml") return pictureSvg(fromInkml(text));
+async function drawingSvg(text2) {
+  const format = drawingFormat(text2);
+  if (format === "inkml") return pictureSvg(fromInkml(text2));
   if (format !== "svg") return null;
-  const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+  const doc = new DOMParser().parseFromString(text2, "image/svg+xml");
   const root = doc.documentElement;
   if (root.namespaceURI !== SVG_NS3 || doc.querySelector("parsererror")) return null;
-  if (await drawingStatus(text) === "drawing") {
-    const picture = pictureSvg(fromSvg(text));
+  if (await drawingStatus(text2) === "drawing") {
+    const picture = pictureSvg(fromSvg(text2));
     const drawn = new DOMParser().parseFromString(picture, "image/svg+xml").documentElement;
     return harmless(drawn) ? new XMLSerializer().serializeToString(drawn) : picture;
   }
@@ -52141,14 +52145,355 @@ init_mermaid();
 init_recognition();
 init_recognition_ink();
 init_inkml_profile();
+
+// src/math.ts
+init_recognition();
+var V1 = "0 1 2 3 4 5 6 7 8 9 a b c d e f g h i j k l m n o p q r s t u v w x y z A B C D E F G H I J K L M N O P Q R S T U V W X Y Z \\alpha \\beta \\gamma \\delta \\epsilon \\theta \\lambda \\mu \\pi \\rho \\sigma \\tau \\phi \\omega \\Delta \\Sigma \\Pi \\Omega + - \\pm \\times \\div \\cdot / ! ' = \\neq < > \\leq \\geq \\approx \\to ( ) [ ] \\{ \\} | \\sqrt \\sum \\prod \\int \\lim \\infty \\sin \\cos \\tan \\log \\ln \\exp , .".split(" ");
+var V22 = [...V1, ..."\\overrightarrow \\overleftarrow \\lVert \\rVert \\wedge \\perp \\imath \\jmath ; \\Rightarrow \\Leftarrow \\Leftrightarrow \\leftarrow \\leftrightarrow \\exists \\nexists \\forall \\neg \\in \\notin \\ni \\not\\ni \\cup \\cap \\subset \\subseteq \\complement \\overline \\underline \\partial \\iint \\arcsin \\arccos \\arctan : \\zeta \\eta \\iota \\kappa \\nu \\xi \\upsilon \\chi \\psi \\vartheta \\varpi \\varrho \\varsigma \\Gamma \\Theta \\Lambda \\Xi \\Upsilon \\Phi \\Psi \\mathbb{N} \\mathbb{Z} \\mathbb{D} \\mathbb{Q} \\mathbb{R} \\mathbb{C} \\ell * \\arg".split(" ")];
+var MATH_VOCABULARY_V1 = "inkcommons-math/1";
+var MATH_VOCABULARY_V2 = "inkcommons-math/2";
+var vocabularies = /* @__PURE__ */ new Map([[MATH_VOCABULARY_V1, Object.freeze(V1)], [MATH_VOCABULARY_V2, Object.freeze(V22)]]);
+var contains = /* @__PURE__ */ new Map([[MATH_VOCABULARY_V1, [MATH_VOCABULARY_V1]], [MATH_VOCABULARY_V2, [MATH_VOCABULARY_V1, MATH_VOCABULARY_V2]]]);
+var MATH_VOCABULARIES = Object.freeze([...vocabularies.keys()]);
+function mathVocabularyLabels(id) {
+  return vocabularies.get(id);
+}
+function supportsMathVocabulary(declared, supported = MATH_VOCABULARIES) {
+  return supported.some((id) => contains.get(id)?.includes(declared));
+}
+var index2 = (n5) => typeof n5 === "number" && Number.isInteger(n5) && n5 >= 0 && n5 <= 4294967295;
+var score = (n5) => typeof n5 === "number" && Number.isFinite(n5) && n5 >= 0 && n5 <= 1;
+var text = (s) => typeof s === "string" && !/[\ud800-\udfff]/u.test(s);
+var RELATIONS = /* @__PURE__ */ new Set(["Right", "Sup", "Sub", "Above", "Below", "Inside"]);
+function ranges(value, counts, used, minimum) {
+  if (!Array.isArray(value) || value.length < minimum) return false;
+  for (const range2 of value) {
+    if (!fields(range2, "stroke", "start", "end") || !index2(range2.stroke) || range2.stroke >= counts.length || !index2(range2.start) || !index2(range2.end) || range2.start >= range2.end || range2.end > counts[range2.stroke]) return false;
+    if (!used) continue;
+    const points = used[range2.stroke] ??= /* @__PURE__ */ new Set();
+    for (let p = range2.start; p < range2.end; p++) {
+      if (points.has(p)) return false;
+      points.add(p);
+    }
+  }
+  return true;
+}
+function tree(relations, size) {
+  if (!Array.isArray(relations) || relations.length !== size - 1) return false;
+  const parent = new Array(size).fill(-1);
+  for (const r of relations) {
+    if (!fields(r, "parent", "child", "relation") || !index2(r.parent) || !index2(r.child) || r.parent >= size || r.child >= size || r.child === 0 || r.parent === r.child || typeof r.relation !== "string" || !RELATIONS.has(r.relation) || parent[r.child] !== -1) return false;
+    parent[r.child] = r.parent;
+  }
+  for (let i2 = 1; i2 < size; i2++) {
+    let node = i2;
+    for (let steps = 0; node !== 0; steps++) {
+      if (steps > size) return false;
+      node = parent[node];
+    }
+  }
+  return true;
+}
+function checkMathResult(value, pointCounts, supported = MATH_VOCABULARIES) {
+  if (!fields(value, "kind", "version", "vocabulary", "partial", "model", "candidates")) return "invalid";
+  const { model, candidates, vocabulary } = value;
+  if (value.kind !== "math" || value.version !== 1 || !text(vocabulary) || !/^\S+$/.test(vocabulary) || typeof value.partial !== "boolean" || !fields(model, "id", "version") || !text(model.id) || !/\S/.test(model.id) || !text(model.version) || !/\S/.test(model.version) || !Array.isArray(candidates)) return "invalid";
+  const labels = [];
+  let previous = 1;
+  for (const c of candidates) {
+    if (!fields(c, "score", "symbols", "relations", "latex", "mathml", "unassigned") || !score(c.score) || c.score > previous || !Array.isArray(c.symbols) || !c.symbols.length || !tree(c.relations, c.symbols.length) || !text(c.latex) || !c.latex.trim() || !text(c.mathml) || !c.mathml.startsWith('<math xmlns="http://www.w3.org/1998/Math/MathML">')) return "invalid";
+    previous = c.score;
+    const used = [];
+    for (const s of c.symbols) {
+      if (!fields(s, "label", "score", "ink", "alternatives") || !text(s.label) || !score(s.score) || !ranges(s.ink, pointCounts, used, 1) || !Array.isArray(s.alternatives)) return "invalid";
+      labels.push(s.label);
+      let best = s.score;
+      const seen = /* @__PURE__ */ new Set([s.label]);
+      for (const a of s.alternatives) {
+        if (!fields(a, "label", "score") || !text(a.label) || !score(a.score) || a.score > best || seen.has(a.label)) return "invalid";
+        best = a.score;
+        seen.add(a.label);
+        labels.push(a.label);
+      }
+    }
+    if (!ranges(c.unassigned, pointCounts, used, 0)) return "invalid";
+    if (!value.partial && pointCounts.some((n5, stroke2) => (used[stroke2]?.size ?? 0) !== n5)) return "invalid";
+  }
+  const known = vocabularies.get(vocabulary);
+  if (known && labels.some((label) => !known.includes(label))) return "invalid";
+  return supportsMathVocabulary(vocabulary, supported) ? "valid" : "unsupported-vocabulary";
+}
+function isMathResult(value, pointCounts, supported) {
+  return checkMathResult(value, pointCounts, supported) === "valid";
+}
+function checkMathTruth(value, pointCounts) {
+  if (!fields(value, "symbols", "relations", "latex") || !Array.isArray(value.symbols) || !value.symbols.length || !tree(value.relations, value.symbols.length) || !text(value.latex) || !value.latex.trim()) return "invalid";
+  const owner = new Array(pointCounts.length).fill(0);
+  let unknown = false;
+  for (const s of value.symbols) {
+    if (!fields(s, "label", "ink") || !text(s.label) || !ranges(s.ink, pointCounts, void 0, 1)) return "invalid";
+    for (const r of s.ink) {
+      if (r.start !== 0 || r.end !== pointCounts[r.stroke]) return "invalid";
+      owner[r.stroke]++;
+    }
+    if (!V22.includes(s.label)) unknown = true;
+  }
+  if (owner.some((n5) => n5 !== 1)) return "invalid";
+  return unknown ? "unsupported-vocabulary" : "valid";
+}
+
+// src/math-annotation.ts
+init_inkml_profile();
+init_recognition();
+init_recognition_ink();
+var MATH = "inkcommons-math";
+function fnv64(value) {
+  let hash = 0xcbf29ce484222325n;
+  for (const byte of new TextEncoder().encode(value)) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+  return hash.toString(16).padStart(16, "0");
+}
+var empty = (status) => ({ status, regions: [] });
+function parseMathAnnotation(root, { vocabularies: vocabularies2 = MATH_VOCABULARIES } = {}) {
+  const nodes = [...root.children].filter((el2) => el2.namespaceURI === INKML_NS2 && el2.localName === "annotation" && el2.getAttribute("type") === MATH);
+  const texts = [];
+  let counts = [], traceIds = [];
+  const parsed = (annotation, element2, raw = [], fingerprints2 = []) => ({ annotation, element: element2, raw, fingerprints: fingerprints2, counts });
+  const [element] = nodes;
+  let payload;
+  try {
+    ({ counts, traceIds } = sourceTraces(root, { texts, allowEmpty: true }));
+  } catch {
+    return parsed(empty(element ? "invalid" : "absent"), element);
+  }
+  if (!element) return parsed(empty("absent"));
+  try {
+    if (nodes.length > 1 || element.children.length || element.getAttribute("encoding") !== "application/json") throw new Error();
+    payload = parsePayload(element.textContent ?? "");
+  } catch {
+    return parsed(empty("invalid"), element);
+  }
+  if (typeof payload === "object" && payload !== null && !Array.isArray(payload) && "version" in payload && payload.version !== 1) {
+    return parsed(empty(Number.isInteger(payload.version) && Number(payload.version) > 1 ? "unsupported" : "invalid"), element);
+  }
+  if (!fields(payload, "version", "regions") || !Array.isArray(payload.regions)) return parsed(empty("invalid"), element);
+  const owned = /* @__PURE__ */ new Set();
+  const regions = [];
+  const fingerprints = [];
+  for (const region of payload.regions) {
+    if (!fields(region, "strokes", "truth", "result") || !Array.isArray(region.strokes) || !region.strokes.length) return parsed(empty("invalid"), element);
+    const strokes = region.strokes;
+    for (const s of strokes) {
+      if (typeof s !== "number" || !Number.isInteger(s) || s < 0 || s >= counts.length || owned.has(s)) return parsed(empty("invalid"), element);
+      owned.add(s);
+    }
+    const local = strokes.map((s) => counts[s]);
+    let supported = true;
+    let truth = null;
+    if (region.truth !== null) {
+      const check = checkMathTruth(region.truth, local);
+      if (check === "invalid") return parsed(empty("invalid"), element);
+      if (check === "valid") truth = region.truth;
+      else supported = false;
+    }
+    let result = null;
+    let vocabulary = null;
+    if (region.result !== null) {
+      const check = checkMathResult(region.result, local, vocabularies2);
+      if (check === "invalid" || region.result.partial) return parsed(empty("invalid"), element);
+      vocabulary = region.result.vocabulary;
+      if (check === "valid") result = region.result;
+      else supported = false;
+    }
+    const fingerprint = JSON.stringify(strokes.map((s) => [traceIds[s], texts[s]]));
+    fingerprints.push(fingerprint);
+    regions.push(Object.freeze({
+      strokes: Object.freeze([...strokes]),
+      traceIds: Object.freeze(strokes.map((s) => traceIds[s])),
+      digest: fnv64(fingerprint),
+      truth,
+      result,
+      vocabulary,
+      supported
+    }));
+  }
+  return parsed({ status: "read", regions: Object.freeze(regions) }, element, payload.regions, fingerprints);
+}
+function readMathAnnotation(source, options) {
+  return parseMathAnnotation(inkRoot(source), options).annotation;
+}
+var sameStrokes = (a, b) => a.length === b.length && a.every((s, i2) => s === b[i2]);
+var encode2 = (value) => JSON.stringify(value).replaceAll("\uFFFE", "\\ufffe").replaceAll("\uFFFF", "\\uffff");
+function updateMathRegions(source, updates) {
+  const root = inkRoot(source);
+  const { annotation, element, raw, counts } = parseMathAnnotation(root);
+  if (annotation.status === "unsupported" || annotation.status === "invalid") throw new Error("Unsupported or invalid maths annotation");
+  const regions = raw.map((region) => ({ ...region }));
+  for (const update of updates) {
+    const strokes = [...update.strokes];
+    const at = regions.findIndex((r) => sameStrokes(r.strokes, strokes));
+    if ("remove" in update) {
+      if (Object.keys(update).length !== 2 || update.remove !== true) throw new Error("Unknown maths region update");
+      if (at < 0) throw new Error("No maths region with these strokes");
+      regions.splice(at, 1);
+      continue;
+    }
+    if (Object.keys(update).length !== 2 || !("result" in update)) throw new Error("Unknown maths region update");
+    if (update.result !== null && (checkMathResult(update.result, strokes.map((s) => counts[s] ?? -1)) !== "valid" || update.result.partial)) {
+      throw new Error("Expected a final maths result in a known vocabulary for this region");
+    }
+    if (at >= 0) regions[at].result = update.result;
+    else regions.push({ strokes, truth: null, result: update.result });
+  }
+  const next = regions.length ? encode2({ version: 1, regions }) : null;
+  if (next !== null) {
+    const check = inkRoot(source);
+    const node = [...check.children].find((el2) => el2.namespaceURI === INKML_NS2 && el2.localName === "annotation" && el2.getAttribute("type") === MATH);
+    const probe = check.ownerDocument.createElementNS(INKML_NS2, check.prefix ? `${check.prefix}:annotation` : "annotation");
+    probe.setAttribute("type", MATH);
+    probe.setAttribute("encoding", "application/json");
+    probe.textContent = next;
+    if (node) node.replaceWith(probe);
+    else check.prepend(probe);
+    if (parseMathAnnotation(check).annotation.status !== "read") throw new Error("Invalid maths regions for this ink");
+  }
+  if (element ? next === encode2({ version: 1, regions: raw }) : next === null) return source;
+  const ranges2 = childRanges(source, root);
+  if (element) {
+    const { start, content, end } = ranges2.get(element);
+    const open = source.slice(start, content).replace(/\/>$/, ">");
+    return source.slice(0, start) + (next === null ? "" : open + escape(next) + `</${element.tagName}>`) + source.slice(end);
+  }
+  const name = root.prefix ? root.prefix + ":annotation" : "annotation";
+  const first = root.firstElementChild ? ranges2.get(root.firstElementChild).start : source.lastIndexOf("</");
+  return source.slice(0, first) + `<${name} type="${MATH}" encoding="application/json">${escape(next)}</${name}>` + source.slice(first);
+}
+
+// src/math-handoff.ts
+init_recognition_ink();
+function isEditedFormula(value) {
+  return typeof value === "object" && value !== null && value.kind === "math-edit";
+}
+function find(source, strokes, options) {
+  let parsed;
+  try {
+    parsed = parseMathAnnotation(inkRoot(source), options);
+  } catch {
+    return void 0;
+  }
+  const at = parsed.annotation.regions.findIndex((r) => sameStrokes(r.strokes, strokes));
+  return at < 0 ? void 0 : { region: parsed.annotation.regions[at], fingerprint: parsed.fingerprints[at] };
+}
+function handoffId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return "formula-" + [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+var FormulaHandoffs = class {
+  constructor(options = {}) {
+    this.options = options;
+  }
+  options;
+  #pending = /* @__PURE__ */ new Map();
+  /** Start a hand-off. Throws when the selection does not name a supported stored reading. */
+  open(current2, selection) {
+    const found = find(current2.source, selection.strokes, this.options);
+    if (!found) throw new Error("No maths region with these strokes");
+    const { region, fingerprint } = found;
+    if (!region.supported || !region.result) throw new Error("This maths region has no supported reading");
+    const candidate = selection.candidate ?? 0;
+    const reading = region.result.candidates[candidate];
+    if (!Number.isInteger(candidate) || !reading) throw new Error("No such candidate");
+    const labels = mathVocabularyLabels(region.result.vocabulary);
+    const corrections = (selection.corrections ?? []).map(({ symbol, label }) => Object.freeze({ symbol, label }));
+    const seen = /* @__PURE__ */ new Set();
+    for (const { symbol, label } of corrections) {
+      if (!Number.isInteger(symbol) || !reading.symbols[symbol] || seen.has(symbol) || !labels.includes(label)) {
+        throw new Error("Invalid symbol correction for this vocabulary");
+      }
+      seen.add(symbol);
+    }
+    const changed = corrections.filter((c) => reading.symbols[c.symbol].label !== c.label);
+    if (changed.length ? typeof selection.latex !== "string" || !selection.latex.trim() : selection.latex !== void 0 && selection.latex !== reading.latex) {
+      throw new Error(changed.length ? "A corrected reading needs its rebuilt LaTeX" : "Without corrections the candidate LaTeX is handed off");
+    }
+    for (const [id, other] of this.#pending) {
+      if (other.state === "open" && other.handoff.document === current2.document && sameStrokes(other.handoff.strokes, region.strokes)) {
+        this.#pending.get(id).state = "superseded";
+      }
+    }
+    const handoff = Object.freeze({
+      id: handoffId(),
+      document: current2.document,
+      revision: current2.revision,
+      strokes: region.strokes,
+      digest: region.digest,
+      vocabulary: region.result.vocabulary,
+      candidate,
+      corrections: Object.freeze(changed),
+      latex: changed.length ? selection.latex : reading.latex
+    });
+    this.#pending.set(handoff.id, { handoff, fingerprint, result: region.result, state: "open" });
+    return handoff;
+  }
+  /** Why a completion would be rejected now, or null if it would be accepted. */
+  check(id, current2) {
+    const pending = this.#pending.get(id);
+    if (!pending) return "unknown";
+    if (pending.state !== "open") return pending.state;
+    const { handoff } = pending;
+    if (current2.document !== handoff.document) return "document";
+    if (current2.revision !== handoff.revision) return "revision";
+    const found = find(current2.source, handoff.strokes, this.options);
+    if (!found) return "region";
+    return found.fingerprint === pending.fingerprint ? null : "ink";
+  }
+  /** Accept the editor's LaTeX into the original occurrence, or reject it. Either way the hand-off ends. */
+  complete(id, latex, current2, options = {}) {
+    const reason = this.check(id, current2) ?? (typeof latex === "string" && latex.trim() ? null : "empty");
+    const pending = this.#pending.get(id);
+    if (pending?.state === "open") pending.state = "settled";
+    if (reason) return Object.freeze({ status: "rejected", reason });
+    const { handoff, result } = pending;
+    const same3 = latex === handoff.latex || (options.sameLayout?.(handoff.latex, latex) ?? false);
+    const labels = new Map(handoff.corrections.map((c) => [c.symbol, c.label]));
+    const symbols = same3 ? result.candidates[handoff.candidate].symbols.map((s, i2) => Object.freeze({
+      label: labels.get(i2) ?? s.label,
+      ink: Object.freeze(s.ink.map((r) => Object.freeze({ trace: handoff.strokes[r.stroke], start: r.start, end: r.end })))
+    })) : [];
+    const origin = !same3 ? "edited" : handoff.corrections.length ? "corrected" : "recognition";
+    return Object.freeze({ status: "accepted", formula: Object.freeze({ kind: "math-edit", latex, origin, symbols: Object.freeze(symbols), from: handoff }) });
+  }
+  /** The editor was cancelled or lost focus without confirming. Returns whether the hand-off was open. */
+  cancel(id) {
+    const pending = this.#pending.get(id);
+    if (pending?.state !== "open") return false;
+    pending.state = "cancelled";
+    return true;
+  }
+  /** Cancel every open hand-off of a document, or of every document, when it closes or the host switches away. */
+  cancelDocument(document2) {
+    let count2 = 0;
+    for (const pending of this.#pending.values()) {
+      if (pending.state === "open" && (document2 === void 0 || pending.handoff.document === document2)) {
+        pending.state = "cancelled";
+        count2++;
+      }
+    }
+    return count2;
+  }
+};
 export {
   LOCALES as EDITOR_LOCALES,
+  FormulaHandoffs,
+  MATH_VOCABULARIES,
+  MATH_VOCABULARY_V1,
+  MATH_VOCABULARY_V2,
   PAPER_COLOURS,
   PAPER_COLOURS_DARK,
   PAPER_KINDS,
   PAPER_MARGIN_STEPS,
   PAPER_SPACING_MM,
   PAPER_WIDTHS,
+  checkMathResult,
   compositeOrder,
   drawingContent,
   drawingFormat,
@@ -52161,20 +52506,26 @@ export {
   flattenInkTiming,
   fromInkml,
   fromSvg,
+  isEditedFormula,
+  isMathResult,
   isRecognitionResult,
   isWriterSvg,
+  mathVocabularyLabels,
   normalizePaper,
   paperSpacingMm,
   paperSvg,
   passiveMermaidSvg,
   pictureSvg,
   readInkmlAnnotations,
+  readMathAnnotation,
   readRecognitionInk,
   samePaper,
   setEditorLocale,
   standardPaper,
   standardPapers,
+  supportsMathVocabulary,
   toInkml,
   toSvg,
-  updateInkmlProfile
+  updateInkmlProfile,
+  updateMathRegions
 };

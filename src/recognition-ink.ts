@@ -16,8 +16,10 @@ export function inkRoot(source: string): Element {
 
 /** Mirror the recognition reader's explicit numeric channels and local formats.
  * Keep source ordinals independent of the drawing codec's projection. */
-export function sourceTraces(root: Element, { samples, allowEmpty }: {
+export function sourceTraces(root: Element, { samples, texts, allowEmpty }: {
   samples?: RecognitionInk[number][];
+  /** The effective channel names and the original sample text of each trace, to detect changes. */
+  texts?: string[];
   allowEmpty?: boolean;
 } = {}) {
   const ids = new Set<string>();
@@ -77,6 +79,7 @@ export function sourceTraces(root: Element, { samples, allowEmpty }: {
       });
     }
     samples?.push(stroke);
+    texts?.push(channels.join(' ') + '\n' + (el.textContent ?? ''));
     counts.push(points.length);
     traceIds.push(xmlId(el));
   }

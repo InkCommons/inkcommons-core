@@ -20,9 +20,16 @@ type Plain = typeof plain[number];
 export type InkmlProfileUpdate = {
     [K in Plain]?: string | null;
 } & Partial<Pick<InkmlProfile, 'truthSpans' | 'recognition'>>;
+export declare function parsePayload(json: string): unknown;
 export declare function hasInkmlProfile(root: Element): boolean;
 /** Ignore unsupported annotations. Only expose a profile after checking its source links. */
 export declare function readInkmlAnnotations(source: string): InkmlAnnotations;
+export declare function childRanges(source: string, root: Element): Map<Element, {
+    start: number;
+    content: number;
+    end: number;
+}>;
+export declare const escape: (s: string) => string;
 /** Create or patch v1 on the exact source revision. Refuse to overwrite ambiguous or unsupported data. */
 export declare function updateInkmlProfile(source: string, update: InkmlProfileUpdate): string;
 /** Capture validity before editing. A deletion or reorder can make the old links invalid. */

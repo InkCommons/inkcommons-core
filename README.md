@@ -30,6 +30,33 @@ The host supplies the backend and applies the returned XML only if the request a
 - `updateInkmlProfile` creates a profile on compatible ink or patches only the requested annotations. It rejects ambiguous or invalid profiles and out-of-bounds links. Changing truth clears its spans unless you supply verified replacements. Set a plain field to `null` to remove it.
 - `toInkml(fromInkml(source))` retains profiled XML. For a cloned drawing use `toInkml(copy, { original })`, where `original` is the imported drawing. Saving changed strokes, converting to compact ink, editing the timeline or removing timing clears recognition and truth spans and rebuilds trace IDs. Review truth and provenance after edits. Local annotations that cannot transfer safely prevent stroke regeneration. The editor still limits drawing edits to sources it can preserve.
 
+## Maths regions and equation editor hand-offs
+
+The main, editor and host entries read and write the `inkcommons-math` annotation of [maths result v1](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/spec/math-result.md), and bind a reading sent to a host equation editor to its region and revision. Nothing here renders or edits LaTeX: the host brings its renderer (MathJax, for example) and its editor (MathLive, for example).
+
+```ts
+import { readMathAnnotation, FormulaHandoffs } from '@inkcommons/core';
+
+const handoffs = new FormulaHandoffs({ vocabularies: ['inkcommons-math/1', 'inkcommons-math/2'] });
+const region = readMathAnnotation(source).regions.find(r => r.supported && r.result);
+const handoff = handoffs.open({ document, revision, source }, { strokes: region.strokes });
+const latex = await openEquationEditor(handoff.latex);          // the host's editor
+if (latex === null) handoffs.cancel(handoff.id);
+else {
+  const done = handoffs.complete(handoff.id, latex, { document: currentDocument, revision: currentRevision, source: currentSource });
+  if (done.status === 'accepted') insertInto(done.formula.from, done.formula.latex);   // the host's own transaction
+}
+```
+
+- **Format and vocabulary.** A result's `version` is its format; `vocabulary` names its labels (`inkcommons-math/1`, or `inkcommons-math/2` with vectors, norms, sets and logic, [ADR 0039](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0039-math-vocabulary-v2.md)). `checkMathResult(value, pointCounts, vocabularies)` checks the format, then the labels against the declared vocabulary, and returns `valid`, `unsupported-vocabulary` or `invalid`. A v1 result is a valid v2 result. `mathVocabularyLabels(id)` lists the 118 or 182 labels. The graph-to-LaTeX rule (canonical `latex` and `mathml`) is not checked here.
+- **Reading.** `readMathAnnotation(source, { vocabularies })` lists each region with its trace ordinals, trace IDs, a digest of its traces and its truth and result. A region whose result is in a vocabulary the host does not support, such as a v2 vector read by a v1 host or a later vocabulary, has `supported: false` and `result: null`: it is kept as written and never mapped to a known symbol. A later annotation version reads as `unsupported` and a malformed one as `invalid`; neither is rewritten.
+- **Writing.** `updateMathRegions(source, [{ strokes, result }])` stores, replaces or discards (`null`) a final snapshot, adding the region if needed; `{ strokes, remove: true }` removes a region, never its strokes. Only the annotation's text changes. Traces, other annotations and other regions, supported or not, are written back as they were read. An unchanged update returns the source itself.
+- **Identity.** A region is identified by its trace ordinals in stored order, never by its LaTeX, so two regions that read `a + b` stay apart.
+- **Hand-off.** `open` binds the selected candidate, any per-symbol corrections (`{ symbol, label }` in the result's vocabulary) and the LaTeX to the document, its revision, the region's strokes and the exact text of its traces, all channels included. With corrections, pass the LaTeX rebuilt for the corrected graph or taken from a new snapshot. A new hand-off for the same region supersedes the previous one.
+- **Completion.** `complete` accepts once, and only for the same document and revision, while the region exists with the same ink. Otherwise it returns `rejected` with `cancelled`, `settled`, `superseded`, `document`, `revision`, `region`, `ink`, `empty` or `unknown`, and the hand-off ends: an uncertain insertion is never retried. The host must change `revision` on every change it records, undo included; a content digest would let an undo revive a hand-off. Call `cancel` when the editor is dismissed and `cancelDocument` when the host closes or switches documents. Identifiers are unique across registries, so a hand-off from a closed session is `unknown` to a new one.
+- **Edited equations.** An accepted completion is an `EditedFormula` (`kind: "math-edit"`), never a recognition snapshot (`kind: "math"`), and is never stored as a region result. Its `origin` is `recognition` or `corrected` when the LaTeX is the one handed off (or has the same layout by the host's optional `sameLayout` comparator); then `symbols` maps each symbol to document trace ranges. When the editor changed the expression, `origin` is `edited` and `symbols` is empty: no stroke range is attached to a symbol the ink does not hold. The handwriting and the stored snapshot stay unchanged.
+- **Ink edits.** Regenerating traces after a drawing edit (`toInkml(copy, { original })`) is refused while the source has an `inkcommons-math` annotation, as region ordinals would then name other ink.
+
 ## Build
 
 Run `npm ci` and `npm run build`. With Playwright Chromium installed, run `npm run test:browser` for the injected-storage smoke test. The package exports bundled JavaScript and type declarations; import the editor only in a browser host. The exported styles must be installed by the host. For hosts that manage persistence, `@inkcommons/core/editor/host` is a host-only editor build with no browser-storage fallback. Pass an `EditorStorage` implementation in the editor options to persist pressure preferences and explicitly remembered signatures. The existing `@inkcommons/core/editor` entry retains its standalone browser-storage behavior.
