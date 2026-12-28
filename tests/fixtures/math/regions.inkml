@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ink xmlns="http://www.w3.org/2003/InkML">
+  <annotation type="source">synthetic example</annotation>
+  <annotation type="x-host-note">kept as written</annotation>
+  <annotation type="inkcommons-math" encoding="application/json">{"version": 1, "regions": [
+    {"strokes":[0,1,2,3],"truth":{"symbols":[{"label":"a","ink":[{"stroke":0,"start":0,"end":3}]},{"label":"+","ink":[{"stroke":1,"start":0,"end":2},{"stroke":2,"start":0,"end":2}]},{"label":"b","ink":[{"stroke":3,"start":0,"end":3}]}],"relations":[{"parent":0,"child":1,"relation":"Right"},{"parent":1,"child":2,"relation":"Right"}],"latex":"a + b"},"result":{"kind":"math","version":1,"vocabulary":"inkcommons-math/1","partial":false,"model":{"id":"example/math","version":"0.1.0"},"candidates":[{"score":0.9,"symbols":[{"label":"a","score":0.95,"ink":[{"stroke":0,"start":0,"end":3}],"alternatives":[{"label":"\\alpha","score":0.04}]},{"label":"+","score":0.9,"ink":[{"stroke":1,"start":0,"end":2},{"stroke":2,"start":0,"end":2}],"alternatives":[]},{"label":"b","score":0.92,"ink":[{"stroke":3,"start":0,"end":3}],"alternatives":[{"label":"6","score":0.06}]}],"relations":[{"parent":0,"child":1,"relation":"Right"},{"parent":1,"child":2,"relation":"Right"}],"latex":"a + b","mathml":"&lt;math xmlns=\"http://www.w3.org/1998/Math/MathML\"&gt;&lt;mi data-symbol=\"0\"&gt;a&lt;/mi&gt;&lt;mo data-symbol=\"1\"&gt;+&lt;/mo&gt;&lt;mi data-symbol=\"2\"&gt;b&lt;/mi&gt;&lt;/math&gt;","unassigned":[]}]}},
+    {"strokes":[4,5,6,7],"truth":null,"result":{"kind":"math","version":1,"vocabulary":"inkcommons-math/1","partial":false,"model":{"id":"example/math","version":"0.1.0"},"candidates":[{"score":0.9,"symbols":[{"label":"a","score":0.95,"ink":[{"stroke":0,"start":0,"end":3}],"alternatives":[]},{"label":"+","score":0.9,"ink":[{"stroke":1,"start":0,"end":2},{"stroke":2,"start":0,"end":2}],"alternatives":[]},{"label":"b","score":0.92,"ink":[{"stroke":3,"start":0,"end":3}],"alternatives":[{"label":"6","score":0.06}]}],"relations":[{"parent":0,"child":1,"relation":"Right"},{"parent":1,"child":2,"relation":"Right"}],"latex":"a + b","mathml":"&lt;math xmlns=\"http://www.w3.org/1998/Math/MathML\"&gt;&lt;mi data-symbol=\"0\"&gt;a&lt;/mi&gt;&lt;mo data-symbol=\"1\"&gt;+&lt;/mo&gt;&lt;mi data-symbol=\"2\"&gt;b&lt;/mi&gt;&lt;/math&gt;","unassigned":[]}]}},
+    {"strokes":[9,10],"truth":null,"result":{"kind":"math","version":1,"vocabulary":"inkcommons-math/2","partial":false,"model":{"id":"example/math","version":"0.2.0"},"candidates":[{"score":0.8,"symbols":[{"label":"\\overrightarrow","score":0.85,"ink":[{"stroke":0,"start":0,"end":2}],"alternatives":[{"label":"\\overline","score":0.1}]},{"label":"u","score":0.9,"ink":[{"stroke":1,"start":0,"end":3}],"alternatives":[{"label":"v","score":0.05}]}],"relations":[{"parent":0,"child":1,"relation":"Below"}],"latex":"\\vec { u }","mathml":"&lt;math xmlns=\"http://www.w3.org/1998/Math/MathML\"&gt;&lt;mover accent=\"true\"&gt;&lt;mi data-symbol=\"1\"&gt;u&lt;/mi&gt;&lt;mo data-symbol=\"0\"&gt;→&lt;/mo&gt;&lt;/mover&gt;&lt;/math&gt;","unassigned":[]}]}},
+    {"strokes":[11,12,13],"truth":null,"result":{"kind":"math","version":1,"vocabulary":"inkcommons-math/2","partial":false,"model":{"id":"example/math","version":"0.2.0"},"candidates":[{"score":0.7,"symbols":[{"label":"\\lVert","score":0.8,"ink":[{"stroke":0,"start":0,"end":2}],"alternatives":[{"label":"|","score":0.15}]},{"label":"u","score":0.9,"ink":[{"stroke":1,"start":0,"end":3}],"alternatives":[]},{"label":"\\rVert","score":0.8,"ink":[{"stroke":2,"start":0,"end":2}],"alternatives":[{"label":"|","score":0.15}]}],"relations":[{"parent":0,"child":1,"relation":"Right"},{"parent":1,"child":2,"relation":"Right"}],"latex":"\\lVert u \\rVert","mathml":"&lt;math xmlns=\"http://www.w3.org/1998/Math/MathML\"&gt;&lt;mo data-symbol=\"0\"&gt;‖&lt;/mo&gt;&lt;mi data-symbol=\"1\"&gt;u&lt;/mi&gt;&lt;mo data-symbol=\"2\"&gt;‖&lt;/mo&gt;&lt;/math&gt;","unassigned":[]}]}},
+    {"strokes":[14],"truth":null,"result":{"kind":"math","version":1,"vocabulary":"inkcommons-math/9","partial":false,"model":{"id":"example/math","version":"9.0.0"},"candidates":[{"score":0.6,"symbols":[{"label":"\\later","score":0.6,"ink":[{"stroke":0,"start":0,"end":2}],"alternatives":[]}],"relations":[],"latex":"\\later","mathml":"&lt;math xmlns=\"http://www.w3.org/1998/Math/MathML\"&gt;&lt;mi data-symbol=\"0\"&gt;?&lt;/mi&gt;&lt;/math&gt;","unassigned":[]}]}}
+  ]}</annotation>
+  <traceFormat>
+    <channel name="X" type="decimal"/>
+    <channel name="Y" type="decimal"/>
+    <channel name="T" type="integer"/>
+    <channel name="F" type="decimal"/>
+  </traceFormat>
+  <trace>0 0 0 0.5, 1 1 10 0.6, 2 2 20 0.7</trace>
+  <trace>5 1 40 0.5, 7 1 50 0.6</trace>
+  <trace>6 0 70 0.5, 6 2 80 0.6</trace>
+  <trace>9 0 100 0.5, 10 1 110 0.6, 11 2 120 0.7</trace>
+  <trace>0 20 200 0.5, 1 21 210 0.6, 2 22 220 0.7</trace>
+  <trace>5 21 240 0.5, 7 21 250 0.6</trace>
+  <trace>6 20 270 0.5, 6 22 280 0.6</trace>
+  <trace>9 20 300 0.5, 10 21 310 0.6, 11 22 320 0.7</trace>
+  <trace>30 0 400 0.5, 31 0 410 0.6</trace>
+  <trace xml:id="arrow">0 40 500 0.5, 4 40 510 0.6</trace>
+  <trace>1 42 530 0.5, 2 43 540 0.6, 3 44 550 0.7</trace>
+  <trace>0 60 600 0.5, 0 63 610 0.6</trace>
+  <trace>2 61 630 0.5, 3 62 640 0.6, 4 63 650 0.7</trace>
+  <trace>6 60 670 0.5, 6 63 680 0.6</trace>
+  <trace>0 80 700 0.5, 2 82 710 0.6</trace>
+</ink>

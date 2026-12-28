@@ -35,6 +35,10 @@ export function saveProfiledDrawing(d: Drawing, original: Drawing, compact: bool
   const target = inkRoot(xml);
   const first = target.firstChild;
   for (const el of [...root.children]) {
+    // Maths regions name traces by ordinal: carried to regenerated traces they would link other ink.
+    if (el.localName === 'annotation' && el.getAttribute('type') === 'inkcommons-math') {
+      throw new Error('Cannot transfer maths regions to regenerated strokes');
+    }
     if (el.localName === 'annotation' || el.localName === 'annotationXML') {
       target.insertBefore(el, first);
     } else if (el.getElementsByTagNameNS(INKML_NS, 'annotation').length ||

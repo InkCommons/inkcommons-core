@@ -31,7 +31,7 @@ function validPlain(key: Plain, value: string): boolean {
   return key !== 'language' || languageTag(value);
 }
 
-function parsePayload(json: string): unknown {
+export function parsePayload(json: string): unknown {
   // JSON.parse collapses duplicate keys, including equivalent Unicode escapes.
   // Count object members before and after parsing, skipping strings in their entirety.
   let members = 0;
@@ -102,7 +102,7 @@ export function readInkmlAnnotations(source: string): InkmlAnnotations {
 // DOMParser validates markup and resolves names, but exposes no source offsets.
 // Locate direct children in that same order, skipping quoted attributes, comments,
 // processing instructions and CDATA. No DTDs or entity-defined elements are allowed.
-function childRanges(source: string, root: Element) {
+export function childRanges(source: string, root: Element) {
   const ranges = new Map<Element, { start: number; content: number; end: number }>();
   const tags = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<(?:[^<>"']|"[^"]*"|'[^']*')*>/g;
   let depth = 0, start = 0, content = 0;
@@ -119,7 +119,7 @@ function childRanges(source: string, root: Element) {
   return ranges;
 }
 
-const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\r', '&#13;');
+export const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\r', '&#13;');
 const encode = (profile: InkmlProfile) => JSON.stringify(profile).replaceAll('\ufffe', '\\ufffe').replaceAll('\uffff', '\\uffff');
 const idTable = (ids: (string | null)[]) => ids.some(id => id !== null) ? ids : [];
 

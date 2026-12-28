@@ -11,6 +11,11 @@
 
 ### Added
 
+- Maths regions (`inkcommons-math` annotation of maths result v1) and equation editor hand-offs. See "Maths regions and equation editor hand-offs" in the README.
+  - The result format and the symbol vocabulary are checked apart: `checkMathResult`, `isMathResult`, `mathVocabularyLabels`, `supportsMathVocabulary`, with vocabularies `inkcommons-math/1` and `inkcommons-math/2`.
+  - `readMathAnnotation` and `updateMathRegions` round-trip v1 and v2 regions side by side, and keep regions in an unsupported vocabulary, other annotations and the traces as written.
+  - `FormulaHandoffs` binds a selected or corrected reading to its region's strokes, ink and the document revision, and rejects completions after cancellation, an edit, an undo, a change of document or the region's removal.
+  - An accepted equation is an `EditedFormula`, not a snapshot. After a structural edit it links no symbol to ink.
 - Sketch bar widths 0.5 and 1, before 2, 4, 8 and 16, for a fine pen on ruled paper; a sketch still starts at 2. Saved drawings are unchanged.
 - `@inkcommons/core/editor/host.css`: the editor's stylesheet for a host page, generated at build time; the build fails on a selector not confined to the editor (class `ic-editor` on each of its dialogs).
 - `locale` in the editor and host options, and `setEditorLocale`, `editorLocale`, `EDITOR_LOCALES`: the interface language from the host, without storage.
@@ -39,6 +44,7 @@
 
 ### Compatibility
 
+- `toInkml(copy, { original })` now refuses to regenerate traces of a source with an `inkcommons-math` annotation, instead of copying regions whose trace ordinals would name other strokes. Sources without it are unchanged.
 - The stored order of shapes is unchanged; only the order they are drawn in puts highlighter strokes below ink. SVG files written before keep opening for editing; they are previewed with their highlighters below the ink, and saved in that order once edited. Their digest still matches, as it is the digest of the file.
 - InkML gains the brush property `highlighter` (`true`) on highlighter traces. Ink without highlighter strokes is written byte for byte as before; other readers ignore the property.
 - An SVG drawing stores a chosen paper as an optional `paper` field of its editable drawing metadata, beside the existing `showGrid`. The paper is never drawn into the picture, the digest or the exports. Older SVG files open unchanged; older readers keep the field.

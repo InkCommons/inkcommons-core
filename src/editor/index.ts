@@ -14,3 +14,4 @@ export type { Locale } from './i18n';
 export { passiveMermaidSvg } from './draw/mermaid';
 export type { MermaidRenderer, MermaidRenderResult } from './draw/mermaid';
 export * from '../recognition-api';
+export * from '../math-api';
