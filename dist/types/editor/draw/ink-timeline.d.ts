@@ -8,7 +8,7 @@ export declare class InkTimeline {
     private readonly baseline;
     private readonly root;
     private readonly profile?;
-    /** Readable maths regions, remapped by trace identity. Others are kept as written. */
+    /** Readable maths regions, remapped by trace identity. */
     private readonly math?;
     private readonly originals;
     constructor(source: string);

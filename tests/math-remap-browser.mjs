@@ -127,13 +127,15 @@ try {
       noop: timeline(() => {}) === timed,
     };
     const laterTimed = timed.replace(escape('{"version":1,'), escape('{"version":2,'));
-    const laterTimeline = new InkTimeline(laterTimed);
-    laterTimeline.remove(0);
-    out.timeline.later = mathJson(laterTimeline.write()) !== null && laterTimeline.write().includes([...parse(laterTimed).children][0].textContent.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'));
+    const malformedTimed = timed.replace(escape('"strokes":[3]'), escape('"strokes":[2]'));
+    // Later and malformed annotations: the timeline refuses to open, so it can neither reorder nor change traces.
+    out.timeline.refused = [laterTimed, malformedTimed].map(s => [readMathAnnotation(s).status, throws(() => new InkTimeline(s)), editor.drawingContent(s)]);
 
     // Removing time changes the ink: readings go, strokes stay.
     const flat = await editor.flattenInkTiming(source);
     out.flattened = [summary(flat), readRecognitionInk(flat).length, keptOthers(flat)];
+    // Removing time from a later or malformed annotation's ink is refused; untimed ink comes back as it is.
+    out.flattenRefused = [await editor.flattenInkTiming(later), await editor.flattenInkTiming(malformed), await editor.flattenInkTiming(laterTimed) === laterTimed];
     return out;
   });
 
@@ -163,9 +165,10 @@ try {
     regionGone: [['1 2', 'x', null]],
     appended: [true, [['1 2', 'x', null], ['3', 'y', null]]],
     noop: true,
-    later: true,
+    refused: [['unsupported', true, 'unsupported'], ['invalid', true, 'unsupported']],
   });
   assert.deepEqual(report.flattened, [[['1 2', null, null], ['4 3', null, null], ['5', null, null]], 6, true]);
+  assert.deepEqual(report.flattenRefused, [null, null, true]);
   console.log('Maths regions across ink edits: remapped ordinals, discarded readings, refused unreadable annotations: OK');
 } finally {
   await browser.close();

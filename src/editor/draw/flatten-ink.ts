@@ -143,7 +143,9 @@ function flattenInk(root: Element): boolean {
     }
     if (el.localName === 'timestamp') { el.remove(); changed = true; }
   }
-  if (changed && math?.status === 'read') remapMathRegions(math, root, math.element, math.samples.map((_, i) => i));
+  // A later or malformed maths annotation could not follow the change: refuse it.
+  if (changed && math && math.status !== 'read') unsupported();
+  if (changed && math) remapMathRegions(math, root, math.element, math.samples.map((_, i) => i));
   if (changed && profile) invalidateProfile(root, profile);
   return changed;
 }

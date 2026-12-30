@@ -14798,7 +14798,8 @@ var init_ink_timeline = __esm({
         }
         this.profile = profileBeforeEdit(this.root);
         const math = mathRegionsBeforeEdit(this.root);
-        if (math?.status === "read") this.math = math;
+        if (math && math.status !== "read") unsupported2();
+        this.math = math;
         this.originals = this.traces;
         this.baseline = this.serialize();
       }
@@ -14807,7 +14808,7 @@ var init_ink_timeline = __esm({
       baseline;
       root;
       profile;
-      /** Readable maths regions, remapped by trace identity. Others are kept as written. */
+      /** Readable maths regions, remapped by trace identity. */
       math;
       originals;
       get traces() {
@@ -52397,7 +52398,8 @@ function flattenInk(root) {
       changed = true;
     }
   }
-  if (changed && math?.status === "read") remapMathRegions(math, root, math.element, math.samples.map((_, i2) => i2));
+  if (changed && math && math.status !== "read") unsupported();
+  if (changed && math) remapMathRegions(math, root, math.element, math.samples.map((_, i2) => i2));
   if (changed && profile) invalidateProfile(root, profile);
   return changed;
 }

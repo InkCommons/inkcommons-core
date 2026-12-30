@@ -21,7 +21,7 @@ export class InkTimeline {
   private readonly baseline: string;
   private readonly root: Element;
   private readonly profile?: Element;
-  /** Readable maths regions, remapped by trace identity. Others are kept as written. */
+  /** Readable maths regions, remapped by trace identity. */
   private readonly math?: MathRegionsBeforeEdit;
   private readonly originals: Element[];
 
@@ -68,8 +68,10 @@ export class InkTimeline {
       seenTrace = true;
     }
     this.profile = profileBeforeEdit(this.root);
+    // A later or malformed maths annotation could not follow a trace edit: refuse the timeline.
     const math = mathRegionsBeforeEdit(this.root);
-    if (math?.status === 'read') this.math = math;
+    if (math && math.status !== 'read') unsupported();
+    this.math = math;
     this.originals = this.traces;
     this.baseline = this.serialize();
   }

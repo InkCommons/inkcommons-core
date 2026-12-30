@@ -60,7 +60,7 @@ else {
   - A region none of whose strokes is changed or deleted keeps its `truth` and `result` as written, in a supported vocabulary or not, and its trace ordinals are remapped when other strokes are added, removed or reordered, or its own strokes reordered. The region keeps its own stroke order, so its region-local indices still name the same ink.
   - A stroke of a region changed or deleted: the region keeps its other strokes, and its `result` and `truth` become `null`, as both describe the old ink. A stroke is unchanged when every channel keeps its values; its brush does not count. Compact ink, removed timing, or the times of another writer rebased to each stroke therefore discard the readings of every region they touch.
   - A region whose strokes are all deleted is removed, and the annotation with its last region.
-  - A later or malformed annotation is kept byte for byte while the strokes are unchanged. Saving edited strokes is then refused, and the editor does not open such a drawing for drawing edits. The timeline keeps it as written, like any annotation it does not know.
+  - A later or malformed annotation is kept byte for byte while the strokes are unchanged. Saving edited strokes is then refused: the editor and the ordinal timeline do not open such a drawing, and removing its timing is refused (`flattenInkTiming` returns `null`).
   - Hand-offs opened before the edit are rejected after it (`revision`, and `region` or `ink` if the host did not move the revision).
 
 ## Build
