@@ -7,8 +7,7 @@ import type { EditorStorage } from '../app/storage';
 import type { MermaidRenderer } from './mermaid';
 import type { Tool } from './editor';
 import { drawingStatus } from './digest';
-import { hasInkmlProfile } from '../../inkml-profile';
-import { writerSource } from '../../profiled-drawing';
+import { canRegenerate, keepsInkmlSource, writerSource } from '../../profiled-drawing';
 import { encodeInkml, fromInkml, INKML_NS, toInkml } from './inkml';
 import type { Drawing } from './model';
 import type { Paper } from '../../paper';
@@ -84,6 +83,8 @@ export function drawingFormat(text: string): 'svg' | 'inkml' | null {
 
 // Check the writer without the source-preserving shortcut in toInkml.
 function writerFormat(d: Drawing, source: string): 'compact' | 'full' | null {
+  // Maths regions of a later or malformed annotation could not follow an edit: refuse before editing.
+  if (!canRegenerate(d)) return null;
   const bare = writerSource(d, source);
   if (encodeInkml(d, { compact: true }) === bare) return 'compact';
   return encodeInkml(d) === bare ? 'full' : null;
@@ -114,7 +115,7 @@ export async function editDrawing(host: HTMLElement, text: string | null, option
     const protectedInk = xml.getElementsByTagNameNS(INKML_NS, 'annotation').length > 0 ||
       xml.getElementsByTagNameNS(INKML_NS, 'annotationXML').length > 0 ||
       [...xml.getElementsByTagNameNS(INKML_NS, 'trace')].some(trace => trace.hasAttributeNS(ns, 'id'));
-    if (!options.timeline && (!protectedInk || hasInkmlProfile(xml.documentElement))) {
+    if (!options.timeline && (!protectedInk || keepsInkmlSource(xml.documentElement))) {
       initial = fromInkml(text!, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
       if (protectedInk) {
         const format = writerFormat(initial, text!);

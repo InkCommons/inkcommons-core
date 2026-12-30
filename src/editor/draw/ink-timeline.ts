@@ -1,4 +1,5 @@
 import { invalidateProfile, profileBeforeEdit } from '../../inkml-profile';
+import { mathRegionsBeforeEdit, remapMathRegions, type MathRegionsBeforeEdit } from '../../math-annotation';
 import { INKML_NS } from './inkml';
 import type { Pt } from './model';
 
@@ -20,6 +21,9 @@ export class InkTimeline {
   private readonly baseline: string;
   private readonly root: Element;
   private readonly profile?: Element;
+  /** Readable maths regions, remapped by trace identity. Others are kept as written. */
+  private readonly math?: MathRegionsBeforeEdit;
+  private readonly originals: Element[];
 
   constructor(private readonly source: string) {
     this.doc = new DOMParser().parseFromString(source, 'application/xml');
@@ -64,6 +68,9 @@ export class InkTimeline {
       seenTrace = true;
     }
     this.profile = profileBeforeEdit(this.root);
+    const math = mathRegionsBeforeEdit(this.root);
+    if (math?.status === 'read') this.math = math;
+    this.originals = this.traces;
     this.baseline = this.serialize();
   }
 
@@ -111,12 +118,15 @@ export class InkTimeline {
   write(): string {
     const xml = this.serialize();
     if (xml === this.baseline) return this.source;
-    if (!this.profile) return xml;
+    if (!this.profile && !this.math) return xml;
     // Keep write() a snapshot so reverting an edit restores the exact source.
     const doc = this.doc.cloneNode(true) as XMLDocument;
     const copy = doc.documentElement;
-    const index = [...this.root.children].indexOf(this.profile);
-    invalidateProfile(copy, copy.children[index]);
+    const children = [...this.root.children];
+    const profile = this.profile && copy.children[children.indexOf(this.profile)];
+    const math = this.math && copy.children[children.indexOf(this.math.element)];
+    if (math) remapMathRegions(this.math!, copy, math, this.traces.map(el => this.originals.includes(el) ? this.originals.indexOf(el) : null));
+    if (profile) invalidateProfile(copy, profile);
     return new XMLSerializer().serializeToString(doc).replaceAll('\r', '&#13;');
   }
 }
