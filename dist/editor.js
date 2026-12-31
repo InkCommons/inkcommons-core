@@ -12768,7 +12768,7 @@ function inkRoot(source) {
   }
   return root;
 }
-function sourceTraces(root, { samples, texts, allowEmpty } = {}) {
+function sourceTraces(root, { samples: samples2, texts, allowEmpty } = {}) {
   const ids = /* @__PURE__ */ new Set();
   for (const el2 of [root, ...root.getElementsByTagName("*")]) {
     const id = xmlId(el2);
@@ -12817,14 +12817,14 @@ function sourceTraces(root, { samples, texts, allowEmpty } = {}) {
       if (row.length !== channels.length || row.some((v) => !numeric.test(v) || !Number.isFinite(Number(v)))) {
         throw new Error("Expected explicit numeric InkML samples");
       }
-      if (samples) stroke2.push({
+      if (samples2) stroke2.push({
         x: Number(row[x]),
         y: Number(row[y]),
         ...t2 < 0 ? {} : { t: Number(row[t2]) },
         ...f < 0 ? {} : { pressure: Number(row[f]) }
       });
     }
-    samples?.push(stroke2);
+    samples2?.push(stroke2);
     texts?.push(channels.join(" ") + "\n" + (el2.textContent ?? ""));
     counts.push(points.length);
     traceIds.push(xmlId(el2));
@@ -12851,9 +12851,9 @@ function sourceTraces(root, { samples, texts, allowEmpty } = {}) {
   return { counts, traceIds };
 }
 function readRecognitionInk(source) {
-  const strokes = [];
-  sourceTraces(inkRoot(source), { samples: strokes });
-  return strokes;
+  const strokes2 = [];
+  sourceTraces(inkRoot(source), { samples: strokes2 });
+  return strokes2;
 }
 var INKML_NS2, xmlId, numeric, children;
 var init_recognition_ink = __esm({
@@ -13036,15 +13036,320 @@ var init_inkml_profile = __esm({
   }
 });
 
+// src/math.ts
+function mathVocabularyLabels(id) {
+  return vocabularies.get(id);
+}
+function supportsMathVocabulary(declared, supported = MATH_VOCABULARIES) {
+  return supported.some((id) => contains.get(id)?.includes(declared));
+}
+function ranges(value, counts, used, minimum) {
+  if (!Array.isArray(value) || value.length < minimum) return false;
+  for (const range2 of value) {
+    if (!fields(range2, "stroke", "start", "end") || !index2(range2.stroke) || range2.stroke >= counts.length || !index2(range2.start) || !index2(range2.end) || range2.start >= range2.end || range2.end > counts[range2.stroke]) return false;
+    if (!used) continue;
+    const points = used[range2.stroke] ??= /* @__PURE__ */ new Set();
+    for (let p = range2.start; p < range2.end; p++) {
+      if (points.has(p)) return false;
+      points.add(p);
+    }
+  }
+  return true;
+}
+function tree(relations, size) {
+  if (!Array.isArray(relations) || relations.length !== size - 1) return false;
+  const parent = new Array(size).fill(-1);
+  for (const r of relations) {
+    if (!fields(r, "parent", "child", "relation") || !index2(r.parent) || !index2(r.child) || r.parent >= size || r.child >= size || r.child === 0 || r.parent === r.child || typeof r.relation !== "string" || !RELATIONS.has(r.relation) || parent[r.child] !== -1) return false;
+    parent[r.child] = r.parent;
+  }
+  for (let i2 = 1; i2 < size; i2++) {
+    let node = i2;
+    for (let steps = 0; node !== 0; steps++) {
+      if (steps > size) return false;
+      node = parent[node];
+    }
+  }
+  return true;
+}
+function checkMathResult(value, pointCounts, supported = MATH_VOCABULARIES) {
+  if (!fields(value, "kind", "version", "vocabulary", "partial", "model", "candidates")) return "invalid";
+  const { model, candidates, vocabulary } = value;
+  if (value.kind !== "math" || value.version !== 1 || !text(vocabulary) || !/^\S+$/.test(vocabulary) || typeof value.partial !== "boolean" || !fields(model, "id", "version") || !text(model.id) || !/\S/.test(model.id) || !text(model.version) || !/\S/.test(model.version) || !Array.isArray(candidates)) return "invalid";
+  const labels = [];
+  let previous = 1;
+  for (const c of candidates) {
+    if (!fields(c, "score", "symbols", "relations", "latex", "mathml", "unassigned") || !score(c.score) || c.score > previous || !Array.isArray(c.symbols) || !c.symbols.length || !tree(c.relations, c.symbols.length) || !text(c.latex) || !c.latex.trim() || !text(c.mathml) || !c.mathml.startsWith('<math xmlns="http://www.w3.org/1998/Math/MathML">')) return "invalid";
+    previous = c.score;
+    const used = [];
+    for (const s of c.symbols) {
+      if (!fields(s, "label", "score", "ink", "alternatives") || !text(s.label) || !score(s.score) || !ranges(s.ink, pointCounts, used, 1) || !Array.isArray(s.alternatives)) return "invalid";
+      labels.push(s.label);
+      let best = s.score;
+      const seen = /* @__PURE__ */ new Set([s.label]);
+      for (const a of s.alternatives) {
+        if (!fields(a, "label", "score") || !text(a.label) || !score(a.score) || a.score > best || seen.has(a.label)) return "invalid";
+        best = a.score;
+        seen.add(a.label);
+        labels.push(a.label);
+      }
+    }
+    if (!ranges(c.unassigned, pointCounts, used, 0)) return "invalid";
+    if (!value.partial && pointCounts.some((n5, stroke2) => (used[stroke2]?.size ?? 0) !== n5)) return "invalid";
+  }
+  const known = vocabularies.get(vocabulary);
+  if (known && labels.some((label) => !known.includes(label))) return "invalid";
+  return supportsMathVocabulary(vocabulary, supported) ? "valid" : "unsupported-vocabulary";
+}
+function isMathResult(value, pointCounts, supported) {
+  return checkMathResult(value, pointCounts, supported) === "valid";
+}
+function checkMathTruth(value, pointCounts) {
+  if (!fields(value, "symbols", "relations", "latex") || !Array.isArray(value.symbols) || !value.symbols.length || !tree(value.relations, value.symbols.length) || !text(value.latex) || !value.latex.trim()) return "invalid";
+  const owner = new Array(pointCounts.length).fill(0);
+  let unknown = false;
+  for (const s of value.symbols) {
+    if (!fields(s, "label", "ink") || !text(s.label) || !ranges(s.ink, pointCounts, void 0, 1)) return "invalid";
+    for (const r of s.ink) {
+      if (r.start !== 0 || r.end !== pointCounts[r.stroke]) return "invalid";
+      owner[r.stroke]++;
+    }
+    if (!V2.includes(s.label)) unknown = true;
+  }
+  if (owner.some((n5) => n5 !== 1)) return "invalid";
+  return unknown ? "unsupported-vocabulary" : "valid";
+}
+var V1, V2, MATH_VOCABULARY_V1, MATH_VOCABULARY_V2, vocabularies, contains, MATH_VOCABULARIES, index2, score, text, RELATIONS;
+var init_math = __esm({
+  "src/math.ts"() {
+    "use strict";
+    init_recognition();
+    V1 = "0 1 2 3 4 5 6 7 8 9 a b c d e f g h i j k l m n o p q r s t u v w x y z A B C D E F G H I J K L M N O P Q R S T U V W X Y Z \\alpha \\beta \\gamma \\delta \\epsilon \\theta \\lambda \\mu \\pi \\rho \\sigma \\tau \\phi \\omega \\Delta \\Sigma \\Pi \\Omega + - \\pm \\times \\div \\cdot / ! ' = \\neq < > \\leq \\geq \\approx \\to ( ) [ ] \\{ \\} | \\sqrt \\sum \\prod \\int \\lim \\infty \\sin \\cos \\tan \\log \\ln \\exp , .".split(" ");
+    V2 = [...V1, ..."\\overrightarrow \\overleftarrow \\lVert \\rVert \\wedge \\perp \\imath \\jmath ; \\Rightarrow \\Leftarrow \\Leftrightarrow \\leftarrow \\leftrightarrow \\exists \\nexists \\forall \\neg \\in \\notin \\ni \\not\\ni \\cup \\cap \\subset \\subseteq \\complement \\overline \\underline \\partial \\iint \\arcsin \\arccos \\arctan : \\zeta \\eta \\iota \\kappa \\nu \\xi \\upsilon \\chi \\psi \\vartheta \\varpi \\varrho \\varsigma \\Gamma \\Theta \\Lambda \\Xi \\Upsilon \\Phi \\Psi \\mathbb{N} \\mathbb{Z} \\mathbb{D} \\mathbb{Q} \\mathbb{R} \\mathbb{C} \\ell * \\arg".split(" ")];
+    MATH_VOCABULARY_V1 = "inkcommons-math/1";
+    MATH_VOCABULARY_V2 = "inkcommons-math/2";
+    vocabularies = /* @__PURE__ */ new Map([[MATH_VOCABULARY_V1, Object.freeze(V1)], [MATH_VOCABULARY_V2, Object.freeze(V2)]]);
+    contains = /* @__PURE__ */ new Map([[MATH_VOCABULARY_V1, [MATH_VOCABULARY_V1]], [MATH_VOCABULARY_V2, [MATH_VOCABULARY_V1, MATH_VOCABULARY_V2]]]);
+    MATH_VOCABULARIES = Object.freeze([...vocabularies.keys()]);
+    index2 = (n5) => typeof n5 === "number" && Number.isInteger(n5) && n5 >= 0 && n5 <= 4294967295;
+    score = (n5) => typeof n5 === "number" && Number.isFinite(n5) && n5 >= 0 && n5 <= 1;
+    text = (s) => typeof s === "string" && !/[\ud800-\udfff]/u.test(s);
+    RELATIONS = /* @__PURE__ */ new Set(["Right", "Sup", "Sub", "Above", "Below", "Inside"]);
+  }
+});
+
+// src/math-annotation.ts
+function fnv64(value) {
+  let hash = 0xcbf29ce484222325n;
+  for (const byte of new TextEncoder().encode(value)) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+  return hash.toString(16).padStart(16, "0");
+}
+function hasMathAnnotation(root) {
+  return root.namespaceURI === INKML_NS2 && mathNodes(root).length > 0;
+}
+function parseMathAnnotation(root, { vocabularies: vocabularies2 = MATH_VOCABULARIES } = {}) {
+  const nodes = mathNodes(root);
+  const texts = [];
+  let counts = [], traceIds = [];
+  const parsed = (annotation, element2, raw = [], fingerprints2 = []) => ({ annotation, element: element2, raw, fingerprints: fingerprints2, counts, texts });
+  const [element] = nodes;
+  let payload;
+  try {
+    ({ counts, traceIds } = sourceTraces(root, { texts, allowEmpty: true }));
+  } catch {
+    return parsed(empty(element ? "invalid" : "absent"), element);
+  }
+  if (!element) return parsed(empty("absent"));
+  try {
+    if (nodes.length > 1 || element.children.length || element.getAttribute("encoding") !== "application/json") throw new Error();
+    payload = parsePayload(element.textContent ?? "");
+  } catch {
+    return parsed(empty("invalid"), element);
+  }
+  if (typeof payload === "object" && payload !== null && !Array.isArray(payload) && "version" in payload && payload.version !== 1) {
+    return parsed(empty(Number.isInteger(payload.version) && Number(payload.version) > 1 ? "unsupported" : "invalid"), element);
+  }
+  if (!fields(payload, "version", "regions") || !Array.isArray(payload.regions)) return parsed(empty("invalid"), element);
+  const owned = /* @__PURE__ */ new Set();
+  const regions = [];
+  const fingerprints = [];
+  for (const region of payload.regions) {
+    if (!fields(region, "strokes", "truth", "result") || !Array.isArray(region.strokes) || !region.strokes.length) return parsed(empty("invalid"), element);
+    const strokes2 = region.strokes;
+    for (const s of strokes2) {
+      if (typeof s !== "number" || !Number.isInteger(s) || s < 0 || s >= counts.length || owned.has(s)) return parsed(empty("invalid"), element);
+      owned.add(s);
+    }
+    const local = strokes2.map((s) => counts[s]);
+    let supported = true;
+    let truth = null;
+    if (region.truth !== null) {
+      const check = checkMathTruth(region.truth, local);
+      if (check === "invalid") return parsed(empty("invalid"), element);
+      if (check === "valid") truth = region.truth;
+      else supported = false;
+    }
+    let result = null;
+    let vocabulary = null;
+    if (region.result !== null) {
+      const check = checkMathResult(region.result, local, vocabularies2);
+      if (check === "invalid" || region.result.partial) return parsed(empty("invalid"), element);
+      vocabulary = region.result.vocabulary;
+      if (check === "valid") result = region.result;
+      else supported = false;
+    }
+    const fingerprint = JSON.stringify(strokes2.map((s) => [traceIds[s], texts[s]]));
+    fingerprints.push(fingerprint);
+    regions.push(Object.freeze({
+      strokes: Object.freeze([...strokes2]),
+      traceIds: Object.freeze(strokes2.map((s) => traceIds[s])),
+      digest: fnv64(fingerprint),
+      truth,
+      result,
+      vocabulary,
+      supported
+    }));
+  }
+  return parsed({ status: "read", regions: Object.freeze(regions) }, element, payload.regions, fingerprints);
+}
+function readMathAnnotation(source, options) {
+  return parseMathAnnotation(inkRoot(source), options).annotation;
+}
+function updateMathRegions(source, updates) {
+  const root = inkRoot(source);
+  const { annotation, element, raw, counts } = parseMathAnnotation(root);
+  if (annotation.status === "unsupported" || annotation.status === "invalid") throw new Error("Unsupported or invalid maths annotation");
+  const regions = raw.map((region) => ({ ...region }));
+  for (const update of updates) {
+    const strokes2 = [...update.strokes];
+    const at = regions.findIndex((r) => sameStrokes(r.strokes, strokes2));
+    if ("remove" in update) {
+      if (Object.keys(update).length !== 2 || update.remove !== true) throw new Error("Unknown maths region update");
+      if (at < 0) throw new Error("No maths region with these strokes");
+      regions.splice(at, 1);
+      continue;
+    }
+    if (Object.keys(update).length !== 2 || !("result" in update)) throw new Error("Unknown maths region update");
+    if (update.result !== null && (checkMathResult(update.result, strokes2.map((s) => counts[s] ?? -1)) !== "valid" || update.result.partial)) {
+      throw new Error("Expected a final maths result in a known vocabulary for this region");
+    }
+    if (at >= 0) regions[at].result = update.result;
+    else regions.push({ strokes: strokes2, truth: null, result: update.result });
+  }
+  const next = regions.length ? encode2({ version: 1, regions }) : null;
+  if (next !== null) {
+    const check = inkRoot(source);
+    const node = [...check.children].find((el2) => el2.namespaceURI === INKML_NS2 && el2.localName === "annotation" && el2.getAttribute("type") === MATH);
+    const probe = check.ownerDocument.createElementNS(INKML_NS2, check.prefix ? `${check.prefix}:annotation` : "annotation");
+    probe.setAttribute("type", MATH);
+    probe.setAttribute("encoding", "application/json");
+    probe.textContent = next;
+    if (node) node.replaceWith(probe);
+    else check.prepend(probe);
+    if (parseMathAnnotation(check).annotation.status !== "read") throw new Error("Invalid maths regions for this ink");
+  }
+  if (element ? next === encode2({ version: 1, regions: raw }) : next === null) return source;
+  const ranges2 = childRanges(source, root);
+  if (element) {
+    const { start, content, end } = ranges2.get(element);
+    const open = source.slice(start, content).replace(/\/>$/, ">");
+    return source.slice(0, start) + (next === null ? "" : open + escape(next) + `</${element.tagName}>`) + source.slice(end);
+  }
+  const name = root.prefix ? root.prefix + ":annotation" : "annotation";
+  const first = root.firstElementChild ? ranges2.get(root.firstElementChild).start : source.lastIndexOf("</");
+  return source.slice(0, first) + `<${name} type="${MATH}" encoding="application/json">${escape(next)}</${name}>` + source.slice(first);
+}
+function samples(text2) {
+  const at = text2.indexOf("\n");
+  const channels = text2.slice(0, at).split(" ");
+  const rows = text2.slice(at + 1).trimEnd().replace(/,$/, "").split(",").map((point) => point.trim().split(/\s+/).map(Number));
+  return JSON.stringify(channels.map((name, i2) => [name, rows.map((row) => row[i2])]).sort((a, b) => a[0] < b[0] ? -1 : 1));
+}
+function mathRegionsBeforeEdit(root) {
+  const { annotation, element, raw, counts, texts } = parseMathAnnotation(root);
+  if (!element) return void 0;
+  return {
+    status: annotation.status === "read" ? "read" : annotation.status === "unsupported" ? "unsupported" : "invalid",
+    element,
+    raw,
+    counts,
+    samples: texts.map(samples)
+  };
+}
+function remapMathRegions(before, target, element, origins2) {
+  if (before.status !== "read") throw new Error("Unsupported or invalid maths annotation");
+  const texts = [];
+  sourceTraces(target, { texts, allowEmpty: true });
+  if (texts.length !== origins2.length) throw new Error("Expected an origin for each edited trace");
+  const now = before.samples.map(() => null);
+  origins2.forEach((origin, at) => {
+    if (origin === null) return;
+    if (!Number.isInteger(origin) || origin < 0 || origin >= now.length || now[origin] !== null) {
+      throw new Error("Expected each edited trace to come from at most one source trace");
+    }
+    now[origin] = at;
+  });
+  const kept = (s) => now[s] !== null && samples(texts[now[s]]) === before.samples[s];
+  const regions = [];
+  for (const region of before.raw) {
+    const old = region.strokes;
+    const strokes2 = old.map((s) => now[s]).filter((s) => s !== null);
+    if (!strokes2.length) continue;
+    regions.push(old.every(kept) ? { ...region, strokes: strokes2 } : { strokes: strokes2, truth: null, result: null });
+  }
+  const next = encode2({ version: 1, regions });
+  if (next === encode2({ version: 1, regions: before.raw })) return;
+  if (!regions.length) {
+    element.remove();
+    return;
+  }
+  element.textContent = next;
+  if (parseMathAnnotation(target).annotation.status !== "read") throw new Error("Invalid maths regions for this ink");
+}
+var MATH, empty, mathNodes, sameStrokes, encode2;
+var init_math_annotation = __esm({
+  "src/math-annotation.ts"() {
+    "use strict";
+    init_inkml_profile();
+    init_math();
+    init_recognition();
+    init_recognition_ink();
+    MATH = "inkcommons-math";
+    empty = (status) => ({ status, regions: [] });
+    mathNodes = (root) => [...root.children].filter((el2) => el2.namespaceURI === INKML_NS2 && el2.localName === "annotation" && el2.getAttribute("type") === MATH);
+    sameStrokes = (a, b) => a.length === b.length && a.every((s, i2) => s === b[i2]);
+    encode2 = (value) => JSON.stringify(value).replaceAll("\uFFFE", "\\ufffe").replaceAll("\uFFFF", "\\uffff");
+  }
+});
+
 // src/profiled-drawing.ts
 function snapshot(d) {
-  return JSON.stringify(d.shapes.filter((s) => s.kind === "free" && s.points?.length));
+  return JSON.stringify(strokes(d));
+}
+function keepsInkmlSource(root) {
+  return hasInkmlProfile(root) || hasMathAnnotation(root);
 }
 function rememberProfile(d, root, source) {
-  if (hasInkmlProfile(root)) imports.set(d, { source, baseline: snapshot(d) });
+  if (keepsInkmlSource(root)) imports.set(d, { source, baseline: snapshot(d) });
 }
 function writerSource(d, source) {
   return imports.has(d) ? withoutAnnotations(source, inkRoot(source)) : source;
+}
+function canRegenerate(d) {
+  const imported = imports.get(d);
+  const math = imported && mathRegionsBeforeEdit(inkRoot(imported.source));
+  return !math || math.status === "read";
+}
+function origins(d, baseline, counts) {
+  const before = JSON.parse(baseline);
+  if (before.length !== counts.length || before.some((s, i2) => s.points.length !== counts[i2] || typeof s.id !== "string") || new Set(before.map((s) => s.id)).size !== before.length) {
+    throw new Error("Cannot transfer maths regions to regenerated strokes");
+  }
+  const at = new Map(before.map((s, i2) => [s.id, i2]));
+  const after = strokes(d);
+  const uses = /* @__PURE__ */ new Map();
+  for (const s of after) uses.set(s.id, (uses.get(s.id) ?? 0) + 1);
+  return after.map((s) => typeof s.id === "string" && uses.get(s.id) === 1 ? at.get(s.id) ?? null : null);
 }
 function saveProfiledDrawing(d, original, compact, generate) {
   const imported = imports.get(original);
@@ -13055,29 +13360,31 @@ function saveProfiledDrawing(d, original, compact, generate) {
   const xml = generate();
   if (unchanged && withoutAnnotations(imported.source, root) === xml) return imported.source;
   const profile = profileBeforeEdit(root);
+  const math = mathRegionsBeforeEdit(root);
+  if (math && math.status !== "read") throw new Error("Cannot transfer maths regions to regenerated strokes");
   const target = inkRoot(xml);
   const first = target.firstChild;
   for (const el2 of [...root.children]) {
-    if (el2.localName === "annotation" && el2.getAttribute("type") === "inkcommons-math") {
-      throw new Error("Cannot transfer maths regions to regenerated strokes");
-    }
     if (el2.localName === "annotation" || el2.localName === "annotationXML") {
       target.insertBefore(el2, first);
     } else if (el2.getElementsByTagNameNS(INKML_NS2, "annotation").length || el2.getElementsByTagNameNS(INKML_NS2, "annotationXML").length) {
       throw new Error("Cannot transfer local annotations to regenerated strokes");
     }
   }
+  if (math) remapMathRegions(math, target, math.element, origins(d, imported.baseline, math.counts));
   if (profile) invalidateProfile(target, profile);
   const serialized = new XMLSerializer().serializeToString(target).replaceAll("\r", "&#13;");
   return xml.slice(0, xml.indexOf("<ink")) + serialized + (xml.endsWith("\n") ? "\n" : "");
 }
-var imports;
+var imports, strokes;
 var init_profiled_drawing = __esm({
   "src/profiled-drawing.ts"() {
     "use strict";
     init_inkml_profile();
+    init_math_annotation();
     init_recognition_ink();
     imports = /* @__PURE__ */ new WeakMap();
+    strokes = (d) => d.shapes.filter((s) => s.kind === "free" && s.points?.length);
   }
 });
 
@@ -13576,7 +13883,7 @@ function searchSymbols(query, category) {
   const words = fold(query).split(/\s+/).filter(Boolean);
   return SYMBOLS.filter((s) => (!category || s.category === category) && words.every((w) => fold(`${s.name} ${s.keywords ?? ""} ${s.id} ${s.category}`).includes(w)));
 }
-var L, C, T, arrowHead, leads, H2, V2, HBOX, VBOX, diode, bjt, mos, coilArcs, vCoil, spring, ELECTRICAL, gateIn2, iec, AND, OR, NOT, out, LOGIC_PINS, LOGIC_BOX, gate, LOGIC, BLOCK, valve32, valve52, FLUID, FLOW_PINS, flow, FLOWCHART, contact, coil, rail, LADDER, fb, FBD, SFC, SYMBOLS, BY_ID, fold;
+var L, C, T, arrowHead, leads, H2, V22, HBOX, VBOX, diode, bjt, mos, coilArcs, vCoil, spring, ELECTRICAL, gateIn2, iec, AND, OR, NOT, out, LOGIC_PINS, LOGIC_BOX, gate, LOGIC, BLOCK, valve32, valve52, FLUID, FLOW_PINS, flow, FLOWCHART, contact, coil, rail, LADDER, fb, FBD, SFC, SYMBOLS, BY_ID, fold;
 var init_symbols = __esm({
   "src/editor/draw/symbols.ts"() {
     "use strict";
@@ -13594,7 +13901,7 @@ var init_symbols = __esm({
     };
     leads = (inner, outer = 30) => L(-outer, 0, -inner, 0) + L(inner, 0, outer, 0);
     H2 = [[-30, 0], [30, 0]];
-    V2 = [[0, -30], [0, 30]];
+    V22 = [[0, -30], [0, 30]];
     HBOX = (h2) => [-30, -h2, 30, h2];
     VBOX = (w) => [-w, -30, w, 30];
     diode = (extra = "") => leads(8) + '<path d="M-8 -8L-8 8L8 0Z"/>' + extra;
@@ -13669,10 +13976,10 @@ var init_symbols = __esm({
         box: [-30, -30, 40, 30],
         body: '<path d="M-20 -30L-20 30L30 0Z"/>' + L(-30, -10, -20, -10) + L(-30, 10, -20, 10) + L(30, 0, 40, 0) + T(-13, -10, "\u2212") + T(-13, 10, "+")
       },
-      { id: "vdc", name: "Voltage source (DC)", category: "electrical", keywords: "generator", prefix: "V", unit: "V", pins: V2, box: VBOX(12), body: C(0, 0, 12) + L(0, -30, 0, -12) + L(0, 12, 0, 30) + T(0, -5, "+", 9) + T(0, 6, "\u2212", 9) },
-      { id: "vac", name: "Voltage source (AC)", category: "electrical", keywords: "generator alternating sine", prefix: "V", unit: "V", pins: V2, box: VBOX(12), body: C(0, 0, 12) + L(0, -30, 0, -12) + L(0, 12, 0, 30) + '<path d="M-7 0Q-3.5 -8 0 0T7 0"/>' },
-      { id: "idc", name: "Current source", category: "electrical", prefix: "I", unit: "A", pins: V2, box: VBOX(12), body: C(0, 0, 12) + L(0, -30, 0, -12) + L(0, 12, 0, 30) + L(0, 7, 0, -4) + arrowHead(0, -7, -90) },
-      { id: "battery", name: "Battery", category: "electrical", keywords: "cell", prefix: "B", unit: "V", pins: V2, box: VBOX(12), body: L(0, -30, 0, -4) + L(0, 4, 0, 30) + L(-12, -4, 12, -4) + '<path d="M-6 4L6 4" stroke-width="4"/>' + T(10, -12, "+", 9) },
+      { id: "vdc", name: "Voltage source (DC)", category: "electrical", keywords: "generator", prefix: "V", unit: "V", pins: V22, box: VBOX(12), body: C(0, 0, 12) + L(0, -30, 0, -12) + L(0, 12, 0, 30) + T(0, -5, "+", 9) + T(0, 6, "\u2212", 9) },
+      { id: "vac", name: "Voltage source (AC)", category: "electrical", keywords: "generator alternating sine", prefix: "V", unit: "V", pins: V22, box: VBOX(12), body: C(0, 0, 12) + L(0, -30, 0, -12) + L(0, 12, 0, 30) + '<path d="M-7 0Q-3.5 -8 0 0T7 0"/>' },
+      { id: "idc", name: "Current source", category: "electrical", prefix: "I", unit: "A", pins: V22, box: VBOX(12), body: C(0, 0, 12) + L(0, -30, 0, -12) + L(0, 12, 0, 30) + L(0, 7, 0, -4) + arrowHead(0, -7, -90) },
+      { id: "battery", name: "Battery", category: "electrical", keywords: "cell", prefix: "B", unit: "V", pins: V22, box: VBOX(12), body: L(0, -30, 0, -4) + L(0, 4, 0, 30) + L(-12, -4, 12, -4) + '<path d="M-6 4L6 4" stroke-width="4"/>' + T(10, -12, "+", 9) },
       { id: "ground", name: "Earth, ground", category: "electrical", keywords: "0 V common", prefix: "", pins: [[0, -10]], box: [-12, -10, 12, 8], body: L(0, -10, 0, 0) + L(-12, 0, 12, 0) + L(-8, 4, 8, 4) + L(-4, 8, 4, 8) },
       { id: "protective-earth", name: "Protective earth", category: "electrical", keywords: "PE ground", prefix: "", pins: [[0, -20]], box: [-12, -20, 12, 12], body: L(0, -20, 0, -4) + L(-8, -4, 8, -4) + L(-5, 0, 5, 0) + L(-2, 4, 2, 4) + C(0, 0, 11) },
       { id: "switch", name: "Switch (normally open)", category: "electrical", keywords: "contact make NO", prefix: "S", pins: H2, box: [-30, -12, 30, 2], body: L(-30, 0, -10, 0) + L(-10, 0, 10, -12) + L(10, 0, 30, 0) },
@@ -14192,8 +14499,8 @@ function traceValues(s, channels, compact) {
   ).join(", ");
 }
 function inkElement(d, { compact = false, highlighterMark = true } = {}) {
-  const strokes = d.shapes.filter((s) => s.kind === "free" && s.points.length > 0);
-  if (!strokes.length) return "";
+  const strokes2 = d.shapes.filter((s) => s.kind === "free" && s.points.length > 0);
+  if (!strokes2.length) return "";
   const brushes = /* @__PURE__ */ new Map();
   const brushOf = (s) => {
     const props = [`<brushProperty name="color" value="${esc3(s.stroke ?? "#000000")}"/>`, `<brushProperty name="width" value="${n(s.width ?? 2.5)}"/>`];
@@ -14206,7 +14513,7 @@ function inkElement(d, { compact = false, highlighterMark = true } = {}) {
   const formats = /* @__PURE__ */ new Map();
   const sessions = /* @__PURE__ */ new Set();
   const contexts = /* @__PURE__ */ new Map();
-  const descriptions = strokes.map((stroke2) => {
+  const descriptions = strokes2.map((stroke2) => {
     const channels = channelsOf(stroke2, compact);
     const format = `pwo-${channels.join("")}`;
     formats.set(format, channels);
@@ -14342,7 +14649,7 @@ function fromInkml(text2, options = {}) {
     const f = r.format.channels.findIndex((c) => c.name === "F");
     if (f >= 0 && r.format.channels[f].max === void 0) for (const p of r.values) strongest = Math.max(strongest, p[f] ?? 0);
   }
-  const strokes = [];
+  const strokes2 = [];
   for (const r of raws) {
     const at = (name) => r.format.channels.findIndex((c) => c.name === name);
     const [ix, iy, iF, iT, itx, ity] = [at("X"), at("Y"), at("F"), at("T"), at("OTx"), at("OTy")];
@@ -14373,36 +14680,36 @@ function fromInkml(text2, options = {}) {
     const transparency = parseFloat(prop("transparency") ?? "");
     if (transparency > 0) s.opacity = round(1 - Math.min(255, transparency) / 255, 1e3);
     if (prop("highlighter") === "true") s.highlight = true;
-    strokes.push(s);
+    strokes2.push(s);
   }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const stroke2 of strokes) for (const [x, y] of stroke2.points) {
+  for (const stroke2 of strokes2) for (const [x, y] of stroke2.points) {
     x0 = Math.min(x0, x);
     x1 = Math.max(x1, x);
     y0 = Math.min(y0, y);
     y1 = Math.max(y1, y);
   }
   if (options.preserveCoordinates) {
-    if (strokes.length && [x0, y0, x1, y1].some((v) => !Number.isFinite(v) || Math.abs(v) > 1e5)) throw new Error("Ink coordinates exceed the supported canvas bounds");
-    const originX = strokes.length ? Math.min(0, Math.floor(x0 - 20)) : 0;
-    const originY = strokes.length ? Math.min(0, Math.floor(y0 - 20)) : 0;
-    const right = Math.max(options.minWidth ?? 640, strokes.length ? Math.ceil(x1 + 20) : 0);
-    const bottom = Math.max(options.minHeight ?? 400, strokes.length ? Math.ceil(y1 + 20) : 0);
+    if (strokes2.length && [x0, y0, x1, y1].some((v) => !Number.isFinite(v) || Math.abs(v) > 1e5)) throw new Error("Ink coordinates exceed the supported canvas bounds");
+    const originX = strokes2.length ? Math.min(0, Math.floor(x0 - 20)) : 0;
+    const originY = strokes2.length ? Math.min(0, Math.floor(y0 - 20)) : 0;
+    const right = Math.max(options.minWidth ?? 640, strokes2.length ? Math.ceil(x1 + 20) : 0);
+    const bottom = Math.max(options.minHeight ?? 400, strokes2.length ? Math.ceil(y1 + 20) : 0);
     const d2 = emptyDrawing(right - originX, bottom - originY);
     if (originX) d2.originX = originX;
     if (originY) d2.originY = originY;
     d2.showGrid = false;
-    for (const s of strokes) d2.shapes.push({ id: newId(d2), ...s });
+    for (const s of strokes2) d2.shapes.push({ id: newId(d2), ...s });
     rememberProfile(d2, root, text2);
     return d2;
   }
   const extent = Math.max(x1 - x0, y1 - y0);
   const scale2 = extent > 4e3 ? 2e3 / extent : 1;
   const [dx, dy] = [x0 < 0 || scale2 !== 1 ? 20 - x0 * scale2 : 0, y0 < 0 || scale2 !== 1 ? 20 - y0 * scale2 : 0];
-  if (scale2 !== 1 || dx || dy) for (const s of strokes) s.points = s.points.map(([x, y]) => [round(x * scale2 + dx, 100), round(y * scale2 + dy, 100)]);
-  const d = strokes.length ? emptyDrawing(Math.max(50, Math.ceil(x1 * scale2 + dx + 20)), Math.max(50, Math.ceil(y1 * scale2 + dy + 20))) : emptyDrawing();
+  if (scale2 !== 1 || dx || dy) for (const s of strokes2) s.points = s.points.map(([x, y]) => [round(x * scale2 + dx, 100), round(y * scale2 + dy, 100)]);
+  const d = strokes2.length ? emptyDrawing(Math.max(50, Math.ceil(x1 * scale2 + dx + 20)), Math.max(50, Math.ceil(y1 * scale2 + dy + 20))) : emptyDrawing();
   d.showGrid = false;
-  for (const s of strokes) d.shapes.push({ id: newId(d), ...s });
+  for (const s of strokes2) d.shapes.push({ id: newId(d), ...s });
   rememberProfile(d, root, text2);
   return d;
 }
@@ -14456,6 +14763,7 @@ var init_ink_timeline = __esm({
   "src/editor/draw/ink-timeline.ts"() {
     "use strict";
     init_inkml_profile();
+    init_math_annotation();
     init_inkml();
     XML = "http://www.w3.org/XML/1998/namespace";
     number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
@@ -14489,6 +14797,10 @@ var init_ink_timeline = __esm({
           seenTrace = true;
         }
         this.profile = profileBeforeEdit(this.root);
+        const math = mathRegionsBeforeEdit(this.root);
+        if (math && math.status !== "read") unsupported2();
+        this.math = math;
+        this.originals = this.traces;
         this.baseline = this.serialize();
       }
       source;
@@ -14496,6 +14808,9 @@ var init_ink_timeline = __esm({
       baseline;
       root;
       profile;
+      /** Readable maths regions, remapped by trace identity. */
+      math;
+      originals;
       get traces() {
         return [...this.root.children].filter((c) => c.localName === "trace");
       }
@@ -14533,11 +14848,14 @@ var init_ink_timeline = __esm({
       write() {
         const xml = this.serialize();
         if (xml === this.baseline) return this.source;
-        if (!this.profile) return xml;
+        if (!this.profile && !this.math) return xml;
         const doc = this.doc.cloneNode(true);
         const copy = doc.documentElement;
-        const index3 = [...this.root.children].indexOf(this.profile);
-        invalidateProfile(copy, copy.children[index3]);
+        const children2 = [...this.root.children];
+        const profile = this.profile && copy.children[children2.indexOf(this.profile)];
+        const math = this.math && copy.children[children2.indexOf(this.math.element)];
+        if (math) remapMathRegions(this.math, copy, math, this.traces.map((el2) => this.originals.includes(el2) ? this.originals.indexOf(el2) : null));
+        if (profile) invalidateProfile(copy, profile);
         return new XMLSerializer().serializeToString(doc).replaceAll("\r", "&#13;");
       }
     };
@@ -51756,7 +52074,6 @@ var init_editor = __esm({
 // src/editor/draw/embed-api.ts
 init_i18n();
 init_digest();
-init_inkml_profile();
 init_profiled_drawing();
 init_inkml();
 init_ink_timeline();
@@ -51785,6 +52102,7 @@ function drawingFormat(text2) {
   return null;
 }
 function writerFormat(d, source) {
+  if (!canRegenerate(d)) return null;
   const bare = writerSource(d, source);
   if (encodeInkml(d, { compact: true }) === bare) return "compact";
   return encodeInkml(d) === bare ? "full" : null;
@@ -51798,7 +52116,7 @@ async function editDrawing2(host, text2, options = {}) {
     const xml = new DOMParser().parseFromString(text2, "application/xml");
     const ns = "http://www.w3.org/XML/1998/namespace";
     const protectedInk = xml.getElementsByTagNameNS(INKML_NS3, "annotation").length > 0 || xml.getElementsByTagNameNS(INKML_NS3, "annotationXML").length > 0 || [...xml.getElementsByTagNameNS(INKML_NS3, "trace")].some((trace) => trace.hasAttributeNS(ns, "id"));
-    if (!options.timeline && (!protectedInk || hasInkmlProfile(xml.documentElement))) {
+    if (!options.timeline && (!protectedInk || keepsInkmlSource(xml.documentElement))) {
       initial = fromInkml(text2, options.expandable ? { preserveCoordinates: true, minWidth: options.minWidth, minHeight: options.minHeight } : {});
       if (protectedInk) {
         const format = writerFormat(initial, text2);
@@ -51930,6 +52248,8 @@ async function drawingSvg(text2) {
 
 // src/editor/draw/flatten-ink.ts
 init_inkml_profile();
+init_profiled_drawing();
+init_math_annotation();
 init_digest();
 init_inkml();
 var XML2 = "http://www.w3.org/XML/1998/namespace";
@@ -51964,6 +52284,7 @@ var attributes2 = {
 function flattenInk(root) {
   if (root.namespaceURI !== INKML_NS3 || root.localName !== "ink") unsupported();
   const profile = profileBeforeEdit(root);
+  const math = mathRegionsBeforeEdit(root);
   const ids = /* @__PURE__ */ new Map();
   const nodes = [];
   function visit(el2) {
@@ -52026,13 +52347,13 @@ function flattenInk(root) {
       if ([...el2.childNodes].some((n5) => n5.nodeType !== Node.TEXT_NODE && n5.nodeType !== Node.CDATA_SECTION_NODE)) unsupported();
       const channels = own ? formats.get(own) : ["X", "Y"];
       const time = channels.indexOf("T");
-      const samples = (el2.textContent ?? "").split(",").map((point) => {
+      const samples2 = (el2.textContent ?? "").split(",").map((point) => {
         const values2 = point.trim().split(/\s+/);
         if (values2.length !== channels.length || values2.some((v) => !number2.test(v) || !Number.isFinite(Number(v)))) return unsupported();
         if (time >= 0) values2.splice(time, 1);
         return values2.join(" ");
       });
-      if (time >= 0) el2.textContent = samples.join(",");
+      if (time >= 0) el2.textContent = samples2.join(",");
     }
   }
   traces(root);
@@ -52077,6 +52398,8 @@ function flattenInk(root) {
       changed = true;
     }
   }
+  if (changed && math && math.status !== "read") unsupported();
+  if (changed && math) remapMathRegions(math, root, math.element, math.samples.map((_, i2) => i2));
   if (changed && profile) invalidateProfile(root, profile);
   return changed;
 }
@@ -52092,7 +52415,7 @@ async function flattenInkTiming(source) {
     if (doc.doctype || doc.querySelector("parsererror")) return null;
     const write = () => {
       const xml = new XMLSerializer().serializeToString(doc);
-      return hasInkmlProfile(root) ? xml.replaceAll("\r", "&#13;") : xml;
+      return keepsInkmlSource(root) ? xml.replaceAll("\r", "&#13;") : xml;
     };
     if (root.namespaceURI === INKML_NS3 && root.localName === "ink") return flattenInk(root) ? write() : source;
     if (root.namespaceURI !== SVG || root.localName !== "svg") return null;
@@ -52146,241 +52469,25 @@ init_recognition();
 init_recognition_ink();
 init_inkml_profile();
 
-// src/math.ts
-init_recognition();
-var V1 = "0 1 2 3 4 5 6 7 8 9 a b c d e f g h i j k l m n o p q r s t u v w x y z A B C D E F G H I J K L M N O P Q R S T U V W X Y Z \\alpha \\beta \\gamma \\delta \\epsilon \\theta \\lambda \\mu \\pi \\rho \\sigma \\tau \\phi \\omega \\Delta \\Sigma \\Pi \\Omega + - \\pm \\times \\div \\cdot / ! ' = \\neq < > \\leq \\geq \\approx \\to ( ) [ ] \\{ \\} | \\sqrt \\sum \\prod \\int \\lim \\infty \\sin \\cos \\tan \\log \\ln \\exp , .".split(" ");
-var V22 = [...V1, ..."\\overrightarrow \\overleftarrow \\lVert \\rVert \\wedge \\perp \\imath \\jmath ; \\Rightarrow \\Leftarrow \\Leftrightarrow \\leftarrow \\leftrightarrow \\exists \\nexists \\forall \\neg \\in \\notin \\ni \\not\\ni \\cup \\cap \\subset \\subseteq \\complement \\overline \\underline \\partial \\iint \\arcsin \\arccos \\arctan : \\zeta \\eta \\iota \\kappa \\nu \\xi \\upsilon \\chi \\psi \\vartheta \\varpi \\varrho \\varsigma \\Gamma \\Theta \\Lambda \\Xi \\Upsilon \\Phi \\Psi \\mathbb{N} \\mathbb{Z} \\mathbb{D} \\mathbb{Q} \\mathbb{R} \\mathbb{C} \\ell * \\arg".split(" ")];
-var MATH_VOCABULARY_V1 = "inkcommons-math/1";
-var MATH_VOCABULARY_V2 = "inkcommons-math/2";
-var vocabularies = /* @__PURE__ */ new Map([[MATH_VOCABULARY_V1, Object.freeze(V1)], [MATH_VOCABULARY_V2, Object.freeze(V22)]]);
-var contains = /* @__PURE__ */ new Map([[MATH_VOCABULARY_V1, [MATH_VOCABULARY_V1]], [MATH_VOCABULARY_V2, [MATH_VOCABULARY_V1, MATH_VOCABULARY_V2]]]);
-var MATH_VOCABULARIES = Object.freeze([...vocabularies.keys()]);
-function mathVocabularyLabels(id) {
-  return vocabularies.get(id);
-}
-function supportsMathVocabulary(declared, supported = MATH_VOCABULARIES) {
-  return supported.some((id) => contains.get(id)?.includes(declared));
-}
-var index2 = (n5) => typeof n5 === "number" && Number.isInteger(n5) && n5 >= 0 && n5 <= 4294967295;
-var score = (n5) => typeof n5 === "number" && Number.isFinite(n5) && n5 >= 0 && n5 <= 1;
-var text = (s) => typeof s === "string" && !/[\ud800-\udfff]/u.test(s);
-var RELATIONS = /* @__PURE__ */ new Set(["Right", "Sup", "Sub", "Above", "Below", "Inside"]);
-function ranges(value, counts, used, minimum) {
-  if (!Array.isArray(value) || value.length < minimum) return false;
-  for (const range2 of value) {
-    if (!fields(range2, "stroke", "start", "end") || !index2(range2.stroke) || range2.stroke >= counts.length || !index2(range2.start) || !index2(range2.end) || range2.start >= range2.end || range2.end > counts[range2.stroke]) return false;
-    if (!used) continue;
-    const points = used[range2.stroke] ??= /* @__PURE__ */ new Set();
-    for (let p = range2.start; p < range2.end; p++) {
-      if (points.has(p)) return false;
-      points.add(p);
-    }
-  }
-  return true;
-}
-function tree(relations, size) {
-  if (!Array.isArray(relations) || relations.length !== size - 1) return false;
-  const parent = new Array(size).fill(-1);
-  for (const r of relations) {
-    if (!fields(r, "parent", "child", "relation") || !index2(r.parent) || !index2(r.child) || r.parent >= size || r.child >= size || r.child === 0 || r.parent === r.child || typeof r.relation !== "string" || !RELATIONS.has(r.relation) || parent[r.child] !== -1) return false;
-    parent[r.child] = r.parent;
-  }
-  for (let i2 = 1; i2 < size; i2++) {
-    let node = i2;
-    for (let steps = 0; node !== 0; steps++) {
-      if (steps > size) return false;
-      node = parent[node];
-    }
-  }
-  return true;
-}
-function checkMathResult(value, pointCounts, supported = MATH_VOCABULARIES) {
-  if (!fields(value, "kind", "version", "vocabulary", "partial", "model", "candidates")) return "invalid";
-  const { model, candidates, vocabulary } = value;
-  if (value.kind !== "math" || value.version !== 1 || !text(vocabulary) || !/^\S+$/.test(vocabulary) || typeof value.partial !== "boolean" || !fields(model, "id", "version") || !text(model.id) || !/\S/.test(model.id) || !text(model.version) || !/\S/.test(model.version) || !Array.isArray(candidates)) return "invalid";
-  const labels = [];
-  let previous = 1;
-  for (const c of candidates) {
-    if (!fields(c, "score", "symbols", "relations", "latex", "mathml", "unassigned") || !score(c.score) || c.score > previous || !Array.isArray(c.symbols) || !c.symbols.length || !tree(c.relations, c.symbols.length) || !text(c.latex) || !c.latex.trim() || !text(c.mathml) || !c.mathml.startsWith('<math xmlns="http://www.w3.org/1998/Math/MathML">')) return "invalid";
-    previous = c.score;
-    const used = [];
-    for (const s of c.symbols) {
-      if (!fields(s, "label", "score", "ink", "alternatives") || !text(s.label) || !score(s.score) || !ranges(s.ink, pointCounts, used, 1) || !Array.isArray(s.alternatives)) return "invalid";
-      labels.push(s.label);
-      let best = s.score;
-      const seen = /* @__PURE__ */ new Set([s.label]);
-      for (const a of s.alternatives) {
-        if (!fields(a, "label", "score") || !text(a.label) || !score(a.score) || a.score > best || seen.has(a.label)) return "invalid";
-        best = a.score;
-        seen.add(a.label);
-        labels.push(a.label);
-      }
-    }
-    if (!ranges(c.unassigned, pointCounts, used, 0)) return "invalid";
-    if (!value.partial && pointCounts.some((n5, stroke2) => (used[stroke2]?.size ?? 0) !== n5)) return "invalid";
-  }
-  const known = vocabularies.get(vocabulary);
-  if (known && labels.some((label) => !known.includes(label))) return "invalid";
-  return supportsMathVocabulary(vocabulary, supported) ? "valid" : "unsupported-vocabulary";
-}
-function isMathResult(value, pointCounts, supported) {
-  return checkMathResult(value, pointCounts, supported) === "valid";
-}
-function checkMathTruth(value, pointCounts) {
-  if (!fields(value, "symbols", "relations", "latex") || !Array.isArray(value.symbols) || !value.symbols.length || !tree(value.relations, value.symbols.length) || !text(value.latex) || !value.latex.trim()) return "invalid";
-  const owner = new Array(pointCounts.length).fill(0);
-  let unknown = false;
-  for (const s of value.symbols) {
-    if (!fields(s, "label", "ink") || !text(s.label) || !ranges(s.ink, pointCounts, void 0, 1)) return "invalid";
-    for (const r of s.ink) {
-      if (r.start !== 0 || r.end !== pointCounts[r.stroke]) return "invalid";
-      owner[r.stroke]++;
-    }
-    if (!V22.includes(s.label)) unknown = true;
-  }
-  if (owner.some((n5) => n5 !== 1)) return "invalid";
-  return unknown ? "unsupported-vocabulary" : "valid";
-}
-
-// src/math-annotation.ts
-init_inkml_profile();
-init_recognition();
-init_recognition_ink();
-var MATH = "inkcommons-math";
-function fnv64(value) {
-  let hash = 0xcbf29ce484222325n;
-  for (const byte of new TextEncoder().encode(value)) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
-  return hash.toString(16).padStart(16, "0");
-}
-var empty = (status) => ({ status, regions: [] });
-function parseMathAnnotation(root, { vocabularies: vocabularies2 = MATH_VOCABULARIES } = {}) {
-  const nodes = [...root.children].filter((el2) => el2.namespaceURI === INKML_NS2 && el2.localName === "annotation" && el2.getAttribute("type") === MATH);
-  const texts = [];
-  let counts = [], traceIds = [];
-  const parsed = (annotation, element2, raw = [], fingerprints2 = []) => ({ annotation, element: element2, raw, fingerprints: fingerprints2, counts });
-  const [element] = nodes;
-  let payload;
-  try {
-    ({ counts, traceIds } = sourceTraces(root, { texts, allowEmpty: true }));
-  } catch {
-    return parsed(empty(element ? "invalid" : "absent"), element);
-  }
-  if (!element) return parsed(empty("absent"));
-  try {
-    if (nodes.length > 1 || element.children.length || element.getAttribute("encoding") !== "application/json") throw new Error();
-    payload = parsePayload(element.textContent ?? "");
-  } catch {
-    return parsed(empty("invalid"), element);
-  }
-  if (typeof payload === "object" && payload !== null && !Array.isArray(payload) && "version" in payload && payload.version !== 1) {
-    return parsed(empty(Number.isInteger(payload.version) && Number(payload.version) > 1 ? "unsupported" : "invalid"), element);
-  }
-  if (!fields(payload, "version", "regions") || !Array.isArray(payload.regions)) return parsed(empty("invalid"), element);
-  const owned = /* @__PURE__ */ new Set();
-  const regions = [];
-  const fingerprints = [];
-  for (const region of payload.regions) {
-    if (!fields(region, "strokes", "truth", "result") || !Array.isArray(region.strokes) || !region.strokes.length) return parsed(empty("invalid"), element);
-    const strokes = region.strokes;
-    for (const s of strokes) {
-      if (typeof s !== "number" || !Number.isInteger(s) || s < 0 || s >= counts.length || owned.has(s)) return parsed(empty("invalid"), element);
-      owned.add(s);
-    }
-    const local = strokes.map((s) => counts[s]);
-    let supported = true;
-    let truth = null;
-    if (region.truth !== null) {
-      const check = checkMathTruth(region.truth, local);
-      if (check === "invalid") return parsed(empty("invalid"), element);
-      if (check === "valid") truth = region.truth;
-      else supported = false;
-    }
-    let result = null;
-    let vocabulary = null;
-    if (region.result !== null) {
-      const check = checkMathResult(region.result, local, vocabularies2);
-      if (check === "invalid" || region.result.partial) return parsed(empty("invalid"), element);
-      vocabulary = region.result.vocabulary;
-      if (check === "valid") result = region.result;
-      else supported = false;
-    }
-    const fingerprint = JSON.stringify(strokes.map((s) => [traceIds[s], texts[s]]));
-    fingerprints.push(fingerprint);
-    regions.push(Object.freeze({
-      strokes: Object.freeze([...strokes]),
-      traceIds: Object.freeze(strokes.map((s) => traceIds[s])),
-      digest: fnv64(fingerprint),
-      truth,
-      result,
-      vocabulary,
-      supported
-    }));
-  }
-  return parsed({ status: "read", regions: Object.freeze(regions) }, element, payload.regions, fingerprints);
-}
-function readMathAnnotation(source, options) {
-  return parseMathAnnotation(inkRoot(source), options).annotation;
-}
-var sameStrokes = (a, b) => a.length === b.length && a.every((s, i2) => s === b[i2]);
-var encode2 = (value) => JSON.stringify(value).replaceAll("\uFFFE", "\\ufffe").replaceAll("\uFFFF", "\\uffff");
-function updateMathRegions(source, updates) {
-  const root = inkRoot(source);
-  const { annotation, element, raw, counts } = parseMathAnnotation(root);
-  if (annotation.status === "unsupported" || annotation.status === "invalid") throw new Error("Unsupported or invalid maths annotation");
-  const regions = raw.map((region) => ({ ...region }));
-  for (const update of updates) {
-    const strokes = [...update.strokes];
-    const at = regions.findIndex((r) => sameStrokes(r.strokes, strokes));
-    if ("remove" in update) {
-      if (Object.keys(update).length !== 2 || update.remove !== true) throw new Error("Unknown maths region update");
-      if (at < 0) throw new Error("No maths region with these strokes");
-      regions.splice(at, 1);
-      continue;
-    }
-    if (Object.keys(update).length !== 2 || !("result" in update)) throw new Error("Unknown maths region update");
-    if (update.result !== null && (checkMathResult(update.result, strokes.map((s) => counts[s] ?? -1)) !== "valid" || update.result.partial)) {
-      throw new Error("Expected a final maths result in a known vocabulary for this region");
-    }
-    if (at >= 0) regions[at].result = update.result;
-    else regions.push({ strokes, truth: null, result: update.result });
-  }
-  const next = regions.length ? encode2({ version: 1, regions }) : null;
-  if (next !== null) {
-    const check = inkRoot(source);
-    const node = [...check.children].find((el2) => el2.namespaceURI === INKML_NS2 && el2.localName === "annotation" && el2.getAttribute("type") === MATH);
-    const probe = check.ownerDocument.createElementNS(INKML_NS2, check.prefix ? `${check.prefix}:annotation` : "annotation");
-    probe.setAttribute("type", MATH);
-    probe.setAttribute("encoding", "application/json");
-    probe.textContent = next;
-    if (node) node.replaceWith(probe);
-    else check.prepend(probe);
-    if (parseMathAnnotation(check).annotation.status !== "read") throw new Error("Invalid maths regions for this ink");
-  }
-  if (element ? next === encode2({ version: 1, regions: raw }) : next === null) return source;
-  const ranges2 = childRanges(source, root);
-  if (element) {
-    const { start, content, end } = ranges2.get(element);
-    const open = source.slice(start, content).replace(/\/>$/, ">");
-    return source.slice(0, start) + (next === null ? "" : open + escape(next) + `</${element.tagName}>`) + source.slice(end);
-  }
-  const name = root.prefix ? root.prefix + ":annotation" : "annotation";
-  const first = root.firstElementChild ? ranges2.get(root.firstElementChild).start : source.lastIndexOf("</");
-  return source.slice(0, first) + `<${name} type="${MATH}" encoding="application/json">${escape(next)}</${name}>` + source.slice(first);
-}
+// src/math-api.ts
+init_math();
+init_math_annotation();
 
 // src/math-handoff.ts
+init_math();
+init_math_annotation();
 init_recognition_ink();
 function isEditedFormula(value) {
   return typeof value === "object" && value !== null && value.kind === "math-edit";
 }
-function find(source, strokes, options) {
+function find(source, strokes2, options) {
   let parsed;
   try {
     parsed = parseMathAnnotation(inkRoot(source), options);
   } catch {
     return void 0;
   }
-  const at = parsed.annotation.regions.findIndex((r) => sameStrokes(r.strokes, strokes));
+  const at = parsed.annotation.regions.findIndex((r) => sameStrokes(r.strokes, strokes2));
   return at < 0 ? void 0 : { region: parsed.annotation.regions[at], fingerprint: parsed.fingerprints[at] };
 }
 function handoffId() {

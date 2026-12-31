@@ -16,6 +16,7 @@
   - `readMathAnnotation` and `updateMathRegions` round-trip v1 and v2 regions side by side, and keep regions in an unsupported vocabulary, other annotations and the traces as written.
   - `FormulaHandoffs` binds a selected or corrected reading to its region's strokes, ink and the document revision, and rejects completions after cancellation, an edit, an undo, a change of document or the region's removal.
   - An accepted equation is an `EditedFormula`, not a snapshot. After a structural edit it links no symbol to ink.
+  - Ink edits keep the regions on their strokes: saving an edited drawing with `toInkml(copy, { original })`, the ordinal timeline and removing timing remap trace ordinals when strokes outside a region are added, removed or reordered, and set a region's `result` and `truth` to `null` when one of its strokes is changed or deleted. A region with no stroke left is removed. Strokes are matched by shape `id`. See "Ink edits" in the README.
 - Sketch bar widths 0.5 and 1, before 2, 4, 8 and 16, for a fine pen on ruled paper; a sketch still starts at 2. Saved drawings are unchanged.
 - `@inkcommons/core/editor/host.css`: the editor's stylesheet for a host page, generated at build time; the build fails on a selector not confined to the editor (class `ic-editor` on each of its dialogs).
 - `locale` in the editor and host options, and `setEditorLocale`, `editorLocale`, `EDITOR_LOCALES`: the interface language from the host, without storage.
@@ -44,7 +45,7 @@
 
 ### Compatibility
 
-- `toInkml(copy, { original })` now refuses to regenerate traces of a source with an `inkcommons-math` annotation, instead of copying regions whose trace ordinals would name other strokes. Sources without it are unchanged.
+- `toInkml(copy, { original })` keeps the source of a drawing read from ink with an `inkcommons-math` annotation, as it does for a recognition profile: saved unchanged, it is written back byte for byte; saved edited, its annotations are carried and its readable regions remapped. Before, such a source without a profile lost every annotation. Saving edited strokes of a source with a later or malformed `inkcommons-math` annotation is refused, the editor and the ordinal timeline do not open it, and `flattenInkTiming` returns `null` for it. Sources without the annotation are unchanged.
 - The stored order of shapes is unchanged; only the order they are drawn in puts highlighter strokes below ink. SVG files written before keep opening for editing; they are previewed with their highlighters below the ink, and saved in that order once edited. Their digest still matches, as it is the digest of the file.
 - InkML gains the brush property `highlighter` (`true`) on highlighter traces. Ink without highlighter strokes is written byte for byte as before; other readers ignore the property.
 - An SVG drawing stores a chosen paper as an optional `paper` field of its editable drawing metadata, beside the existing `showGrid`. The paper is never drawn into the picture, the digest or the exports. Older SVG files open unchanged; older readers keep the field.

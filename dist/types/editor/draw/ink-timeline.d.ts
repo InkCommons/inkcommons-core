@@ -8,6 +8,9 @@ export declare class InkTimeline {
     private readonly baseline;
     private readonly root;
     private readonly profile?;
+    /** Readable maths regions, remapped by trace identity. */
+    private readonly math?;
+    private readonly originals;
     constructor(source: string);
     get traces(): Element[];
     move(index: number, step: -1 | 1): void;

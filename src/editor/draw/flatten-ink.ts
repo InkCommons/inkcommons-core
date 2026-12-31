@@ -1,4 +1,6 @@
-import { hasInkmlProfile, invalidateProfile, profileBeforeEdit } from '../../inkml-profile';
+import { invalidateProfile, profileBeforeEdit } from '../../inkml-profile';
+import { keepsInkmlSource } from '../../profiled-drawing';
+import { mathRegionsBeforeEdit, remapMathRegions } from '../../math-annotation';
 import { DIGEST_ID, drawingStatus } from './digest';
 import { INKML_NS } from './inkml';
 
@@ -30,6 +32,8 @@ const attributes: Record<string, readonly string[]> = {
 function flattenInk(root: Element): boolean {
   if (root.namespaceURI !== INKML_NS || root.localName !== 'ink') unsupported();
   const profile = profileBeforeEdit(root);
+  // Removing time changes the ink of the regions: their readings go, their strokes stay.
+  const math = mathRegionsBeforeEdit(root);
   const ids = new Map<string, Element>();
   const nodes: Element[] = [];
   function visit(el: Element): void {
@@ -139,6 +143,9 @@ function flattenInk(root: Element): boolean {
     }
     if (el.localName === 'timestamp') { el.remove(); changed = true; }
   }
+  // A later or malformed maths annotation could not follow the change: refuse it.
+  if (changed && math && math.status !== 'read') unsupported();
+  if (changed && math) remapMathRegions(math, root, math.element, math.samples.map((_, i) => i));
   if (changed && profile) invalidateProfile(root, profile);
   return changed;
 }
@@ -161,7 +168,7 @@ export async function flattenInkTiming(source: string): Promise<string | null> {
     if (doc.doctype || doc.querySelector('parsererror')) return null;
     const write = () => {
       const xml = new XMLSerializer().serializeToString(doc);
-      return hasInkmlProfile(root) ? xml.replaceAll('\r', '&#13;') : xml;
+      return keepsInkmlSource(root) ? xml.replaceAll('\r', '&#13;') : xml;
     };
     if (root.namespaceURI === INKML_NS && root.localName === 'ink') return flattenInk(root) ? write() : source;
     if (root.namespaceURI !== SVG || root.localName !== 'svg') return null;

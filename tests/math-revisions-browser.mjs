@@ -204,12 +204,14 @@ try {
     const after = reopened.open(doc(saved, 'r9'), { strokes: B });
     out.reopen = [session.complete(before.id, 'a + b', doc(saved, 'r9')).reason, after.digest === before.digest,
       reopened.complete(after.id, 'a + b', doc(saved, 'r9')).status, reopened.check(before.id, doc(saved, 'r9'))];
-    // An ink edit regenerates traces: maths regions cannot follow them, so the edit is refused.
+    // An ink edit regenerates traces: regions follow their strokes. This source is not writer output:
+    // its times are rebased to each stroke on writing, so every stroke changes and every reading goes.
     const profiled = xml.replace('<annotation type="source">', '<annotation type="inkcommons-profile" encoding="application/json">{"version":1,"traceIds":[],"truthSpans":[],"recognition":null}</annotation><annotation type="source">');
     const drawing = core.fromInkml(profiled);
     const shorter = structuredClone(drawing);
     shorter.shapes.splice(0, 1);
-    out.regenerate = [core.toInkml(drawing) === profiled, throws(() => core.toInkml(shorter, { original: drawing }))];
+    const regenerated = core.toInkml(shorter, { original: drawing });
+    out.regenerate = [core.toInkml(drawing) === profiled, mathJson(regenerated).regions.map(r => [r.strokes.join(' '), r.truth, r.result])];
     return out;
   }, xml);
 
@@ -251,7 +253,7 @@ try {
     refused: [true, true, true, true, true, true, true, true, true],
   });
   assert.ok(report.inkUntouched);
-  assert.deepEqual(report.regenerate, [true, true]);
+  assert.deepEqual(report.regenerate, [true, [['0 1 2', null, null], ['3 4 5 6', null, null], ['8 9', null, null], ['10 11 12', null, null], ['13', null, null]]]);
   assert.deepEqual(report.reopen, ['cancelled', true, 'accepted', 'unknown']);
   console.log('Maths regions: vocabularies v1 and v2 apart from the format, round trip, revisioned hand-offs: OK');
 } finally {

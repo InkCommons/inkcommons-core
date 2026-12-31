@@ -44,7 +44,11 @@ interface Parsed {
     /** Exact region fingerprints, compared by hand-offs instead of the digest. */
     fingerprints: string[];
     counts: number[];
+    /** Effective channel names and original sample text of each trace. */
+    texts: string[];
 }
+/** Whether the document carries an `inkcommons-math` annotation, readable or not. */
+export declare function hasMathAnnotation(root: Element): boolean;
 export declare function parseMathAnnotation(root: Element, { vocabularies }?: MathReadOptions): Parsed;
 /**
  * Read the maths regions of an InkML document. Regions whose result or truth this host does not
@@ -71,4 +75,27 @@ export type MathRegionUpdate =
  * the source itself. The annotation is removed when its last region is.
  */
 export declare function updateMathRegions(source: string, updates: readonly MathRegionUpdate[]): string;
+/** The maths regions of a document captured before its traces are edited. */
+export interface MathRegionsBeforeEdit {
+    readonly status: 'read' | 'unsupported' | 'invalid';
+    /** The annotation element of the source document. */
+    readonly element: Element;
+    readonly raw: readonly Record<string, unknown>[];
+    /** Point counts of the source traces, by ordinal. */
+    readonly counts: readonly number[];
+    /** Sample values of the source traces, by ordinal, every channel included. */
+    readonly samples: readonly string[];
+}
+/** Capture the maths regions before an edit of the traces, or undefined when there are none. */
+export declare function mathRegionsBeforeEdit(root: Element): MathRegionsBeforeEdit | undefined;
+/**
+ * Carry readable maths regions across an edit of the traces. `origins[j]` is the source ordinal of
+ * trace `j` of the edited document, or null for new ink. Traces are never touched: only the text of
+ * `element`, the edited document's copy of the annotation, changes, and only if a region does.
+ * - Trace ordinals are remapped so each region names the same ink.
+ * - A region with a changed or deleted stroke keeps its remaining strokes and loses its `result` and
+ *   its `truth`, which describe the old ink. A stroke is unchanged when every channel keeps its values.
+ * - A region without any stroke left is removed, and the annotation with its last region.
+ */
+export declare function remapMathRegions(before: MathRegionsBeforeEdit, target: Element, element: Element, origins: readonly (number | null)[]): void;
 export {};

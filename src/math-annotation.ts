@@ -49,16 +49,26 @@ interface Parsed {
   /** Exact region fingerprints, compared by hand-offs instead of the digest. */
   fingerprints: string[];
   counts: number[];
+  /** Effective channel names and original sample text of each trace. */
+  texts: string[];
 }
 
 const empty = <S extends 'absent' | 'unsupported' | 'invalid'>(status: S) => ({ status, regions: [] as [] });
 
+const mathNodes = (root: Element) => [...root.children].filter(el =>
+  el.namespaceURI === INKML_NS && el.localName === 'annotation' && el.getAttribute('type') === MATH);
+
+/** Whether the document carries an `inkcommons-math` annotation, readable or not. */
+export function hasMathAnnotation(root: Element): boolean {
+  return root.namespaceURI === INKML_NS && mathNodes(root).length > 0;
+}
+
 export function parseMathAnnotation(root: Element, { vocabularies = MATH_VOCABULARIES }: MathReadOptions = {}): Parsed {
-  const nodes = [...root.children].filter(el => el.namespaceURI === INKML_NS && el.localName === 'annotation' && el.getAttribute('type') === MATH);
+  const nodes = mathNodes(root);
   const texts: string[] = [];
   let counts: number[] = [], traceIds: (string | null)[] = [];
   const parsed = (annotation: MathAnnotation, element?: Element, raw: Record<string, unknown>[] = [], fingerprints: string[] = []): Parsed =>
-    ({ annotation, element, raw, fingerprints, counts });
+    ({ annotation, element, raw, fingerprints, counts, texts });
   const [element] = nodes;
   let payload: unknown;
   try {
@@ -185,4 +195,72 @@ export function updateMathRegions(source: string, updates: readonly MathRegionUp
   const name = root.prefix ? root.prefix + ':annotation' : 'annotation';
   const first = root.firstElementChild ? ranges.get(root.firstElementChild)!.start : source.lastIndexOf('</');
   return source.slice(0, first) + `<${name} type="${MATH}" encoding="application/json">${escape(next!)}</${name}>` + source.slice(first);
+}
+
+/** The maths regions of a document captured before its traces are edited. */
+export interface MathRegionsBeforeEdit {
+  readonly status: 'read' | 'unsupported' | 'invalid';
+  /** The annotation element of the source document. */
+  readonly element: Element;
+  readonly raw: readonly Record<string, unknown>[];
+  /** Point counts of the source traces, by ordinal. */
+  readonly counts: readonly number[];
+  /** Sample values of the source traces, by ordinal, every channel included. */
+  readonly samples: readonly string[];
+}
+
+// The values of each channel, whatever the channel order or number spelling: "0.50" and "0.5" are the same ink.
+function samples(text: string): string {
+  const at = text.indexOf('\n');
+  const channels = text.slice(0, at).split(' ');
+  const rows = text.slice(at + 1).trimEnd().replace(/,$/, '').split(',').map(point => point.trim().split(/\s+/).map(Number));
+  return JSON.stringify(channels.map((name, i) => [name, rows.map(row => row[i])]).sort((a, b) => a[0] < b[0] ? -1 : 1));
+}
+
+/** Capture the maths regions before an edit of the traces, or undefined when there are none. */
+export function mathRegionsBeforeEdit(root: Element): MathRegionsBeforeEdit | undefined {
+  const { annotation, element, raw, counts, texts } = parseMathAnnotation(root);
+  if (!element) return undefined;
+  return { status: annotation.status === 'read' ? 'read' : annotation.status === 'unsupported' ? 'unsupported' : 'invalid',
+    element, raw, counts, samples: texts.map(samples) };
+}
+
+/**
+ * Carry readable maths regions across an edit of the traces. `origins[j]` is the source ordinal of
+ * trace `j` of the edited document, or null for new ink. Traces are never touched: only the text of
+ * `element`, the edited document's copy of the annotation, changes, and only if a region does.
+ * - Trace ordinals are remapped so each region names the same ink.
+ * - A region with a changed or deleted stroke keeps its remaining strokes and loses its `result` and
+ *   its `truth`, which describe the old ink. A stroke is unchanged when every channel keeps its values.
+ * - A region without any stroke left is removed, and the annotation with its last region.
+ */
+export function remapMathRegions(before: MathRegionsBeforeEdit, target: Element, element: Element, origins: readonly (number | null)[]): void {
+  if (before.status !== 'read') throw new Error('Unsupported or invalid maths annotation');
+  const texts: string[] = [];
+  sourceTraces(target, { texts, allowEmpty: true });
+  if (texts.length !== origins.length) throw new Error('Expected an origin for each edited trace');
+  const now: (number | null)[] = before.samples.map(() => null);
+  origins.forEach((origin, at) => {
+    if (origin === null) return;
+    if (!Number.isInteger(origin) || origin < 0 || origin >= now.length || now[origin] !== null) {
+      throw new Error('Expected each edited trace to come from at most one source trace');
+    }
+    now[origin] = at;
+  });
+  const kept = (s: number) => now[s] !== null && samples(texts[now[s]!]) === before.samples[s];
+  const regions: Record<string, unknown>[] = [];
+  for (const region of before.raw) {
+    const old = region.strokes as number[];
+    const strokes = old.map(s => now[s]).filter((s): s is number => s !== null);
+    if (!strokes.length) continue;
+    regions.push(old.every(kept) ? { ...region, strokes } : { strokes, truth: null, result: null });
+  }
+  const next = encode({ version: 1, regions });
+  if (next === encode({ version: 1, regions: before.raw })) return;
+  if (!regions.length) {
+    element.remove();
+    return;
+  }
+  element.textContent = next;
+  if (parseMathAnnotation(target).annotation.status !== 'read') throw new Error('Invalid maths regions for this ink');
 }
